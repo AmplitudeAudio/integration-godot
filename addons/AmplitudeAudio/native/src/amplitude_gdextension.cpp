@@ -134,10 +134,11 @@ void Amplitude::set_entity_transform_2d(const godot::Node *node, const Transform
 		return;
 
 	const auto &position = transform.get_origin();
-	e.SetLocation(AM_V3(position.x, position.y, 0.0f));
+	e.SetLocation({ position.x, position.y, 0.0f });
 
 	const auto &rotation = transform.get_rotation();
-	e.SetOrientation(SparkyStudios::Audio::Amplitude::Orientation(AM_QFromAxisAngle_RH(AM_V3(0.0f, 0.0f, 1.0f), rotation)));
+	// TODO
+	// e.SetOrientation(SparkyStudios::Audio::Amplitude::Orientation(AM_QFromAxisAngle_RH(AM_V3(0.0f, 0.0f, 1.0f), rotation)));
 }
 
 void Amplitude::set_entity_transform_3d(const godot::Node *node, const Transform3D &transform) {
@@ -148,12 +149,13 @@ void Amplitude::set_entity_transform_3d(const godot::Node *node, const Transform
 		return;
 
 	const auto &position = transform.get_origin();
-	e.SetLocation(AM_V3(position.x, position.y, position.z));
+	e.SetLocation({ position.x, position.y, position.z });
 
 	Vector3 axis;
 	real_t angle;
 	transform.get_basis().get_rotation_axis_angle(axis, angle);
-	e.SetOrientation(SparkyStudios::Audio::Amplitude::Orientation(AM_QFromAxisAngle_RH(AM_V3(axis.x, axis.y, axis.z), angle)));
+	// TODO
+	// e.SetOrientation(SparkyStudios::Audio::Amplitude::Orientation(AM_QFromAxisAngle_RH(AM_V3(axis.x, axis.y, axis.z), angle)));
 }
 
 void Amplitude::add_listener(const godot::Node *node) {
@@ -182,10 +184,11 @@ void Amplitude::set_listener_transform_2d(const godot::Node *node, const Transfo
 		return;
 
 	const auto &position = transform.get_origin();
-	l.SetLocation(AM_V3(position.x, position.y, 0.0f));
+	l.SetLocation({ position.x, position.y, 0.0f });
 
 	const auto &rotation = transform.get_rotation();
-	l.SetOrientation(SparkyStudios::Audio::Amplitude::Orientation(AM_QFromAxisAngle_RH(AM_V3(0.0f, 0.0f, 1.0f), rotation)));
+	// TODO
+	// l.SetOrientation(SparkyStudios::Audio::Amplitude::Orientation(AM_QFromAxisAngle_RH(AM_V3(0.0f, 0.0f, 1.0f), rotation)));
 }
 
 void Amplitude::set_listener_transform_3d(const godot::Node *node, const Transform3D &transform) {
@@ -196,12 +199,13 @@ void Amplitude::set_listener_transform_3d(const godot::Node *node, const Transfo
 		return;
 
 	const auto &position = transform.get_origin();
-	l.SetLocation(AM_V3(position.x, position.y, position.z));
+	l.SetLocation({ position.x, position.y, position.z });
 
 	Vector3 axis;
 	real_t angle;
 	transform.get_basis().get_rotation_axis_angle(axis, angle);
-	l.SetOrientation(SparkyStudios::Audio::Amplitude::Orientation(AM_QFromAxisAngle_RH(AM_V3(axis.x, axis.y, axis.z), angle)));
+	// TODO
+	// l.SetOrientation(SparkyStudios::Audio::Amplitude::Orientation(AM_QFromAxisAngle_RH(AM_V3(axis.x, axis.y, axis.z), angle)));
 }
 
 void Amplitude::set_default_listener(const godot::Node *node) {
@@ -242,7 +246,7 @@ void Amplitude::init() {
 	// File System
 	if (settings->has_setting(AmplitudeSettings::PROJECT_SETTINGS_PATH)) {
 		_project_path = settings->get_setting(AmplitudeSettings::PROJECT_SETTINGS_PATH);
-		_file_system = ampoolnew(eMemoryPoolKind_Engine, AmplitudeFileSystem);
+		_file_system = AmSharedPtr<AmplitudeFileSystem, eMemoryPoolKind_Engine>::Make();
 	}
 
 	if (_file_system == nullptr) {
@@ -264,7 +268,7 @@ void Amplitude::init() {
 		OS::get_singleton()->delay_msec(1);
 
 	// Plugins
-	SparkyStudios::Audio::Amplitude::Engine::RegisterDefaultPlugins();
+	SparkyStudios::Audio::Amplitude::Engine::RegisterDefaultExtensions();
 
 	// Engine Initialization
 	String engine_config;
@@ -308,12 +312,11 @@ void Amplitude::shutdown() {
 		while (!amEngine->TryFinalizeCloseFileSystem())
 			OS::get_singleton()->delay_msec(1);
 
-		ampooldelete(eMemoryPoolKind_Engine, AmplitudeFileSystem, (AmplitudeFileSystem *)_file_system);
 		_file_system = nullptr;
 	}
 
 	// Unregister all default plugins
-	SparkyStudios::Audio::Amplitude::Engine::UnregisterDefaultPlugins();
+	SparkyStudios::Audio::Amplitude::Engine::UnregisterDefaultExtensions();
 
 	// Destroy the Amplitude engine instance
 	SparkyStudios::Audio::Amplitude::Engine::DestroyInstance();

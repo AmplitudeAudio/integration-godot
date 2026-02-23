@@ -35,7 +35,7 @@ class Amplitude : public Object {
 	GDCLASS(Amplitude, Object);
 
 private:
-	SparkyStudios::Audio::Amplitude::FileSystem *_file_system;
+	std::shared_ptr<SparkyStudios::Audio::Amplitude::FileSystem> _file_system;
 	String _project_path;
 
 	AmplitudeLogger _logger;

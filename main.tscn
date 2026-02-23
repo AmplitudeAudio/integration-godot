@@ -1,0 +1,17 @@
+[gd_scene format=3 uid="uid://cvr6uvnu2fwyy"]
+
+[node name="Node3D" type="Node3D"]
+
+[node name="AmplitudeBank" type="AmplitudeBank" parent="."]
+bank_path = "init.ambank"
+load_on_ready = true
+
+[node name="AmplitudeEvent2D" type="AmplitudeEvent2D" parent="."]
+event = "play_bg"
+trigger_on_ready = true
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.524524, 1.39279)
+
+[node name="AmplitudeListener3D" type="AmplitudeListener3D" parent="Camera3D"]
+is_default = true

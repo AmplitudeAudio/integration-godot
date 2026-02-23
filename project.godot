@@ -18,6 +18,7 @@ user_settings/suspend_on_focus_lost=false
 [application]
 
 config/name="Amplitude Audio Godot Integration Demo Project"
+run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.3")
 run/max_fps=60
 
