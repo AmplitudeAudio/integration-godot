@@ -139,7 +139,7 @@ bool AmplitudeEventHandle::check() const {
 }
 
 void AmplitudeEventHandle::cancel() {
-	if (_finished) {
+	if (_finished || _aborting) {
 		return;
 	}
 	if (_pending) {
@@ -149,8 +149,22 @@ void AmplitudeEventHandle::cancel() {
 	}
 	if (check()) {
 		// Abort() reports finished(aborted) through the callback.
+		_aborting = true;
 		_canceler.Cancel();
 	}
+}
+
+bool AmplitudeEventHandle::is_active() const {
+	const AmplitudeService &service = AmplitudeService::get();
+	if (_finished || _pending || _aborting || !service.is_running() || _session != service.session() || !_canceler.Valid()) {
+		return false;
+	}
+	const std::shared_ptr<am::EventInstance> event = _canceler.GetEvent();
+	return event != nullptr && event->IsRunning();
+}
+
+bool AmplitudeEventHandle::is_done() const {
+	return _finished || _aborting;
 }
 
 bool AmplitudeEventHandle::is_running() const {

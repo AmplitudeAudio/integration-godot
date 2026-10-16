@@ -456,6 +456,9 @@ void AmplitudeService::shutdown_partial(Stage stage) {
 		if (!poll_until([this] { return m_banks.settle(); })) {
 			godot::UtilityFunctions::push_error("[Amplitude] shutdown: timed out waiting for bank loading to finish");
 		}
+		// The SDK queues the start of a played sound for the next frame, and Deinitialize runs one last frame.
+		// Run it now, while the sounds are still loaded: after unload_all() it would start sounds whose data is gone.
+		amEngine->AdvanceFrame(0.0);
 		m_banks.unload_all();
 		amEngine->Deinitialize();
 	}

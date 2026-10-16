@@ -44,6 +44,8 @@ class AmplitudeEventHandle : public RefCounted, public amplitude_godot::Amplitud
 	bool _bound = false;
 	bool _cancelled_pending = false;
 	bool _finished = false;
+	/// cancel() aborted the event; its finished(aborted) callback is still on its way.
+	bool _aborting = false;
 	mutable bool _warned = false;
 
 	bool check() const;
@@ -70,6 +72,11 @@ public:
 
 	void cancel();
 	bool is_running() const;
+	/// Quiet internal query: the event is bound, not finished, not cancelled and still running. Unlike
+	/// is_running() it never warns, so owners can poll their handles.
+	bool is_active() const;
+	/// The handle ended (finished) or was cancelled, and will not run anymore.
+	bool is_done() const;
 
 	// AmplitudeService::Client
 	void on_engine_started() override {}

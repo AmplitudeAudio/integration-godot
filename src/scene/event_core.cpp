@@ -141,6 +141,9 @@ void EventCore::cancel_all() {
 	const uint64_t owner_id = _owner->get_instance_id();
 	const std::vector<Ref<AmplitudeEventHandle>> handles = _handles;
 	for (const Ref<AmplitudeEventHandle> &handle : handles) {
+		if (handle->is_done()) {
+			continue;
+		}
 		handle->cancel();
 		if (!owner_alive(owner_id)) {
 			return;
@@ -150,7 +153,7 @@ void EventCore::cancel_all() {
 
 bool EventCore::is_running() const {
 	for (const Ref<AmplitudeEventHandle> &handle : _handles) {
-		if (handle->is_running()) {
+		if (handle->is_active()) {
 			return true;
 		}
 	}
@@ -172,6 +175,14 @@ void EventCore::exit_tree(bool cancel) {
 	const bool abort = cancel || _entity.valid();
 	for (const Ref<AmplitudeEventHandle> &handle : handles) {
 		if (_pending.contains(handle)) {
+			continue;
+		}
+		if (handle->is_done()) {
+			// Already cancelled: its finished arrives on its own.
+			if (!abort) {
+				disconnect_handle(handle);
+				_handles.erase(std::remove(_handles.begin(), _handles.end(), handle), _handles.end());
+			}
 			continue;
 		}
 		if (abort) {
