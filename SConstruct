@@ -1,5 +1,4 @@
 #!/usr/bin/env python
-import glob
 import os
 import shutil
 
@@ -143,14 +142,18 @@ sdk_lib_dir = os.path.join(am_sdk_path, "lib", sdk_dir, "shared")
 sdk_static_dir = os.path.join(am_sdk_path, "lib", sdk_dir, "static")
 sdk_lib_name = "Amplitude" if target == "template_release" else "Amplitude_d"
 
-# iOS fallback (spec risk): when the SDK ships no dylib for iOS, link the static library.
-link_sdk_statically = False
-if platform == "ios":
-    has_dylib = os.path.isdir(sdk_lib_dir) and bool(glob.glob(os.path.join(sdk_lib_dir, "libAmplitude*.dylib")))
-    link_sdk_statically = not has_dylib
-    sdk_found = os.path.isdir(sdk_lib_dir) or os.path.isdir(sdk_static_dir)
+# iOS always links the SDK static library (no shared library, no copy step).
+link_sdk_statically = platform == "ios"
+sdk_static_lib = os.path.join(sdk_static_dir, "lib{}.a".format(sdk_lib_name))
+is_msvc = bool(env.get("is_msvc"))
+
+if link_sdk_statically:
+    sdk_found = os.path.isfile(sdk_static_lib)
 else:
     sdk_found = os.path.isdir(sdk_lib_dir)
+    if platform == "windows" and is_msvc:
+        # The import library is needed at link time, in addition to the DLL.
+        sdk_found = sdk_found and os.path.isfile(os.path.join(sdk_lib_dir, sdk_lib_name + ".lib"))
 
 if not sdk_found:
     print("Amplitude SDK for {} not found in AM_SDK_PATH".format(sdk_dir))
@@ -162,22 +165,25 @@ env.Append(CPPDEFINES=sdk_config_defines(platform, arch, bool(env.get("use_llvm"
 if target == "template_release":
     env.Append(CPPDEFINES=["AM_NO_ASSERTS", "AM_NO_MEMORY_STATS"])
 if link_sdk_statically:
-    env.Append(LIBS=[File(os.path.join(sdk_static_dir, "lib{}.a".format(sdk_lib_name)))])
+    env.Append(LIBS=[File(sdk_static_lib)])
 else:
     env.Append(LIBPATH=[sdk_lib_dir])
     env.Append(LIBS=[sdk_lib_name])
 
 # The SDK headers use C++20 (std::span); replace godot-cpp's C++17 flag.
-replace_cxx_std(env, "/std:c++20" if platform == "windows" else "-std=c++20")
+replace_cxx_std(env, "/std:c++20" if is_msvc else "-std=c++20")
 
-if platform == "windows":
-    # The SDK is built against the dynamic CRT.
+if is_msvc:
+    # The SDK is built against the dynamic CRT. godot-cpp (use_static_cpp=True by default)
+    # adds /MT, so strip it rather than change the option: appending /MD next to it gives D9025.
+    env["CCFLAGS"] = [f for f in env.get("CCFLAGS", []) if str(f) not in ("/MT", "/MTd")]
     env.Append(CCFLAGS=["/MD"])
-elif platform in ("macos", "ios") and not link_sdk_statically:
+elif platform == "macos":
     # @loader_path/.. covers the editor layout (framework next to the SDK dylib);
     # @loader_path covers exported apps, where Godot copies dependencies into the framework.
     env.Append(LINKFLAGS=["-Wl,-rpath,@loader_path", "-Wl,-rpath,@loader_path/.."])
 elif platform in ("linux", "android"):
+    # Note: on Android $ORIGIN has no effect; the loader resolves libraries from the APK's lib/<abi>/.
     env.Append(LINKFLAGS=["-Wl,-rpath,'$$ORIGIN'"])
 
 
@@ -213,7 +219,7 @@ if env["tests"] == "yes":
         LIBPATH=[sdk_lib_dir],
         LIBS=[sdk_lib_name] + (["pthread"] if platform == "linux" else []),
     )
-    if platform == "windows":
+    if is_msvc:
         test_env.Append(CXXFLAGS=["/std:c++20", "/EHsc"], CCFLAGS=["/MD"])
     else:
         test_env.Append(CXXFLAGS=["-std=c++20"])
@@ -252,7 +258,7 @@ else:
         if not link_sdk_statically:
             shutil.copy(os.path.join(sdk_lib_dir, sdk_shared_file(platform, sdk_lib_name)), bin_dir)
         plugins_dir = os.path.join(am_sdk_path, "lib", sdk_dir, "plugins")
-        if os.path.isdir(plugins_dir):
+        if platform != "ios" and os.path.isdir(plugins_dir):
             # Codec plugins sit next to the binary: the service's plugin search path is the
             # bin/<platform> folder in the editor and the executable folder in exports.
             for entry in os.listdir(plugins_dir):
