@@ -21,10 +21,15 @@
 
 #include <godot_cpp/classes/global_constants.hpp>
 
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <string>
 #include <vector>
+
+namespace SparkyStudios::Audio::Amplitude {
+class Entity;
+}
 
 namespace amplitude_godot {
 
@@ -71,6 +76,13 @@ public:
 
 	const AmplitudeConfig &config() const;
 
+	/// The entity used for sounds with no spatial owner (id kGlobalEntityId). Valid only while the
+	/// engine is running.
+	const SparkyStudios::Audio::Amplitude::Entity &global_entity() const;
+
+	/// Id of the global entity. 0 is the SDK's invalid object id, so the maximum value is free for it.
+	static constexpr uint64_t kGlobalEntityId = UINT64_MAX;
+
 	/// "package", "loose" or "none" (engine not running).
 	const char *file_system_kind() const;
 
@@ -95,6 +107,7 @@ private:
 	godot::Error load_bank_impl(const std::string &file);
 	godot::Error fail(godot::Error err, const char *step, const std::string &path);
 	void shutdown_partial(Stage stage);
+	void remove_global_entity();
 	bool poll_until(const std::function<bool()> &done) const;
 
 	std::unique_ptr<Impl> m_impl;

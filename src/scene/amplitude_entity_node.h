@@ -15,63 +15,66 @@
 #pragma once
 
 #include "runtime/amplitude_service.h"
+#include "scene/entity_core.h"
 
 #include <godot_cpp/classes/node2d.hpp>
 #include <godot_cpp/classes/node3d.hpp>
 
-#include <SparkyStudios/Audio/Amplitude/Amplitude.h>
-
 namespace godot {
 
+/// A standalone SDK entity that follows its 2D node. Emitters and events below it share its core.
 class AmplitudeEntity2D : public Node2D, public amplitude_godot::AmplitudeService::Client {
 	GDCLASS(AmplitudeEntity2D, Node2D);
 
-private:
-	bool _has_position = true;
+	EntityCore _core{ this };
+	float _directivity = 1.0f;
+	float _sharpness = 1.0f;
+	float _depth = 0.0f;
 	bool _registered = false;
-	SparkyStudios::Audio::Amplitude::Entity _entity;
 
 protected:
 	static void _bind_methods();
 
-	/// The SDK entity; invalid while the engine is not running.
-	const SparkyStudios::Audio::Amplitude::Entity &get_entity() const { return _entity; }
-
 public:
-	virtual void _enter_tree() override;
-	virtual void _exit_tree() override;
-	virtual void _process(double delta) override;
+	void _notification(int p_what);
 
 	void on_engine_started() override;
 	void on_engine_stopping() override;
 
-	void set_has_position(bool has_position);
-	bool has_position() const;
+	void set_directivity(float directivity);
+	float get_directivity() const;
+	void set_directivity_sharpness(float sharpness);
+	float get_directivity_sharpness() const;
+	void set_depth(float depth);
+	float get_depth() const;
+
+	EntityCore *get_entity_core() { return &_core; }
 };
 
+/// A standalone SDK entity that follows its 3D node. Emitters and events below it share its core.
 class AmplitudeEntity3D : public Node3D, public amplitude_godot::AmplitudeService::Client {
 	GDCLASS(AmplitudeEntity3D, Node3D);
 
-private:
-	bool _has_position = true;
+	EntityCore _core{ this };
+	float _directivity = 1.0f;
+	float _sharpness = 1.0f;
 	bool _registered = false;
-	SparkyStudios::Audio::Amplitude::Entity _entity;
 
 protected:
 	static void _bind_methods();
 
-	/// The SDK entity; invalid while the engine is not running.
-	const SparkyStudios::Audio::Amplitude::Entity &get_entity() const { return _entity; }
-
 public:
-	virtual void _enter_tree() override;
-	virtual void _exit_tree() override;
-	virtual void _process(double delta) override;
+	void _notification(int p_what);
 
 	void on_engine_started() override;
 	void on_engine_stopping() override;
 
-	void set_has_position(bool has_position);
-	bool has_position() const;
+	void set_directivity(float directivity);
+	float get_directivity() const;
+	void set_directivity_sharpness(float sharpness);
+	float get_directivity_sharpness() const;
+
+	EntityCore *get_entity_core() { return &_core; }
 };
+
 } // namespace godot

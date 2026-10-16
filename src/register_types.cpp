@@ -19,7 +19,7 @@
 #include "runtime/amplitude_runtime.h"
 #include "runtime/amplitude_service.h"
 #include "scene/amplitude_bank.h"
-#include "scene/amplitude_entity.h"
+#include "scene/amplitude_entity_node.h"
 #include "scene/amplitude_event.h"
 #include "scene/amplitude_listener.h"
 #include "types/amplitude_refs.h"

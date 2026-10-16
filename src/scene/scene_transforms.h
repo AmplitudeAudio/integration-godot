@@ -39,10 +39,14 @@ inline SparkyStudios::Audio::Amplitude::Orientation scene_orientation(const godo
 	return to_am_orientation(p_xform.basis);
 }
 
-/// 2D nodes lie on the horizontal plane: Vector2(x, y) maps to Vector3(x, 0, y), and the node
+/// 2D nodes lie on the horizontal plane: Vector2(x, y) maps to Vector3(x, depth, y) (depth defaults to 0), and the node
 /// rotation turns the forward vector (the node's +X axis) around the up axis (+Y).
-inline SparkyStudios::Audio::Amplitude::AmVector3 scene_position(const godot::Transform2D &p_xform) {
-	return to_am_position(godot::Vector3(p_xform.columns[2].x, 0.0f, p_xform.columns[2].y), scene_units_per_meter());
+inline SparkyStudios::Audio::Amplitude::AmVector3 scene_position(const godot::Transform2D &p_xform, float p_depth, float p_units_per_meter) {
+	return to_am_position(godot::Vector3(p_xform.columns[2].x, p_depth, p_xform.columns[2].y), p_units_per_meter);
+}
+
+inline SparkyStudios::Audio::Amplitude::AmVector3 scene_position(const godot::Transform2D &p_xform, float p_depth = 0.0f) {
+	return scene_position(p_xform, p_depth, scene_units_per_meter());
 }
 
 inline SparkyStudios::Audio::Amplitude::Orientation scene_orientation(const godot::Transform2D &p_xform) {

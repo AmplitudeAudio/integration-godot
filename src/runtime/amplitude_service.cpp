@@ -53,6 +53,7 @@ namespace amplitude_godot {
 struct AmplitudeService::Impl {
 	std::unique_ptr<godot::GodotLogger> logger;
 	std::shared_ptr<am::FileSystem> file_system;
+	am::Entity global_entity;
 };
 
 namespace {
@@ -104,6 +105,10 @@ AmplitudeService::AmplitudeService() :
 		}) {}
 
 AmplitudeService::~AmplitudeService() = default;
+
+const am::Entity &AmplitudeService::global_entity() const {
+	return m_impl->global_entity;
+}
 
 bool AmplitudeService::is_running() const {
 	return m_running;
@@ -318,6 +323,14 @@ godot::Error AmplitudeService::startup(const AmplitudeConfig &cfg) {
 		return err;
 	}
 
+	// The global entity takes one slot of the entity pool, before any node entity.
+	m_impl->global_entity = amEngine->AddEntity(static_cast<am::AmEntityID>(kGlobalEntityId));
+	if (!m_impl->global_entity.Valid()) {
+		const godot::Error err = fail(godot::ERR_CANT_CREATE, "create global entity (game.entities too small?)", m_config.config_file);
+		shutdown_partial(stage);
+		return err;
+	}
+
 	// 9. Running.
 	// Order: engine_started first, then bank_loaded for each init bank.
 	// m_starting stays true during the client loop so completions are buffered and flushed in order.
@@ -380,6 +393,7 @@ void AmplitudeService::shutdown() {
 
 	if (m_running) {
 		m_running = false;
+		remove_global_entity();
 		const std::vector<Client *> clients = m_clients;
 		for (Client *client : clients) {
 			if (std::find(m_clients.begin(), m_clients.end(), client) != m_clients.end()) {
@@ -392,8 +406,16 @@ void AmplitudeService::shutdown() {
 	m_shutting_down = false;
 }
 
+void AmplitudeService::remove_global_entity() {
+	if (m_impl->global_entity.Valid()) {
+		amEngine->RemoveEntity(m_impl->global_entity.GetId());
+		m_impl->global_entity.Clear();
+	}
+}
+
 void AmplitudeService::shutdown_partial(Stage stage) {
 	m_running = false;
+	remove_global_entity();
 	m_starting = false;
 	m_deferred_loaded.clear();
 	m_queue.clear();

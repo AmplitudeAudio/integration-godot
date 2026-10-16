@@ -1,0 +1,166 @@
+// Copyright (c) 2024-present Sparky Studios. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+#include "scene/amplitude_entity_node.h"
+
+#include "scene/scene_transforms.h"
+
+#include <godot_cpp/classes/engine.hpp>
+
+using namespace godot;
+using amplitude_godot::AmplitudeService;
+
+void AmplitudeEntity2D::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("set_directivity", "directivity"), &AmplitudeEntity2D::set_directivity);
+	ClassDB::bind_method(D_METHOD("get_directivity"), &AmplitudeEntity2D::get_directivity);
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "directivity", PROPERTY_HINT_RANGE, "0,1,0.01"), "set_directivity", "get_directivity");
+
+	ClassDB::bind_method(D_METHOD("set_directivity_sharpness", "sharpness"), &AmplitudeEntity2D::set_directivity_sharpness);
+	ClassDB::bind_method(D_METHOD("get_directivity_sharpness"), &AmplitudeEntity2D::get_directivity_sharpness);
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "directivity_sharpness", PROPERTY_HINT_RANGE, "1,16,0.1,or_greater"), "set_directivity_sharpness", "get_directivity_sharpness");
+
+	ClassDB::bind_method(D_METHOD("set_depth", "depth"), &AmplitudeEntity2D::set_depth);
+	ClassDB::bind_method(D_METHOD("get_depth"), &AmplitudeEntity2D::get_depth);
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "depth", PROPERTY_HINT_NONE, "suffix:m"), "set_depth", "get_depth");
+}
+
+void AmplitudeEntity2D::_notification(int p_what) {
+	switch (p_what) {
+		case NOTIFICATION_ENTER_TREE: {
+			if (Engine::get_singleton()->is_editor_hint() || _registered) {
+				return;
+			}
+			_registered = true;
+			set_process(true);
+			AmplitudeService::get().register_client(this);
+		} break;
+		case NOTIFICATION_EXIT_TREE: {
+			if (!_registered) {
+				return;
+			}
+			_registered = false;
+			AmplitudeService::get().unregister_client(this);
+			on_engine_stopping();
+		} break;
+		case NOTIFICATION_PROCESS: {
+			if (_core.valid()) {
+				_core.push_transform_2d(get_global_transform(), _depth, amplitude_godot::scene_units_per_meter());
+			}
+		} break;
+	}
+}
+
+void AmplitudeEntity2D::on_engine_started() {
+	_core.set_directivity(_directivity, _sharpness);
+	_core.create(static_cast<uint64_t>(get_instance_id()));
+	if (_core.valid()) {
+		_core.push_transform_2d(get_global_transform(), _depth, amplitude_godot::scene_units_per_meter());
+	}
+}
+
+void AmplitudeEntity2D::on_engine_stopping() {
+	_core.release();
+}
+
+void AmplitudeEntity2D::set_directivity(float directivity) {
+	_directivity = CLAMP(directivity, 0.0f, 1.0f);
+	_core.set_directivity(_directivity, _sharpness);
+}
+
+float AmplitudeEntity2D::get_directivity() const {
+	return _directivity;
+}
+
+void AmplitudeEntity2D::set_directivity_sharpness(float sharpness) {
+	_sharpness = MAX(sharpness, 1.0f);
+	_core.set_directivity(_directivity, _sharpness);
+}
+
+float AmplitudeEntity2D::get_directivity_sharpness() const {
+	return _sharpness;
+}
+
+void AmplitudeEntity2D::set_depth(float depth) {
+	_depth = depth;
+}
+
+float AmplitudeEntity2D::get_depth() const {
+	return _depth;
+}
+
+void AmplitudeEntity3D::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("set_directivity", "directivity"), &AmplitudeEntity3D::set_directivity);
+	ClassDB::bind_method(D_METHOD("get_directivity"), &AmplitudeEntity3D::get_directivity);
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "directivity", PROPERTY_HINT_RANGE, "0,1,0.01"), "set_directivity", "get_directivity");
+
+	ClassDB::bind_method(D_METHOD("set_directivity_sharpness", "sharpness"), &AmplitudeEntity3D::set_directivity_sharpness);
+	ClassDB::bind_method(D_METHOD("get_directivity_sharpness"), &AmplitudeEntity3D::get_directivity_sharpness);
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "directivity_sharpness", PROPERTY_HINT_RANGE, "1,16,0.1,or_greater"), "set_directivity_sharpness", "get_directivity_sharpness");
+}
+
+void AmplitudeEntity3D::_notification(int p_what) {
+	switch (p_what) {
+		case NOTIFICATION_ENTER_TREE: {
+			if (Engine::get_singleton()->is_editor_hint() || _registered) {
+				return;
+			}
+			_registered = true;
+			set_process(true);
+			AmplitudeService::get().register_client(this);
+		} break;
+		case NOTIFICATION_EXIT_TREE: {
+			if (!_registered) {
+				return;
+			}
+			_registered = false;
+			AmplitudeService::get().unregister_client(this);
+			on_engine_stopping();
+		} break;
+		case NOTIFICATION_PROCESS: {
+			if (_core.valid()) {
+				_core.push_transform_3d(get_global_transform(), amplitude_godot::scene_units_per_meter());
+			}
+		} break;
+	}
+}
+
+void AmplitudeEntity3D::on_engine_started() {
+	_core.set_directivity(_directivity, _sharpness);
+	_core.create(static_cast<uint64_t>(get_instance_id()));
+	if (_core.valid()) {
+		_core.push_transform_3d(get_global_transform(), amplitude_godot::scene_units_per_meter());
+	}
+}
+
+void AmplitudeEntity3D::on_engine_stopping() {
+	_core.release();
+}
+
+void AmplitudeEntity3D::set_directivity(float directivity) {
+	_directivity = CLAMP(directivity, 0.0f, 1.0f);
+	_core.set_directivity(_directivity, _sharpness);
+}
+
+float AmplitudeEntity3D::get_directivity() const {
+	return _directivity;
+}
+
+void AmplitudeEntity3D::set_directivity_sharpness(float sharpness) {
+	_sharpness = MAX(sharpness, 1.0f);
+	_core.set_directivity(_directivity, _sharpness);
+}
+
+float AmplitudeEntity3D::get_directivity_sharpness() const {
+	return _sharpness;
+}

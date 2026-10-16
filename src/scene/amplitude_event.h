@@ -14,16 +14,22 @@
 
 #pragma once
 
-#include "scene/amplitude_entity.h"
+#include "runtime/amplitude_service.h"
+#include "scene/entity_core.h"
 
+#include <godot_cpp/classes/node2d.hpp>
+#include <godot_cpp/classes/node3d.hpp>
 #include <godot_cpp/variant/string.hpp>
 
 namespace godot {
 
-class AmplitudeEvent2D : public AmplitudeEntity2D {
-	GDCLASS(AmplitudeEvent2D, AmplitudeEntity2D);
+class AmplitudeEvent2D : public Node2D, public amplitude_godot::AmplitudeService::Client {
+	GDCLASS(AmplitudeEvent2D, Node2D);
 
 private:
+	EntityCore _core{ this };
+	bool _has_position = true;
+	bool _registered = false;
 	SparkyStudios::Audio::Amplitude::EventCanceler _canceler;
 
 	String _event_name;
@@ -36,10 +42,15 @@ protected:
 
 public:
 	virtual void _ready() override;
+	virtual void _enter_tree() override;
 	virtual void _exit_tree() override;
+	virtual void _process(double delta) override;
 
 	void on_engine_started() override;
 	void on_engine_stopping() override;
+
+	void set_has_position(bool has_position);
+	bool has_position() const;
 
 	void trigger();
 	void cancel();
@@ -53,10 +64,13 @@ public:
 	bool is_trigger_on_ready() const;
 };
 
-class AmplitudeEvent3D : public AmplitudeEntity3D {
-	GDCLASS(AmplitudeEvent3D, AmplitudeEntity3D);
+class AmplitudeEvent3D : public Node3D, public amplitude_godot::AmplitudeService::Client {
+	GDCLASS(AmplitudeEvent3D, Node3D);
 
 private:
+	EntityCore _core{ this };
+	bool _has_position = true;
+	bool _registered = false;
 	SparkyStudios::Audio::Amplitude::EventCanceler _canceler;
 
 	String _event_name;
@@ -69,10 +83,15 @@ protected:
 
 public:
 	virtual void _ready() override;
+	virtual void _enter_tree() override;
 	virtual void _exit_tree() override;
+	virtual void _process(double delta) override;
 
 	void on_engine_started() override;
 	void on_engine_stopping() override;
+
+	void set_has_position(bool has_position);
+	bool has_position() const;
 
 	void trigger();
 	void cancel();

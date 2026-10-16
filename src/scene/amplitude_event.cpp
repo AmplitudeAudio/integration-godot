@@ -14,13 +14,23 @@
 
 #include "scene/amplitude_event.h"
 
+#include "scene/scene_transforms.h"
+
 #include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 
 using namespace godot;
 using namespace SparkyStudios::Audio::Amplitude;
+using amplitude_godot::AmplitudeService;
+
+// godot::Engine would otherwise shadow the SDK engine type.
+using AmEngine = SparkyStudios::Audio::Amplitude::Engine;
 
 void AmplitudeEvent2D::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("set_has_position", "has_position"), &AmplitudeEvent2D::set_has_position);
+	ClassDB::bind_method(D_METHOD("has_position"), &AmplitudeEvent2D::has_position);
+	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "has_position", PROPERTY_HINT_NONE), "set_has_position", "has_position");
+
 	ClassDB::bind_method(D_METHOD("trigger"), &AmplitudeEvent2D::trigger);
 	ClassDB::bind_method(D_METHOD("cancel"), &AmplitudeEvent2D::cancel);
 	ClassDB::bind_method(D_METHOD("is_triggered"), &AmplitudeEvent2D::is_triggered);
@@ -42,14 +52,43 @@ void AmplitudeEvent2D::_ready() {
 	}
 }
 
+void AmplitudeEvent2D::_enter_tree() {
+	if (Engine::get_singleton()->is_editor_hint() || _registered) {
+		return;
+	}
+	_registered = true;
+	AmplitudeService::get().register_client(this);
+}
+
 void AmplitudeEvent2D::_exit_tree() {
 	_trigger_pending = false;
 	cancel();
-	AmplitudeEntity2D::_exit_tree();
+	if (!_registered) {
+		return;
+	}
+	_registered = false;
+	AmplitudeService::get().unregister_client(this);
+	on_engine_stopping();
+}
+
+void AmplitudeEvent2D::_process(double delta) {
+	if (!_has_position || !_core.valid()) {
+		return;
+	}
+	_core.push_transform_2d(get_global_transform(), 0.0f, amplitude_godot::scene_units_per_meter());
+}
+
+void AmplitudeEvent2D::set_has_position(bool has_position) {
+	_has_position = has_position;
+}
+
+bool AmplitudeEvent2D::has_position() const {
+	return _has_position;
 }
 
 void AmplitudeEvent2D::on_engine_started() {
-	AmplitudeEntity2D::on_engine_started();
+	_core.create(static_cast<uint64_t>(get_instance_id()));
+	_process(0.0);
 	if (_trigger_pending) {
 		_trigger_pending = false;
 		trigger();
@@ -59,18 +98,18 @@ void AmplitudeEvent2D::on_engine_started() {
 void AmplitudeEvent2D::on_engine_stopping() {
 	// Event instances must not outlive the engine.
 	_canceler = EventCanceler();
-	AmplitudeEntity2D::on_engine_stopping();
+	_core.release();
 }
 
 void AmplitudeEvent2D::trigger() {
 	if (_event_name.is_empty() || Engine::get_singleton()->is_editor_hint()) {
 		return;
 	}
-	if (!get_entity().Valid()) {
+	if (!_core.sdk().Valid()) {
 		_trigger_pending = true;
 		return;
 	}
-	_canceler = amEngine->Trigger(AmString(_event_name.utf8().get_data()), get_entity());
+	_canceler = amEngine->Trigger(AmString(_event_name.utf8().get_data()), _core.sdk());
 	emit_signal("event_triggered", _event_name);
 }
 
@@ -106,6 +145,10 @@ bool AmplitudeEvent2D::is_trigger_on_ready() const {
 }
 
 void AmplitudeEvent3D::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("set_has_position", "has_position"), &AmplitudeEvent3D::set_has_position);
+	ClassDB::bind_method(D_METHOD("has_position"), &AmplitudeEvent3D::has_position);
+	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "has_position", PROPERTY_HINT_NONE), "set_has_position", "has_position");
+
 	ClassDB::bind_method(D_METHOD("trigger"), &AmplitudeEvent3D::trigger);
 	ClassDB::bind_method(D_METHOD("cancel"), &AmplitudeEvent3D::cancel);
 	ClassDB::bind_method(D_METHOD("is_triggered"), &AmplitudeEvent3D::is_triggered);
@@ -127,14 +170,43 @@ void AmplitudeEvent3D::_ready() {
 	}
 }
 
+void AmplitudeEvent3D::_enter_tree() {
+	if (Engine::get_singleton()->is_editor_hint() || _registered) {
+		return;
+	}
+	_registered = true;
+	AmplitudeService::get().register_client(this);
+}
+
 void AmplitudeEvent3D::_exit_tree() {
 	_trigger_pending = false;
 	cancel();
-	AmplitudeEntity3D::_exit_tree();
+	if (!_registered) {
+		return;
+	}
+	_registered = false;
+	AmplitudeService::get().unregister_client(this);
+	on_engine_stopping();
+}
+
+void AmplitudeEvent3D::_process(double delta) {
+	if (!_has_position || !_core.valid()) {
+		return;
+	}
+	_core.push_transform_3d(get_global_transform(), amplitude_godot::scene_units_per_meter());
+}
+
+void AmplitudeEvent3D::set_has_position(bool has_position) {
+	_has_position = has_position;
+}
+
+bool AmplitudeEvent3D::has_position() const {
+	return _has_position;
 }
 
 void AmplitudeEvent3D::on_engine_started() {
-	AmplitudeEntity3D::on_engine_started();
+	_core.create(static_cast<uint64_t>(get_instance_id()));
+	_process(0.0);
 	if (_trigger_pending) {
 		_trigger_pending = false;
 		trigger();
@@ -144,18 +216,18 @@ void AmplitudeEvent3D::on_engine_started() {
 void AmplitudeEvent3D::on_engine_stopping() {
 	// Event instances must not outlive the engine.
 	_canceler = EventCanceler();
-	AmplitudeEntity3D::on_engine_stopping();
+	_core.release();
 }
 
 void AmplitudeEvent3D::trigger() {
 	if (_event_name.is_empty() || Engine::get_singleton()->is_editor_hint()) {
 		return;
 	}
-	if (!get_entity().Valid()) {
+	if (!_core.sdk().Valid()) {
 		_trigger_pending = true;
 		return;
 	}
-	_canceler = amEngine->Trigger(AmString(_event_name.utf8().get_data()), get_entity());
+	_canceler = amEngine->Trigger(AmString(_event_name.utf8().get_data()), _core.sdk());
 	emit_signal("event_triggered", _event_name);
 }
 
