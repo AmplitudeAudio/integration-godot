@@ -133,6 +133,9 @@ Error Amplitude::load_bank(const Variant &p_bank) {
 		return ERR_UNCONFIGURED;
 	}
 	const Ref<AmplitudeSoundBankRef> bank = AmplitudeSoundBankRef::from_variant(p_bank);
+	if (bank.is_null()) {
+		return ERR_INVALID_PARAMETER;
+	}
 	const String file = amplitude_refs::resolve_bank_file(bank);
 	if (file.is_empty()) {
 		return ERR_INVALID_PARAMETER;
@@ -144,7 +147,11 @@ void Amplitude::unload_bank(const Variant &p_bank) {
 	if (!require_running("unload_bank")) {
 		return;
 	}
-	const String file = amplitude_refs::resolve_bank_file(AmplitudeSoundBankRef::from_variant(p_bank));
+	const Ref<AmplitudeSoundBankRef> bank = AmplitudeSoundBankRef::from_variant(p_bank);
+	if (bank.is_null()) {
+		return;
+	}
+	const String file = amplitude_refs::resolve_bank_file(bank);
 	if (!file.is_empty()) {
 		AmplitudeService::get().unload_bank(to_std(file));
 	}
@@ -154,7 +161,11 @@ bool Amplitude::is_bank_loaded(const Variant &p_bank) const {
 	if (!AmplitudeService::get().is_running()) {
 		return false;
 	}
-	const String file = amplitude_refs::resolve_bank_file(AmplitudeSoundBankRef::from_variant(p_bank));
+	const Ref<AmplitudeSoundBankRef> bank = AmplitudeSoundBankRef::from_variant(p_bank);
+	if (bank.is_null()) {
+		return false;
+	}
+	const String file = amplitude_refs::resolve_bank_file(bank);
 	return !file.is_empty() && AmplitudeService::get().banks().is_loaded(to_std(file));
 }
 

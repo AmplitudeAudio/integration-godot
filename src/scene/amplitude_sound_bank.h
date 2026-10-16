@@ -48,8 +48,9 @@ private:
 	LoadOn _load_on = LOAD_ON_ENTER_TREE;
 	UnloadOn _unload_on = UNLOAD_ON_EXIT_TREE;
 	bool _registered = false;
-	/// load() was called explicitly and unload() has not been called since.
-	bool _load_requested = false;
+	/// The node wants its bank: set by load() and by the load_on point, cleared by unload() and the
+	/// unload_on point. A wanted bank is loaded at every engine start.
+	bool _wanted = false;
 	/// The node holds one reference on _loaded_file, granted in engine session _session.
 	bool _bank_loaded = false;
 	uint64_t _session = 0;

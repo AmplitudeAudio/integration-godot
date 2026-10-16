@@ -49,12 +49,16 @@ void AmplitudeSoundBank::_enter_tree() {
 		return;
 	}
 	_registered = true;
-	// A running engine calls on_engine_started right away, which loads the bank for ENTER_TREE.
+	if (_load_on == LOAD_ON_ENTER_TREE) {
+		_wanted = true;
+	}
+	// A running engine calls on_engine_started right away, which loads the wanted bank.
 	AmplitudeService::get().register_client(this);
 }
 
 void AmplitudeSoundBank::_ready() {
 	if (_load_on == LOAD_ON_READY) {
+		_wanted = true;
 		load_internal(false);
 	}
 }
@@ -65,17 +69,15 @@ void AmplitudeSoundBank::_exit_tree() {
 		AmplitudeService::get().unregister_client(this);
 	}
 	if (_unload_on == UNLOAD_ON_EXIT_TREE) {
+		_wanted = false;
 		release();
 	}
 }
 
 void AmplitudeSoundBank::on_engine_started() {
 	// The registry dropped this node's reference when the engine stopped, if it held one.
-	const bool loaded_at_stop = _bank_loaded;
 	forget_stale_reference();
-	const bool load_point_passed = (_load_on == LOAD_ON_ENTER_TREE && is_inside_tree()) ||
-			(_load_on == LOAD_ON_READY && is_node_ready());
-	if (load_point_passed || (_load_requested && loaded_at_stop)) {
+	if (_wanted && is_inside_tree()) {
 		load_internal(false);
 	}
 }
@@ -86,7 +88,7 @@ void AmplitudeSoundBank::on_engine_stopping() {
 }
 
 void AmplitudeSoundBank::load() {
-	_load_requested = true;
+	_wanted = true;
 	load_internal(true);
 }
 
@@ -96,7 +98,7 @@ void AmplitudeSoundBank::load_internal(bool p_explicit) {
 	}
 	if (!AmplitudeService::get().is_running()) {
 		if (p_explicit) {
-			UtilityFunctions::push_warning("[Amplitude] SoundBank.load() called while the engine is not running");
+			UtilityFunctions::push_warning("[Amplitude] SoundBank.load() called while the engine is not running: the bank loads at the next start");
 		}
 		return;
 	}
@@ -138,7 +140,7 @@ void AmplitudeSoundBank::load_internal(bool p_explicit) {
 }
 
 void AmplitudeSoundBank::unload() {
-	_load_requested = false;
+	_wanted = false;
 	release();
 }
 
