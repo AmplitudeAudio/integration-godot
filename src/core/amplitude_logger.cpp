@@ -14,36 +14,36 @@
 
 #include "amplitude_logger.h"
 
+#include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 
 using namespace SparkyStudios::Audio::Amplitude;
 
 namespace godot {
-void AmplitudeLogger::Log(eLogMessageLevel level, const char *file, int line, const AmString &message) {
+void GodotLogger::Log(eLogMessageLevel level, const char *file, int line, const AmString &message) {
+	const String text = String("[Amplitude] ") + String::utf8(message.c_str(), static_cast<int64_t>(message.size()));
+
 	switch (level) {
-		case eLogMessageLevel_Critical:
-			UtilityFunctions::printerr("[Amplitude] Critical: (", file, ":", line, ") - ", message.c_str());
-			break;
-
 		case eLogMessageLevel_Debug:
-			UtilityFunctions::print("[Amplitude] Debug: (", file, ":", line, ") - ", message.c_str());
-			break;
-
-		case eLogMessageLevel_Error:
-			UtilityFunctions::printerr("[Amplitude] Error: (", file, ":", line, ") - ", message.c_str());
+			UtilityFunctions::print_verbose(text);
 			break;
 
 		case eLogMessageLevel_Info:
-			UtilityFunctions::print("[Amplitude] Info: (", file, ":", line, ") - ", message.c_str());
+		case eLogMessageLevel_Success:
+			UtilityFunctions::print(text);
 			break;
 
 		case eLogMessageLevel_Warning:
-			UtilityFunctions::print("[Amplitude] Warning: (", file, ":", line, ") - ", message.c_str());
+			UtilityFunctions::push_warning(text);
 			break;
 
-		case eLogMessageLevel_Success:
-			UtilityFunctions::print("[Amplitude] Success: (", file, ":", line, ") - ", message.c_str());
+		case eLogMessageLevel_Error:
+		case eLogMessageLevel_Critical:
+		default:
+			UtilityFunctions::push_error(text);
 			break;
 	}
+	(void)file;
+	(void)line;
 }
 } // namespace godot

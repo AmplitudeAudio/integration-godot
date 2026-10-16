@@ -9,9 +9,6 @@ ADDON_DIR = "demo/addons/AmplitudeAudio"
 # the build until the task that rewrites each of them removes it from this list.
 LEGACY_EXCLUDE = [
     "src/amplitude_gdextension.cpp",
-    "src/core/amplitude_file.cpp",
-    "src/core/amplitude_filesystem.cpp",
-    "src/core/amplitude_logger.cpp",
 ]
 
 # SDK-free / Godot-free sources compiled into the unit-test program (tests=yes).
