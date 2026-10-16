@@ -26,8 +26,8 @@ namespace godot {
 using AmEngine = SparkyStudios::Audio::Amplitude::Engine;
 using namespace SparkyStudios::Audio::Amplitude;
 
-EntityCore::EntityCore(Node *owner) :
-		m_owner(owner) {}
+// The owner is only needed by borrowers; kept in the signature for the shared node interface.
+EntityCore::EntityCore(Node *) {}
 
 void EntityCore::create(uint64_t id) {
 	if (m_entity.Valid()) {

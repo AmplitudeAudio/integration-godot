@@ -27,8 +27,9 @@ class AmplitudeEntity2D : public Node2D, public amplitude_godot::AmplitudeServic
 	GDCLASS(AmplitudeEntity2D, Node2D);
 
 	EntityCore _core{ this };
-	float _directivity = 1.0f;
+	float _directivity = 0.0f;
 	float _sharpness = 1.0f;
+	/// Height of the 2D plane, in Godot 2D units: scaled by units_per_meter exactly like x and y.
 	float _depth = 0.0f;
 	bool _registered = false;
 
@@ -56,7 +57,7 @@ class AmplitudeEntity3D : public Node3D, public amplitude_godot::AmplitudeServic
 	GDCLASS(AmplitudeEntity3D, Node3D);
 
 	EntityCore _core{ this };
-	float _directivity = 1.0f;
+	float _directivity = 0.0f;
 	float _sharpness = 1.0f;
 	bool _registered = false;
 

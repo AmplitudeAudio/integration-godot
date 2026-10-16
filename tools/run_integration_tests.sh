@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs the headless Godot integration tests. Fails on a non-zero Godot exit code, or on any
-# "ERROR:" / "SCRIPT ERROR:" line printed outside an EXPECT_ERRORS_BEGIN/END block.
+# "ERROR:" / "SCRIPT ERROR:" line printed outside an EXPECT_ERRORS_BEGIN/END block,
+# or when a counted block ("EXPECT_ERRORS_BEGIN <n>") does not contain exactly n of them.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -12,9 +13,24 @@ trap 'rm -f "$LOG"' EXIT
 "$GODOT" --headless --path "$ROOT/demo" -s res://tests/run_tests.gd -- --no-amplitude-autostart 2>&1 | tee "$LOG"
 godot_status=${PIPESTATUS[0]}
 
+# "EXPECT_ERRORS_BEGIN <n>" additionally requires exactly n ERROR lines inside the block.
 unexpected=$(sed $'s/\x1b\\[[0-9;]*m//g' "$LOG" | awk '
-	/EXPECT_ERRORS_BEGIN/ { skip = 1; next }
-	/EXPECT_ERRORS_END/ { skip = 0; next }
+	/EXPECT_ERRORS_BEGIN/ {
+		skip = 1; seen = 0; want = -1
+		if (match($0, /EXPECT_ERRORS_BEGIN +[0-9]+/)) {
+			split(substr($0, RSTART, RLENGTH), parts, " +")
+			want = parts[2] + 0
+		}
+		next
+	}
+	/EXPECT_ERRORS_END/ {
+		if (skip && want >= 0 && seen != want) {
+			print "expected exactly " want " ERROR line(s) inside an EXPECT_ERRORS block, got " seen
+		}
+		skip = 0; want = -1
+		next
+	}
+	skip && /^(SCRIPT )?ERROR:/ { seen++ }
 	!skip && /^(SCRIPT )?ERROR:/ { print }
 ')
 

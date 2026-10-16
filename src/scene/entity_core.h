@@ -25,6 +25,9 @@
 namespace godot {
 
 /// Owns one SDK Entity for a node. Not a Godot class. Main thread only.
+/// Borrowers (emitters, events below an AmplitudeEntity) must not cache an EntityCore* or copy
+/// sdk() across frames: the owner may release or be freed at any time. Re-resolve with
+/// find_ancestor_entity() at each use.
 /// The entity exists between create() and release() (or engine shutdown, see release()).
 class EntityCore {
 public:
@@ -49,12 +52,9 @@ public:
 	/// Applied right away when the entity is live; stored and applied by create() otherwise.
 	void set_directivity(float directivity, float sharpness);
 
-	Node *owner() const { return m_owner; }
-
 private:
-	Node *m_owner;
 	SparkyStudios::Audio::Amplitude::Entity m_entity;
-	float m_directivity = 1.0f;
+	float m_directivity = 0.0f;
 	float m_sharpness = 1.0f;
 };
 

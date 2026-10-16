@@ -32,7 +32,7 @@ void AmplitudeEntity2D::_bind_methods() {
 
 	ClassDB::bind_method(D_METHOD("set_depth", "depth"), &AmplitudeEntity2D::set_depth);
 	ClassDB::bind_method(D_METHOD("get_depth"), &AmplitudeEntity2D::get_depth);
-	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "depth", PROPERTY_HINT_NONE, "suffix:m"), "set_depth", "get_depth");
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "depth", PROPERTY_HINT_NONE), "set_depth", "get_depth");
 }
 
 void AmplitudeEntity2D::_notification(int p_what) {

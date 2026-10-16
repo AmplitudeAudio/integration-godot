@@ -50,7 +50,10 @@ inline SparkyStudios::Audio::Amplitude::AmVector3 scene_position(const godot::Tr
 }
 
 inline SparkyStudios::Audio::Amplitude::Orientation scene_orientation(const godot::Transform2D &p_xform) {
-	const godot::Vector2 axis = p_xform.columns[0].normalized();
+	godot::Vector2 axis = p_xform.columns[0].normalized();
+	if (axis.length_squared() == 0.0f) {
+		axis = godot::Vector2(1.0f, 0.0f); // zero scale: fall back to +X
+	}
 	const float forward[3] = { axis.x, 0.0f, axis.y };
 	const float up[3] = { 0.0f, 1.0f, 0.0f };
 	return to_am_orientation(forward, up);

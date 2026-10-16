@@ -17,7 +17,7 @@ func run(tree) -> bool:
 		reason = "start() failed with the tiny pool config"
 		return false
 	var nodes: Array[Node] = []
-	print("EXPECT_ERRORS_BEGIN")
+	print("EXPECT_ERRORS_BEGIN 1")
 	for i in 2:
 		var n := AmplitudeEntity3D.new()
 		tree.root.add_child(n)

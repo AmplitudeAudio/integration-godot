@@ -394,7 +394,9 @@ void AmplitudeService::shutdown() {
 	if (m_running) {
 		m_running = false;
 		remove_global_entity();
-		const std::vector<Client *> clients = m_clients;
+		// Reverse registration order: children stop before the ancestors they borrow entities from.
+		std::vector<Client *> clients = m_clients;
+		std::reverse(clients.begin(), clients.end());
 		for (Client *client : clients) {
 			if (std::find(m_clients.begin(), m_clients.end(), client) != m_clients.end()) {
 				client->on_engine_stopping();
