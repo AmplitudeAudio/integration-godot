@@ -12,7 +12,6 @@ LEGACY_EXCLUDE = [
     "src/core/amplitude_file.cpp",
     "src/core/amplitude_filesystem.cpp",
     "src/core/amplitude_logger.cpp",
-    "src/core/amplitude_settings.cpp",
 ]
 
 # SDK-free / Godot-free sources compiled into the unit-test program (tests=yes).
@@ -21,6 +20,7 @@ UNIT_TEST_SOURCES = [
     "src/runtime/main_thread_queue.cpp",
     "src/runtime/bank_registry.cpp",
     "src/runtime/coordinates.cpp",
+    "src/core/amplitude_config.cpp",
 ]
 
 # Maps a (godot platform, arch) pair to the SDK's lib/<dir> name.
