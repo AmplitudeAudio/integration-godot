@@ -21,6 +21,26 @@
 using namespace godot;
 using amplitude_godot::AmplitudeService;
 
+void AmplitudeBank::_enter_tree() {
+	if (Engine::get_singleton()->is_editor_hint() || _registered) {
+		return;
+	}
+	_registered = true;
+	AmplitudeService::get().register_client(this);
+}
+
+void AmplitudeBank::on_engine_started() {
+	// A restart: the registry dropped every bank, so reload this node's bank.
+	if (_load_on_ready && is_inside_tree() && is_node_ready()) {
+		load_bank();
+	}
+}
+
+void AmplitudeBank::on_engine_stopping() {
+	// The registry drops every reference on shutdown; this node no longer owns one.
+	_bank_loaded = false;
+}
+
 void AmplitudeBank::_ready() {
 	if (Engine::get_singleton()->is_editor_hint()) {
 		return;
@@ -31,6 +51,10 @@ void AmplitudeBank::_ready() {
 }
 
 void AmplitudeBank::_exit_tree() {
+	if (_registered) {
+		_registered = false;
+		AmplitudeService::get().unregister_client(this);
+	}
 	unload_bank();
 }
 

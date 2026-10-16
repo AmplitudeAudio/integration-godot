@@ -295,7 +295,10 @@ godot::Error AmplitudeService::startup(const AmplitudeConfig &cfg) {
 	m_starting = false;
 	const std::vector<Client *> clients = m_clients;
 	for (Client *client : clients) {
-		client->on_engine_started();
+		// A handler may have freed (and unregistered) a client later in the snapshot.
+		if (std::find(m_clients.begin(), m_clients.end(), client) != m_clients.end()) {
+			client->on_engine_started();
+		}
 	}
 	const std::vector<std::string> loaded = std::move(m_deferred_loaded);
 	m_deferred_loaded.clear();
@@ -334,7 +337,9 @@ void AmplitudeService::shutdown() {
 		m_running = false;
 		const std::vector<Client *> clients = m_clients;
 		for (Client *client : clients) {
-			client->on_engine_stopping();
+			if (std::find(m_clients.begin(), m_clients.end(), client) != m_clients.end()) {
+				client->on_engine_stopping();
+			}
 		}
 	}
 	shutdown_partial(Stage::Initialized);

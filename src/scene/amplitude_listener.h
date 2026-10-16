@@ -34,6 +34,7 @@ private:
 	SparkyStudios::Audio::Amplitude::Listener _listener;
 
 	void apply_default();
+	void clear_default();
 
 protected:
 	static void _bind_methods();
@@ -67,6 +68,7 @@ private:
 	SparkyStudios::Audio::Amplitude::Listener _listener;
 
 	void apply_default();
+	void clear_default();
 
 protected:
 	static void _bind_methods();

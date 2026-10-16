@@ -63,8 +63,17 @@ void AmplitudeListener2D::on_engine_started() {
 
 void AmplitudeListener2D::on_engine_stopping() {
 	if (_listener.Valid()) {
+		clear_default();
 		amEngine->RemoveListener(_listener.GetId());
 		_listener.Clear();
+	}
+}
+
+void AmplitudeListener2D::clear_default() {
+	// Only unset the default when it is still this listener.
+	const Listener current = amEngine->GetDefaultListener();
+	if (_listener.Valid() && current.Valid() && current.GetId() == _listener.GetId()) {
+		amEngine->SetDefaultListener(static_cast<const Listener *>(nullptr));
 	}
 }
 
@@ -83,7 +92,7 @@ void AmplitudeListener2D::set_is_default(bool is_default) {
 	if (is_default) {
 		apply_default();
 	} else if (was_default) {
-		amEngine->SetDefaultListener(kAmInvalidObjectId);
+		clear_default();
 	}
 }
 
@@ -154,8 +163,17 @@ void AmplitudeListener3D::on_engine_started() {
 
 void AmplitudeListener3D::on_engine_stopping() {
 	if (_listener.Valid()) {
+		clear_default();
 		amEngine->RemoveListener(_listener.GetId());
 		_listener.Clear();
+	}
+}
+
+void AmplitudeListener3D::clear_default() {
+	// Only unset the default when it is still this listener.
+	const Listener current = amEngine->GetDefaultListener();
+	if (_listener.Valid() && current.Valid() && current.GetId() == _listener.GetId()) {
+		amEngine->SetDefaultListener(static_cast<const Listener *>(nullptr));
 	}
 }
 
@@ -174,7 +192,7 @@ void AmplitudeListener3D::set_is_default(bool is_default) {
 	if (is_default) {
 		apply_default();
 	} else if (was_default) {
-		amEngine->SetDefaultListener(kAmInvalidObjectId);
+		clear_default();
 	}
 }
 

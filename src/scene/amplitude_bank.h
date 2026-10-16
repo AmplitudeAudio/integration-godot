@@ -14,16 +14,22 @@
 
 #pragma once
 
+#include "runtime/amplitude_service.h"
+
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/variant/string.hpp>
 
 namespace godot {
-class AmplitudeBank : public Node {
+class AmplitudeBank : public Node, public amplitude_godot::AmplitudeService::Client {
 	GDCLASS(AmplitudeBank, Node);
 
 public:
+	void _enter_tree() override;
 	void _ready() override;
 	void _exit_tree() override;
+
+	void on_engine_started() override;
+	void on_engine_stopping() override;
 
 	void load_bank();
 	void unload_bank();
@@ -43,5 +49,6 @@ private:
 	/// This node holds one reference on _loaded_path in the service's bank registry.
 	bool _bank_loaded = false;
 	String _loaded_path;
+	bool _registered = false;
 };
 } // namespace godot
