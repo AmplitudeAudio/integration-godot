@@ -145,7 +145,10 @@ godot::Error AmplitudeService::load_bank(const std::string &file) {
 
 godot::Error AmplitudeService::load_bank_impl(const std::string &file) {
 	const bool ok = m_banks.load(file, [this](const std::string &loaded) {
-		if (m_on_bank_loaded) {
+		if (m_starting) {
+			// Not running yet: deliver after engine_started so handlers see a running engine.
+			m_deferred_loaded.push_back(loaded);
+		} else if (m_on_bank_loaded) {
 			m_on_bank_loaded(loaded);
 		}
 	});
@@ -181,6 +184,9 @@ godot::Error AmplitudeService::fail(godot::Error err, const char *step, const st
 }
 
 godot::Error AmplitudeService::startup(const AmplitudeConfig &cfg) {
+	if (m_shutting_down) {
+		return godot::ERR_BUSY;
+	}
 	if (m_running) {
 		return godot::ERR_ALREADY_IN_USE;
 	}
@@ -234,7 +240,11 @@ godot::Error AmplitudeService::startup(const AmplitudeConfig &cfg) {
 	}
 
 	// 5. Built-in extensions (drivers, codecs, nodes, ...).
-	am::Engine::RegisterDefaultExtensions();
+	if (!am::Engine::RegisterDefaultExtensions()) {
+		const godot::Error err = fail(godot::ERR_CANT_CREATE, "register default extensions", "");
+		shutdown_partial(stage);
+		return err;
+	}
 	stage = Stage::Extensions;
 
 	// 6. Plugins.
@@ -244,7 +254,11 @@ godot::Error AmplitudeService::startup(const AmplitudeConfig &cfg) {
 		am::Engine::AddPluginSearchPath(godot::to_os_string(godot::ProjectSettings::get_singleton()->globalize_path(to_godot(path))));
 	}
 	for (const std::string &name : m_config.plugins) {
-		am::Engine::LoadPlugin(godot::to_os_string(to_godot(plugin_library_name(name, kDebugBuild))));
+		if (am::Engine::LoadPlugin(godot::to_os_string(to_godot(plugin_library_name(name, kDebugBuild)))) == nullptr) {
+			const godot::Error err = fail(godot::ERR_CANT_OPEN, "load plugin", name);
+			shutdown_partial(stage);
+			return err;
+		}
 	}
 #endif
 
@@ -256,7 +270,9 @@ godot::Error AmplitudeService::startup(const AmplitudeConfig &cfg) {
 	}
 	stage = Stage::Initialized;
 
-	// 8. Init banks, then wait until their sound files are ready.
+	// 8. Init banks. Their "loaded" notifications are deferred until the engine is running.
+	m_starting = true;
+	m_deferred_loaded.clear();
 	for (const std::string &bank : m_config.init_banks) {
 		if (load_bank_impl(bank) != godot::OK) {
 			const godot::Error err = fail(godot::ERR_CANT_OPEN, "load init bank", bank);
@@ -274,10 +290,19 @@ godot::Error AmplitudeService::startup(const AmplitudeConfig &cfg) {
 	}
 
 	// 9. Running.
+	// Order: engine_started first, then bank_loaded for each init bank.
 	m_running = true;
+	m_starting = false;
 	const std::vector<Client *> clients = m_clients;
 	for (Client *client : clients) {
 		client->on_engine_started();
+	}
+	const std::vector<std::string> loaded = std::move(m_deferred_loaded);
+	m_deferred_loaded.clear();
+	if (m_on_bank_loaded) {
+		for (const std::string &bank : loaded) {
+			m_on_bank_loaded(bank);
+		}
 	}
 	return godot::OK;
 }
@@ -319,6 +344,8 @@ void AmplitudeService::shutdown() {
 
 void AmplitudeService::shutdown_partial(Stage stage) {
 	m_running = false;
+	m_starting = false;
+	m_deferred_loaded.clear();
 
 	const auto reached = [stage](Stage s) { return static_cast<int>(stage) >= static_cast<int>(s); };
 

@@ -105,6 +105,8 @@ private:
 	BankListener m_on_bank_loaded;
 	BankListener m_on_bank_unloaded;
 	const char *m_fs_kind = "none";
+	std::vector<std::string> m_deferred_loaded;
+	bool m_starting = false;
 	bool m_running = false;
 	bool m_shutting_down = false;
 };

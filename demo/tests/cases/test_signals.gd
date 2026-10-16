@@ -1,33 +1,36 @@
 extends RefCounted
 
 var reason := ""
-var _started := 0
-var _banks: Array[String] = []
+var _events: Array[String] = []
+var _handler_state_ok := true
 
 
 func _on_started() -> void:
-	_started += 1
+	_events.append("engine_started")
 
 
 func _on_bank_loaded(file: String) -> void:
-	_banks.append(file)
+	_events.append("bank_loaded:" + file)
+	# Handlers must observe a running engine with the bank already usable.
+	if not Amplitude.is_running() or not Amplitude.is_bank_loaded(file):
+		_handler_state_ok = false
 
 
 func run(tree) -> bool:
 	Amplitude.engine_started.connect(_on_started)
 	Amplitude.bank_loaded.connect(_on_bank_loaded)
 	var err: int = Amplitude.start()
+	await tree.process_frame
 	Amplitude.engine_started.disconnect(_on_started)
+	Amplitude.bank_loaded.disconnect(_on_bank_loaded)
 	if err != OK:
-		Amplitude.bank_loaded.disconnect(_on_bank_loaded)
 		reason = "start() failed"
 		return false
-	await tree.process_frame
-	Amplitude.bank_loaded.disconnect(_on_bank_loaded)
-	if _started != 1:
-		reason = "engine_started emitted %d times, expected 1" % _started
+	if not _handler_state_ok:
+		reason = "bank_loaded handler saw is_running()/is_bank_loaded() false"
 		return false
-	if not _banks.has("init.ambank"):
-		reason = "bank_loaded(init.ambank) was not emitted"
+	var expected := ["engine_started", "bank_loaded:init.ambank"]
+	if _events != expected:
+		reason = "unexpected event order: %s (expected engine_started then bank_loaded)" % [_events]
 		return false
 	return true

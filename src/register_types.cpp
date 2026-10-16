@@ -34,7 +34,7 @@ void initialize_amplitude_module(ModuleInitializationLevel p_level) {
 		return;
 	}
 
-	GDREGISTER_CLASS(Amplitude);
+	GDREGISTER_ABSTRACT_CLASS(Amplitude); // created natively only: scripts must not instantiate the singleton
 	GDREGISTER_CLASS(AmplitudeRuntimeNode);
 
 	// Settings exist in both the editor and the game; the engine itself is never started here.
