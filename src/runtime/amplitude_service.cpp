@@ -144,14 +144,20 @@ godot::Error AmplitudeService::load_bank(const std::string &file) {
 }
 
 godot::Error AmplitudeService::load_bank_impl(const std::string &file) {
-	const bool ok = m_banks.load(file, [this](const std::string &loaded) {
-		if (m_starting) {
-			// Not running yet: deliver after engine_started so handlers see a running engine.
-			m_deferred_loaded.push_back(loaded);
-		} else if (m_on_bank_loaded) {
-			m_on_bank_loaded(loaded);
-		}
-	});
+	// The public "loaded" notification marks a bank transition to Loaded, so only the request that
+	// creates the bank carries a waiter; a ref bump on a known bank never re-emits it.
+	std::function<void(const std::string &)> waiter;
+	if (m_banks.ref_count(file) == 0) {
+		waiter = [this](const std::string &loaded) {
+			if (m_starting) {
+				// Not running yet: deliver after engine_started so handlers see a running engine.
+				m_deferred_loaded.push_back(loaded);
+			} else if (m_on_bank_loaded) {
+				m_on_bank_loaded(loaded);
+			}
+		};
+	}
+	const bool ok = m_banks.load(file, std::move(waiter));
 	return ok ? godot::OK : godot::ERR_CANT_OPEN;
 }
 
@@ -291,8 +297,8 @@ godot::Error AmplitudeService::startup(const AmplitudeConfig &cfg) {
 
 	// 9. Running.
 	// Order: engine_started first, then bank_loaded for each init bank.
+	// m_starting stays true during the client loop so completions are buffered and flushed in order.
 	m_running = true;
-	m_starting = false;
 	const std::vector<Client *> clients = m_clients;
 	for (Client *client : clients) {
 		// A handler may have freed (and unregistered) a client later in the snapshot.
@@ -300,6 +306,11 @@ godot::Error AmplitudeService::startup(const AmplitudeConfig &cfg) {
 			client->on_engine_started();
 		}
 	}
+	if (!m_running) {
+		// A client handler stopped the engine during startup; shutdown already cleaned up.
+		return godot::OK;
+	}
+	m_starting = false;
 	const std::vector<std::string> loaded = std::move(m_deferred_loaded);
 	m_deferred_loaded.clear();
 	if (m_on_bank_loaded) {
