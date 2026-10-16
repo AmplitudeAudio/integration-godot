@@ -1,4 +1,5 @@
 #!/usr/bin/env python
+import glob
 import os
 import shutil
 
@@ -62,6 +63,59 @@ def sdk_config_defines(platform, arch, use_llvm=False):
     return [(name, 1 if value else 0) for name, value in flags.items()]
 
 
+def replace_cxx_std(environment, flag):
+    """Drop every -std=/ /std: flag from CXXFLAGS and CCFLAGS, then set a single one.
+
+    godot-cpp passes C++17; appending a second flag triggers MSVC warning D9025
+    and relies on "last one wins" elsewhere, so replace instead.
+    """
+    for key in ("CXXFLAGS", "CCFLAGS"):
+        kept = [f for f in environment.get(key, []) if not str(f).startswith(("-std=", "/std:"))]
+        environment[key] = kept
+    environment.Append(CXXFLAGS=[flag])
+
+
+def sdk_shared_extension(platform):
+    return {"windows": "dll", "linux": "so", "android": "so"}.get(platform, "dylib")
+
+
+def sdk_shared_file(platform, lib_name):
+    prefix = "" if platform == "windows" else "lib"
+    return "{}{}.{}".format(prefix, lib_name, sdk_shared_extension(platform))
+
+
+def write_ios_info_plist(framework_dir, lib_name, min_ios_version):
+    """Write the Info.plist an iOS framework needs next to its binary."""
+    os.makedirs(framework_dir, exist_ok=True)
+    plist = """<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+<key>CFBundleShortVersionString</key>
+<string>1.0</string>
+<key>CFBundleIdentifier</key>
+<string>com.gdextension.framework.{name}</string>
+<key>CFBundleName</key>
+<string>{name}</string>
+<key>CFBundleExecutable</key>
+<string>{name}</string>
+<key>DTPlatformName</key>
+<string>iphoneos</string>
+<key>CFBundleInfoDictionaryVersion</key>
+<string>6.0</string>
+<key>CFBundleVersion</key>
+<string>1</string>
+<key>CFBundlePackageType</key>
+<string>FMWK</string>
+<key>MinimumOSVersion</key>
+<string>{min_version}</string>
+</dict>
+</plist>
+""".format(name=lib_name, min_version=min_ios_version)
+    with open(os.path.join(framework_dir, "Info.plist"), "w") as f:
+        f.write(plist)
+
+
 env = SConscript("godot-cpp/SConstruct")
 
 opts = Variables([], ARGUMENTS)
@@ -86,23 +140,40 @@ except ValueError as e:
     Exit(1)
 
 sdk_lib_dir = os.path.join(am_sdk_path, "lib", sdk_dir, "shared")
+sdk_static_dir = os.path.join(am_sdk_path, "lib", sdk_dir, "static")
 sdk_lib_name = "Amplitude" if target == "template_release" else "Amplitude_d"
+
+# iOS fallback (spec risk): when the SDK ships no dylib for iOS, link the static library.
+link_sdk_statically = False
+if platform == "ios":
+    has_dylib = os.path.isdir(sdk_lib_dir) and bool(glob.glob(os.path.join(sdk_lib_dir, "libAmplitude*.dylib")))
+    link_sdk_statically = not has_dylib
+    sdk_found = os.path.isdir(sdk_lib_dir) or os.path.isdir(sdk_static_dir)
+else:
+    sdk_found = os.path.isdir(sdk_lib_dir)
+
+if not sdk_found:
+    print("Amplitude SDK for {} not found in AM_SDK_PATH".format(sdk_dir))
+    Exit(1)
 
 env.Append(CPPPATH=["src/", os.path.join(am_sdk_path, "include")])
 env.Append(CPPDEFINES=["AM_BUILDSYSTEM_SHARED"])
 env.Append(CPPDEFINES=sdk_config_defines(platform, arch, bool(env.get("use_llvm"))))
 if target == "template_release":
     env.Append(CPPDEFINES=["AM_NO_ASSERTS", "AM_NO_MEMORY_STATS"])
-env.Append(LIBPATH=[sdk_lib_dir])
-env.Append(LIBS=[sdk_lib_name])
+if link_sdk_statically:
+    env.Append(LIBS=[File(os.path.join(sdk_static_dir, "lib{}.a".format(sdk_lib_name)))])
+else:
+    env.Append(LIBPATH=[sdk_lib_dir])
+    env.Append(LIBS=[sdk_lib_name])
 
-# The SDK headers use C++20 (std::span); godot-cpp defaults to C++17 and the last -std wins.
-env.Append(CXXFLAGS=["/std:c++20" if platform == "windows" else "-std=c++20"])
+# The SDK headers use C++20 (std::span); replace godot-cpp's C++17 flag.
+replace_cxx_std(env, "/std:c++20" if platform == "windows" else "-std=c++20")
 
 if platform == "windows":
     # The SDK is built against the dynamic CRT.
     env.Append(CCFLAGS=["/MD"])
-elif platform in ("macos", "ios"):
+elif platform in ("macos", "ios") and not link_sdk_statically:
     # @loader_path/.. covers the editor layout (framework next to the SDK dylib);
     # @loader_path covers exported apps, where Godot copies dependencies into the framework.
     env.Append(LINKFLAGS=["-Wl,-rpath,@loader_path", "-Wl,-rpath,@loader_path/.."])
@@ -137,16 +208,28 @@ if env["tests"] == "yes":
     # Plain C++17 host program: it does not link godot-cpp, but it links the SDK
     # (units such as coordinates.cpp call into it).
     test_env = Environment(
-        CXXFLAGS=["-std=c++17"],
         CPPPATH=["src", "tests/unit", os.path.join(am_sdk_path, "include")],
         CPPDEFINES=["AM_BUILDSYSTEM_SHARED"] + sdk_config_defines(platform, arch),
         LIBPATH=[sdk_lib_dir],
-        LIBS=["Amplitude_d"] + (["pthread"] if platform == "linux" else []),
+        LIBS=[sdk_lib_name] + (["pthread"] if platform == "linux" else []),
     )
-    if platform in ("macos", "ios", "linux", "android"):
-        test_env.Append(LINKFLAGS=["-Wl,-rpath," + os.path.abspath(sdk_lib_dir)])
+    if platform == "windows":
+        test_env.Append(CXXFLAGS=["/std:c++20", "/EHsc"], CCFLAGS=["/MD"])
+    else:
+        test_env.Append(CXXFLAGS=["-std=c++20"])
+    # The SDK shared library is copied next to the executable and found through a relative rpath.
+    if platform == "macos":
+        test_env.Append(LINKFLAGS=["-Wl,-rpath,@loader_path"])
+    elif platform in ("linux", "android"):
+        test_env.Append(LINKFLAGS=["-Wl,-rpath,'$$ORIGIN'"])
     test_sources = Glob("tests/unit/*.cpp") + UNIT_TEST_SOURCES
     test_program = test_env.Program("tests/unit/bin/unit_tests", source=test_sources)
+    test_sdk_copy = test_env.Command(
+        "tests/unit/bin/" + sdk_shared_file(platform, sdk_lib_name),
+        os.path.join(sdk_lib_dir, sdk_shared_file(platform, sdk_lib_name)),
+        Copy("$TARGET", "$SOURCE"),
+    )
+    Depends(test_program, test_sdk_copy)
 
     def run_unit_tests(target, source, env):
         import subprocess
@@ -166,14 +249,23 @@ else:
 
     def copy_sdk_libs(target, source, env):
         os.makedirs(bin_dir, exist_ok=True)
-        ext_sdk = {"windows": "dll", "linux": "so", "android": "so"}.get(platform, "dylib")
-        prefix = "" if platform == "windows" else "lib"
-        sdk_file = os.path.join(sdk_lib_dir, "{}{}.{}".format(prefix, sdk_lib_name, ext_sdk))
-        shutil.copy(sdk_file, bin_dir)
+        if not link_sdk_statically:
+            shutil.copy(os.path.join(sdk_lib_dir, sdk_shared_file(platform, sdk_lib_name)), bin_dir)
         plugins_dir = os.path.join(am_sdk_path, "lib", sdk_dir, "plugins")
         if os.path.isdir(plugins_dir):
-            shutil.copytree(plugins_dir, os.path.join(bin_dir, "plugins"), dirs_exist_ok=True)
+            # Codec plugins sit next to the binary: the service's plugin search path is the
+            # bin/<platform> folder in the editor and the executable folder in exports.
+            for entry in os.listdir(plugins_dir):
+                entry_path = os.path.join(plugins_dir, entry)
+                if os.path.isfile(entry_path):
+                    shutil.copy(entry_path, bin_dir)
+        return None
+
+    def write_info_plist(target, source, env):
+        write_ios_info_plist(framework, lib_stem, env["ios_min_version"])
         return None
 
     AddPostAction(library, copy_sdk_libs)
+    if platform == "ios":
+        AddPostAction(library, write_info_plist)
     Default(library)
