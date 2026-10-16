@@ -16,6 +16,7 @@ UNIT_TEST_SOURCES = [
     "src/runtime/bank_registry.cpp",
     "src/runtime/coordinates.cpp",
     "src/core/amplitude_config.cpp",
+    "src/types/reference_resolver.cpp",
 ]
 
 # Maps a (godot platform, arch) pair to the SDK's lib/<dir> name.
@@ -195,7 +196,7 @@ elif platform in ("linux", "android"):
 
 
 def collect_sources():
-    globs = ["src/*.cpp", "src/core/*.cpp", "src/io/*.cpp", "src/runtime/*.cpp", "src/scene/*.cpp"]
+    globs = ["src/*.cpp", "src/core/*.cpp", "src/io/*.cpp", "src/runtime/*.cpp", "src/scene/*.cpp", "src/types/*.cpp"]
     excluded = {os.path.normpath(p) for p in LEGACY_EXCLUDE}
     found = []
     for pattern in globs:

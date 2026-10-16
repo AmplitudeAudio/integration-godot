@@ -22,6 +22,7 @@
 #include "scene/amplitude_entity.h"
 #include "scene/amplitude_event.h"
 #include "scene/amplitude_listener.h"
+#include "types/amplitude_refs.h"
 
 #include <gdextension_interface.h>
 #include <godot_cpp/classes/engine.hpp>
@@ -39,6 +40,13 @@ void initialize_amplitude_module(ModuleInitializationLevel p_level) {
 	}
 
 	GDREGISTER_ABSTRACT_CLASS(Amplitude); // created natively only: scripts must not instantiate the singleton
+	GDREGISTER_ABSTRACT_CLASS(AmplitudeRef);
+	GDREGISTER_CLASS(AmplitudeSoundObjectRef);
+	GDREGISTER_CLASS(AmplitudeEventRef);
+	GDREGISTER_CLASS(AmplitudeRtpcRef);
+	GDREGISTER_CLASS(AmplitudeSwitchRef);
+	GDREGISTER_CLASS(AmplitudeBusRef);
+	GDREGISTER_CLASS(AmplitudeSoundBankRef);
 	GDREGISTER_CLASS(AmplitudeRuntimeNode);
 	GDREGISTER_CLASS(AmplitudeBank);
 	GDREGISTER_CLASS(AmplitudeEntity2D);
