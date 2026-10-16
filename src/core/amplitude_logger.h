@@ -20,6 +20,9 @@ namespace godot {
 // Routes SDK log messages to Godot's output. Debug -> print_verbose, Info/Success -> print,
 // Warning -> push_warning, Error/Critical -> push_error. Every message is prefixed with "[Amplitude] ".
 class GodotLogger final : public SparkyStudios::Audio::Amplitude::Logger {
+public:
+	~GodotLogger() override { Flush(); }
+
 protected:
 	void Log(SparkyStudios::Audio::Amplitude::eLogMessageLevel level, const char *file, int line, const SparkyStudios::Audio::Amplitude::AmString &message) override;
 };

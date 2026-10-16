@@ -16,6 +16,7 @@
 
 #include <godot_cpp/core/memory.hpp>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -30,7 +31,7 @@ struct BlockHeader {
 };
 static_assert(sizeof(BlockHeader) == 16, "The block header must be 16 bytes");
 
-constexpr size_t kMinAlignment = alignof(std::max_align_t);
+constexpr size_t kMinAlignment = std::max<size_t>(16, alignof(std::max_align_t));
 
 size_t normalize_alignment(AmUInt32 alignment) {
 	size_t a = alignment < kMinAlignment ? kMinAlignment : static_cast<size_t>(alignment);

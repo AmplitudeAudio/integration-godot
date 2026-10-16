@@ -33,15 +33,13 @@ GodotFile::GodotFile(const String &p_path, eFileOpenMode p_mode) :
 			break;
 
 		case eFileOpenMode_ReadWrite:
-			// Read/write on an existing file; the file is created when missing.
-			_file = FileAccess::open(p_path, FileAccess::READ_WRITE);
-			if (_file.is_null()) {
-				_file = FileAccess::open(p_path, FileAccess::WRITE_READ);
-			}
+			// Truncates existing content, like fopen "w+".
+			_file = FileAccess::open(p_path, FileAccess::WRITE_READ);
 			break;
 
 		case eFileOpenMode_Append:
 		case eFileOpenMode_ReadAppend:
+			// Godot cannot emulate fopen "a" (append on every write); seek to the end once at open.
 			_file = FileAccess::open(p_path, FileAccess::READ_WRITE);
 			if (_file.is_null()) {
 				_file = FileAccess::open(p_path, FileAccess::WRITE_READ);
@@ -62,7 +60,7 @@ AmOsString GodotFile::GetPath() const {
 }
 
 bool GodotFile::Eof() const {
-	return IsValid() ? _file->eof_reached() : true;
+	return !IsValid() || _file->eof_reached() || _file->get_position() >= _file->get_length();
 }
 
 AmSize GodotFile::Read(AmUInt8Buffer dst, AmSize bytes) const {
@@ -89,23 +87,25 @@ void GodotFile::Seek(AmInt64 offset, eFileSeekOrigin origin) {
 		return;
 	}
 
+	AmInt64 target = 0;
 	switch (origin) {
 		case eFileSeekOrigin_Start:
-			_file->seek(static_cast<uint64_t>(offset));
+			target = offset;
 			break;
 
 		case eFileSeekOrigin_Current:
-			_file->seek(static_cast<uint64_t>(static_cast<AmInt64>(_file->get_position()) + offset));
+			target = static_cast<AmInt64>(_file->get_position()) + offset;
 			break;
 
 		case eFileSeekOrigin_End:
-			if (offset == 0) {
-				_file->seek_end();
-			} else {
-				_file->seek_end(offset);
-			}
+			target = static_cast<AmInt64>(_file->get_length()) + offset;
 			break;
 	}
+
+	if (target < 0) {
+		return; // like a failing fseeko: keep the current position
+	}
+	_file->seek(static_cast<uint64_t>(target));
 }
 
 AmSize GodotFile::Position() const {
