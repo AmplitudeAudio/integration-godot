@@ -20,6 +20,7 @@
 #include "runtime/amplitude_service.h"
 #include "scene/amplitude_bank.h"
 #include "scene/amplitude_entity_node.h"
+#include "scene/amplitude_emitter.h"
 #include "scene/amplitude_event.h"
 #include "scene/amplitude_listener.h"
 #include "types/amplitude_channel.h"
@@ -55,6 +56,8 @@ void initialize_amplitude_module(ModuleInitializationLevel p_level) {
 	GDREGISTER_CLASS(AmplitudeBank);
 	GDREGISTER_CLASS(AmplitudeEntity2D);
 	GDREGISTER_CLASS(AmplitudeEntity3D);
+	GDREGISTER_CLASS(AmplitudeEmitter2D);
+	GDREGISTER_CLASS(AmplitudeEmitter3D);
 	GDREGISTER_CLASS(AmplitudeEvent2D);
 	GDREGISTER_CLASS(AmplitudeEvent3D);
 	GDREGISTER_CLASS(AmplitudeListener2D);

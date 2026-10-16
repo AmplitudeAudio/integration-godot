@@ -1,0 +1,203 @@
+// Copyright (c) 2024-present Sparky Studios. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+#pragma once
+
+#include "runtime/amplitude_service.h"
+#include "scene/emitter_core.h"
+
+#include <godot_cpp/classes/node2d.hpp>
+#include <godot_cpp/classes/node3d.hpp>
+
+namespace godot {
+
+class AmplitudeEmitter2D : public Node2D, public amplitude_godot::AmplitudeService::Client {
+	GDCLASS(AmplitudeEmitter2D, Node2D);
+
+public:
+	enum PlayOn {
+		PLAY_ON_NONE,
+		PLAY_ON_ENTER_TREE,
+		PLAY_ON_READY,
+	};
+
+	enum StopOn {
+		STOP_ON_NONE,
+		STOP_ON_EXIT_TREE,
+	};
+
+	enum Spatialization {
+		SPATIALIZATION_AUTO,
+		SPATIALIZATION_ENTITY,
+		SPATIALIZATION_POSITION,
+		SPATIALIZATION_NONE,
+	};
+
+private:
+	EmitterCore _core{ this };
+	Ref<AmplitudeSoundObjectRef> _sound;
+	PlayOn _play_on = PLAY_ON_READY;
+	StopOn _stop_on = STOP_ON_EXIT_TREE;
+	double _stop_fade = 0.0;
+	float _gain = 1.0f;
+	Spatialization _spatialization = SPATIALIZATION_AUTO;
+	bool _attached = true;
+	float _directivity = 0.0f;
+	float _sharpness = 1.0f;
+	float _depth = 0.0f;
+	bool _registered = false;
+	/// play() was called before the engine started; it fires once all clients have started.
+	bool _play_pending = false;
+
+	EmitterSettings settings() const;
+	/// The node position in Godot space: Vector3(x, depth, y).
+	Vector3 world_position() const;
+	void push_private_transform();
+	void sync_private_entity();
+
+protected:
+	static void _bind_methods();
+
+public:
+	void _notification(int p_what);
+	void _on_channel_event(int code);
+
+	void on_engine_started() override;
+	void on_engine_stopping() override;
+
+	void set_sound(const Ref<AmplitudeSoundObjectRef> &sound);
+	Ref<AmplitudeSoundObjectRef> get_sound() const;
+	void set_play_on(PlayOn play_on);
+	PlayOn get_play_on() const;
+	void set_stop_on(StopOn stop_on);
+	StopOn get_stop_on() const;
+	void set_stop_fade(double fade);
+	double get_stop_fade() const;
+	void set_gain(float gain);
+	float get_gain() const;
+	void set_spatialization(Spatialization spatialization);
+	Spatialization get_spatialization() const;
+	void set_attached(bool attached);
+	bool is_attached() const;
+	void set_directivity(float directivity);
+	float get_directivity() const;
+	void set_directivity_sharpness(float sharpness);
+	float get_directivity_sharpness() const;
+	void set_depth(float depth);
+	float get_depth() const;
+
+	void play();
+	void stop(double fade = -1.0);
+	void pause(double fade = 0.0);
+	void resume(double fade = 0.0);
+	bool is_playing() const;
+	Ref<AmplitudeChannel> get_channel() const;
+
+	/// The node whose entity this emitter uses (the ancestor entity, itself for its private entity), or null.
+	Node *get_entity_owner_for_tests() const;
+	void run_deferred_play();
+};
+
+class AmplitudeEmitter3D : public Node3D, public amplitude_godot::AmplitudeService::Client {
+	GDCLASS(AmplitudeEmitter3D, Node3D);
+
+public:
+	enum PlayOn {
+		PLAY_ON_NONE,
+		PLAY_ON_ENTER_TREE,
+		PLAY_ON_READY,
+	};
+
+	enum StopOn {
+		STOP_ON_NONE,
+		STOP_ON_EXIT_TREE,
+	};
+
+	enum Spatialization {
+		SPATIALIZATION_AUTO,
+		SPATIALIZATION_ENTITY,
+		SPATIALIZATION_POSITION,
+		SPATIALIZATION_NONE,
+	};
+
+private:
+	EmitterCore _core{ this };
+	Ref<AmplitudeSoundObjectRef> _sound;
+	PlayOn _play_on = PLAY_ON_READY;
+	StopOn _stop_on = STOP_ON_EXIT_TREE;
+	double _stop_fade = 0.0;
+	float _gain = 1.0f;
+	Spatialization _spatialization = SPATIALIZATION_AUTO;
+	bool _attached = true;
+	float _directivity = 0.0f;
+	float _sharpness = 1.0f;
+	bool _registered = false;
+	/// play() was called before the engine started; it fires once all clients have started.
+	bool _play_pending = false;
+
+	EmitterSettings settings() const;
+	/// The node position in Godot space: the global origin.
+	Vector3 world_position() const;
+	void push_private_transform();
+	void sync_private_entity();
+
+protected:
+	static void _bind_methods();
+
+public:
+	void _notification(int p_what);
+	void _on_channel_event(int code);
+
+	void on_engine_started() override;
+	void on_engine_stopping() override;
+
+	void set_sound(const Ref<AmplitudeSoundObjectRef> &sound);
+	Ref<AmplitudeSoundObjectRef> get_sound() const;
+	void set_play_on(PlayOn play_on);
+	PlayOn get_play_on() const;
+	void set_stop_on(StopOn stop_on);
+	StopOn get_stop_on() const;
+	void set_stop_fade(double fade);
+	double get_stop_fade() const;
+	void set_gain(float gain);
+	float get_gain() const;
+	void set_spatialization(Spatialization spatialization);
+	Spatialization get_spatialization() const;
+	void set_attached(bool attached);
+	bool is_attached() const;
+	void set_directivity(float directivity);
+	float get_directivity() const;
+	void set_directivity_sharpness(float sharpness);
+	float get_directivity_sharpness() const;
+
+	void play();
+	void stop(double fade = -1.0);
+	void pause(double fade = 0.0);
+	void resume(double fade = 0.0);
+	bool is_playing() const;
+	Ref<AmplitudeChannel> get_channel() const;
+
+	/// The node whose entity this emitter uses (the ancestor entity, itself for its private entity), or null.
+	Node *get_entity_owner_for_tests() const;
+	void run_deferred_play();
+};
+
+} // namespace godot
+
+VARIANT_ENUM_CAST(godot::AmplitudeEmitter2D::PlayOn);
+VARIANT_ENUM_CAST(godot::AmplitudeEmitter2D::StopOn);
+VARIANT_ENUM_CAST(godot::AmplitudeEmitter2D::Spatialization);
+VARIANT_ENUM_CAST(godot::AmplitudeEmitter3D::PlayOn);
+VARIANT_ENUM_CAST(godot::AmplitudeEmitter3D::StopOn);
+VARIANT_ENUM_CAST(godot::AmplitudeEmitter3D::Spatialization);

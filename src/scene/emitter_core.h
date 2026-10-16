@@ -1,0 +1,107 @@
+// Copyright (c) 2024-present Sparky Studios. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+#pragma once
+
+#include "scene/entity_core.h"
+#include "types/amplitude_channel.h"
+#include "types/amplitude_refs.h"
+
+#include <godot_cpp/classes/node.hpp>
+#include <godot_cpp/classes/ref.hpp>
+#include <godot_cpp/variant/callable.hpp>
+#include <godot_cpp/variant/vector3.hpp>
+
+#include <cstdint>
+
+namespace godot {
+
+enum class EmitterSpatialization : int {
+	Auto,
+	Entity,
+	Position,
+	None,
+};
+
+/// Values of the emitter node properties that influence a play.
+struct EmitterSettings {
+	Ref<AmplitudeSoundObjectRef> sound;
+	float gain = 1.0f;
+	EmitterSpatialization spatialization = EmitterSpatialization::Auto;
+};
+
+/// The play logic shared by AmplitudeEmitter2D and AmplitudeEmitter3D. Not a Godot class. Main thread only.
+/// The owner must bind a method named "_on_channel_event" taking one int (an AmplitudeChannel::EventCode);
+/// the core connects the current channel's signals to it and re-emits them on the owner as
+/// started / finished / stopped / paused / resumed / looped.
+/// The ancestor AmplitudeEntity is re-resolved at every play: the core never keeps it.
+class EmitterCore {
+public:
+	explicit EmitterCore(Node *owner);
+	~EmitterCore() = default;
+	EmitterCore(const EmitterCore &) = delete;
+	EmitterCore &operator=(const EmitterCore &) = delete;
+
+	/// The private entity (used only when there is no ancestor entity).
+	EntityCore &entity() { return _entity; }
+
+	/// Creates the private entity when the spatialization needs one and there is no ancestor entity.
+	/// Tried at most once per engine session (EntityCore logs the error when the pool is exhausted).
+	void ensure_private_entity(EmitterSpatialization spatialization);
+
+	/// Plays the sound; position is the node position in Godot space (used by Position mode).
+	/// Stops the previous channel without a fade first. Returns false when nothing was started.
+	bool play(const EmitterSettings &settings, const Vector3 &position);
+	void stop(double fade_seconds);
+	void pause(double fade_seconds);
+	void resume(double fade_seconds);
+	bool is_playing() const;
+	/// The current channel, or null when idle.
+	Ref<AmplitudeChannel> get_channel() const;
+	void set_gain(float gain);
+	/// Position mode, attached: moves the channel to position (Godot space).
+	void follow(const Vector3 &position);
+
+	/// The node whose entity the next play would use (the ancestor entity node, the owner for its private
+	/// entity), or nullptr.
+	Node *entity_owner(EmitterSpatialization spatialization) const;
+
+	/// The owner leaves the tree. stop = true stops the channel (with fade) and keeps listening to it;
+	/// otherwise the channel is detached and keeps playing. A channel bound to the private entity is moved
+	/// to position before the entity is released.
+	void exit_tree(bool stop, double fade_seconds, const Vector3 &position);
+
+	/// The engine is stopping: drops the channel and the private entity.
+	void engine_stopping();
+
+	/// Forwards a channel event as an owner signal.
+	void on_event(int code);
+
+private:
+	void connect_channel();
+	void disconnect_channel();
+
+	Node *_owner;
+	EntityCore _entity;
+	Ref<AmplitudeChannel> _channel;
+	Callable _handlers[6];
+	bool _connected = false;
+	bool _on_private_entity = false;
+	bool _private_tried = false;
+};
+
+/// The nearest AmplitudeEntity2D/3D ancestor node of from, or nullptr.
+Node *find_ancestor_entity_node(Node *from);
+
+} // namespace godot

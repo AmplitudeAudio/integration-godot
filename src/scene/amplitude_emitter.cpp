@@ -1,0 +1,575 @@
+// Copyright (c) 2024-present Sparky Studios. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+#include "scene/amplitude_emitter.h"
+
+#include "scene/scene_transforms.h"
+
+#include <godot_cpp/classes/engine.hpp>
+#include <godot_cpp/core/object.hpp>
+#include <godot_cpp/variant/utility_functions.hpp>
+
+using namespace godot;
+using amplitude_godot::AmplitudeService;
+
+void AmplitudeEmitter2D::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("set_sound", "sound"), &AmplitudeEmitter2D::set_sound);
+	ClassDB::bind_method(D_METHOD("get_sound"), &AmplitudeEmitter2D::get_sound);
+	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "sound", PROPERTY_HINT_RESOURCE_TYPE, "AmplitudeSoundObjectRef"), "set_sound", "get_sound");
+
+	ClassDB::bind_method(D_METHOD("set_play_on", "play_on"), &AmplitudeEmitter2D::set_play_on);
+	ClassDB::bind_method(D_METHOD("get_play_on"), &AmplitudeEmitter2D::get_play_on);
+	ADD_PROPERTY(PropertyInfo(Variant::INT, "play_on", PROPERTY_HINT_ENUM, "None,Enter Tree,Ready"), "set_play_on", "get_play_on");
+
+	ClassDB::bind_method(D_METHOD("set_stop_on", "stop_on"), &AmplitudeEmitter2D::set_stop_on);
+	ClassDB::bind_method(D_METHOD("get_stop_on"), &AmplitudeEmitter2D::get_stop_on);
+	ADD_PROPERTY(PropertyInfo(Variant::INT, "stop_on", PROPERTY_HINT_ENUM, "None,Exit Tree"), "set_stop_on", "get_stop_on");
+
+	ClassDB::bind_method(D_METHOD("set_stop_fade", "fade"), &AmplitudeEmitter2D::set_stop_fade);
+	ClassDB::bind_method(D_METHOD("get_stop_fade"), &AmplitudeEmitter2D::get_stop_fade);
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "stop_fade", PROPERTY_HINT_RANGE, "0,10,0.01,or_greater,suffix:s"), "set_stop_fade", "get_stop_fade");
+
+	ClassDB::bind_method(D_METHOD("set_gain", "gain"), &AmplitudeEmitter2D::set_gain);
+	ClassDB::bind_method(D_METHOD("get_gain"), &AmplitudeEmitter2D::get_gain);
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "gain", PROPERTY_HINT_RANGE, "0,2,0.01,or_greater"), "set_gain", "get_gain");
+
+	ClassDB::bind_method(D_METHOD("set_spatialization", "spatialization"), &AmplitudeEmitter2D::set_spatialization);
+	ClassDB::bind_method(D_METHOD("get_spatialization"), &AmplitudeEmitter2D::get_spatialization);
+	ADD_PROPERTY(PropertyInfo(Variant::INT, "spatialization", PROPERTY_HINT_ENUM, "Auto,Entity,Position,None"), "set_spatialization", "get_spatialization");
+
+	ClassDB::bind_method(D_METHOD("set_attached", "attached"), &AmplitudeEmitter2D::set_attached);
+	ClassDB::bind_method(D_METHOD("is_attached"), &AmplitudeEmitter2D::is_attached);
+	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "attached"), "set_attached", "is_attached");
+
+	ClassDB::bind_method(D_METHOD("set_directivity", "directivity"), &AmplitudeEmitter2D::set_directivity);
+	ClassDB::bind_method(D_METHOD("get_directivity"), &AmplitudeEmitter2D::get_directivity);
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "directivity", PROPERTY_HINT_RANGE, "0,1,0.01"), "set_directivity", "get_directivity");
+
+	ClassDB::bind_method(D_METHOD("set_directivity_sharpness", "sharpness"), &AmplitudeEmitter2D::set_directivity_sharpness);
+	ClassDB::bind_method(D_METHOD("get_directivity_sharpness"), &AmplitudeEmitter2D::get_directivity_sharpness);
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "directivity_sharpness", PROPERTY_HINT_RANGE, "1,16,0.1,or_greater"), "set_directivity_sharpness", "get_directivity_sharpness");
+
+	ClassDB::bind_method(D_METHOD("set_depth", "depth"), &AmplitudeEmitter2D::set_depth);
+	ClassDB::bind_method(D_METHOD("get_depth"), &AmplitudeEmitter2D::get_depth);
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "depth"), "set_depth", "get_depth");
+
+	ClassDB::bind_method(D_METHOD("play"), &AmplitudeEmitter2D::play);
+	ClassDB::bind_method(D_METHOD("stop", "fade"), &AmplitudeEmitter2D::stop, DEFVAL(-1.0));
+	ClassDB::bind_method(D_METHOD("pause", "fade"), &AmplitudeEmitter2D::pause, DEFVAL(0.0));
+	ClassDB::bind_method(D_METHOD("resume", "fade"), &AmplitudeEmitter2D::resume, DEFVAL(0.0));
+	ClassDB::bind_method(D_METHOD("is_playing"), &AmplitudeEmitter2D::is_playing);
+	ClassDB::bind_method(D_METHOD("get_channel"), &AmplitudeEmitter2D::get_channel);
+	ClassDB::bind_method(D_METHOD("get_entity_owner_for_tests"), &AmplitudeEmitter2D::get_entity_owner_for_tests);
+	ClassDB::bind_method(D_METHOD("_on_channel_event", "code"), &AmplitudeEmitter2D::_on_channel_event);
+
+	BIND_ENUM_CONSTANT(PLAY_ON_NONE);
+	BIND_ENUM_CONSTANT(PLAY_ON_ENTER_TREE);
+	BIND_ENUM_CONSTANT(PLAY_ON_READY);
+	BIND_ENUM_CONSTANT(STOP_ON_NONE);
+	BIND_ENUM_CONSTANT(STOP_ON_EXIT_TREE);
+	BIND_ENUM_CONSTANT(SPATIALIZATION_AUTO);
+	BIND_ENUM_CONSTANT(SPATIALIZATION_ENTITY);
+	BIND_ENUM_CONSTANT(SPATIALIZATION_POSITION);
+	BIND_ENUM_CONSTANT(SPATIALIZATION_NONE);
+
+	ADD_SIGNAL(MethodInfo("started"));
+	ADD_SIGNAL(MethodInfo("finished"));
+	ADD_SIGNAL(MethodInfo("stopped"));
+	ADD_SIGNAL(MethodInfo("paused"));
+	ADD_SIGNAL(MethodInfo("resumed"));
+	ADD_SIGNAL(MethodInfo("looped"));
+}
+
+void AmplitudeEmitter2D::_notification(int p_what) {
+	switch (p_what) {
+		case NOTIFICATION_ENTER_TREE: {
+			if (Engine::get_singleton()->is_editor_hint() || _registered) {
+				return;
+			}
+			_registered = true;
+			set_process(true);
+			AmplitudeService::get().register_client(this);
+			if (_play_on == PLAY_ON_ENTER_TREE) {
+				play();
+			}
+		} break;
+		case NOTIFICATION_READY: {
+			if (_registered && _play_on == PLAY_ON_READY) {
+				play();
+			}
+		} break;
+		case NOTIFICATION_EXIT_TREE: {
+			if (!_registered) {
+				return;
+			}
+			_registered = false;
+			_play_pending = false;
+			AmplitudeService::get().unregister_client(this);
+			_core.exit_tree(_stop_on == STOP_ON_EXIT_TREE, _stop_fade, world_position());
+		} break;
+		case NOTIFICATION_PROCESS: {
+			push_private_transform();
+			if (_spatialization == SPATIALIZATION_POSITION && _attached) {
+				_core.follow(world_position());
+			}
+		} break;
+	}
+}
+
+EmitterSettings AmplitudeEmitter2D::settings() const {
+	EmitterSettings result;
+	result.sound = _sound;
+	result.gain = _gain;
+	result.spatialization = static_cast<EmitterSpatialization>(static_cast<int>(_spatialization));
+	return result;
+}
+
+Vector3 AmplitudeEmitter2D::world_position() const {
+	const Transform2D xform = get_global_transform();
+	return Vector3(xform.columns[2].x, _depth, xform.columns[2].y);
+}
+
+void AmplitudeEmitter2D::push_private_transform() {
+	if (_core.entity().valid() && is_inside_tree()) {
+		_core.entity().push_transform_2d(get_global_transform(), _depth, amplitude_godot::scene_units_per_meter());
+	}
+}
+
+void AmplitudeEmitter2D::sync_private_entity() {
+	_core.entity().set_directivity(_directivity, _sharpness);
+	_core.ensure_private_entity(static_cast<EmitterSpatialization>(static_cast<int>(_spatialization)));
+	push_private_transform();
+}
+
+void AmplitudeEmitter2D::_on_channel_event(int code) {
+	_core.on_event(code);
+}
+
+void AmplitudeEmitter2D::on_engine_started() {
+	sync_private_entity();
+	if (_play_pending) {
+		// Fires once, after every client has started.
+		const uint64_t id = get_instance_id();
+		AmplitudeService::get().post([id]() {
+			if (auto *self = Object::cast_to<AmplitudeEmitter2D>(ObjectDB::get_instance(id))) {
+				self->run_deferred_play();
+			}
+		});
+	}
+}
+
+void AmplitudeEmitter2D::on_engine_stopping() {
+	_core.engine_stopping();
+}
+
+void AmplitudeEmitter2D::run_deferred_play() {
+	if (_play_pending && is_inside_tree()) {
+		_play_pending = false;
+		play();
+	}
+}
+
+void AmplitudeEmitter2D::set_sound(const Ref<AmplitudeSoundObjectRef> &sound) {
+	_sound = sound;
+}
+
+Ref<AmplitudeSoundObjectRef> AmplitudeEmitter2D::get_sound() const {
+	return _sound;
+}
+
+void AmplitudeEmitter2D::set_play_on(PlayOn play_on) {
+	_play_on = play_on;
+}
+
+AmplitudeEmitter2D::PlayOn AmplitudeEmitter2D::get_play_on() const {
+	return _play_on;
+}
+
+void AmplitudeEmitter2D::set_stop_on(StopOn stop_on) {
+	_stop_on = stop_on;
+}
+
+AmplitudeEmitter2D::StopOn AmplitudeEmitter2D::get_stop_on() const {
+	return _stop_on;
+}
+
+void AmplitudeEmitter2D::set_stop_fade(double fade) {
+	_stop_fade = MAX(fade, 0.0);
+}
+
+double AmplitudeEmitter2D::get_stop_fade() const {
+	return _stop_fade;
+}
+
+void AmplitudeEmitter2D::set_gain(float gain) {
+	_gain = MAX(gain, 0.0f);
+	_core.set_gain(_gain);
+}
+
+float AmplitudeEmitter2D::get_gain() const {
+	return _gain;
+}
+
+void AmplitudeEmitter2D::set_spatialization(Spatialization spatialization) {
+	_spatialization = spatialization;
+}
+
+AmplitudeEmitter2D::Spatialization AmplitudeEmitter2D::get_spatialization() const {
+	return _spatialization;
+}
+
+void AmplitudeEmitter2D::set_attached(bool attached) {
+	_attached = attached;
+}
+
+bool AmplitudeEmitter2D::is_attached() const {
+	return _attached;
+}
+
+void AmplitudeEmitter2D::set_directivity(float directivity) {
+	_directivity = CLAMP(directivity, 0.0f, 1.0f);
+	_core.entity().set_directivity(_directivity, _sharpness);
+}
+
+float AmplitudeEmitter2D::get_directivity() const {
+	return _directivity;
+}
+
+void AmplitudeEmitter2D::set_directivity_sharpness(float sharpness) {
+	_sharpness = MAX(sharpness, 1.0f);
+	_core.entity().set_directivity(_directivity, _sharpness);
+}
+
+float AmplitudeEmitter2D::get_directivity_sharpness() const {
+	return _sharpness;
+}
+
+void AmplitudeEmitter2D::set_depth(float depth) {
+	_depth = depth;
+}
+
+float AmplitudeEmitter2D::get_depth() const {
+	return _depth;
+}
+
+void AmplitudeEmitter2D::play() {
+	if (Engine::get_singleton()->is_editor_hint()) {
+		return;
+	}
+	if (!is_inside_tree()) {
+		UtilityFunctions::push_error("[Amplitude] AmplitudeEmitter2D.play() needs the node to be in the scene tree");
+		return;
+	}
+	if (!AmplitudeService::get().is_running()) {
+		_play_pending = true;
+		return;
+	}
+	_play_pending = false;
+	sync_private_entity();
+	_core.play(settings(), world_position());
+}
+
+void AmplitudeEmitter2D::stop(double fade) {
+	_play_pending = false;
+	_core.stop(fade < 0.0 ? _stop_fade : fade);
+}
+
+void AmplitudeEmitter2D::pause(double fade) {
+	_core.pause(fade);
+}
+
+void AmplitudeEmitter2D::resume(double fade) {
+	_core.resume(fade);
+}
+
+bool AmplitudeEmitter2D::is_playing() const {
+	return _core.is_playing();
+}
+
+Ref<AmplitudeChannel> AmplitudeEmitter2D::get_channel() const {
+	return _core.get_channel();
+}
+
+Node *AmplitudeEmitter2D::get_entity_owner_for_tests() const {
+	return _core.entity_owner(static_cast<EmitterSpatialization>(static_cast<int>(_spatialization)));
+}
+
+void AmplitudeEmitter3D::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("set_sound", "sound"), &AmplitudeEmitter3D::set_sound);
+	ClassDB::bind_method(D_METHOD("get_sound"), &AmplitudeEmitter3D::get_sound);
+	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "sound", PROPERTY_HINT_RESOURCE_TYPE, "AmplitudeSoundObjectRef"), "set_sound", "get_sound");
+
+	ClassDB::bind_method(D_METHOD("set_play_on", "play_on"), &AmplitudeEmitter3D::set_play_on);
+	ClassDB::bind_method(D_METHOD("get_play_on"), &AmplitudeEmitter3D::get_play_on);
+	ADD_PROPERTY(PropertyInfo(Variant::INT, "play_on", PROPERTY_HINT_ENUM, "None,Enter Tree,Ready"), "set_play_on", "get_play_on");
+
+	ClassDB::bind_method(D_METHOD("set_stop_on", "stop_on"), &AmplitudeEmitter3D::set_stop_on);
+	ClassDB::bind_method(D_METHOD("get_stop_on"), &AmplitudeEmitter3D::get_stop_on);
+	ADD_PROPERTY(PropertyInfo(Variant::INT, "stop_on", PROPERTY_HINT_ENUM, "None,Exit Tree"), "set_stop_on", "get_stop_on");
+
+	ClassDB::bind_method(D_METHOD("set_stop_fade", "fade"), &AmplitudeEmitter3D::set_stop_fade);
+	ClassDB::bind_method(D_METHOD("get_stop_fade"), &AmplitudeEmitter3D::get_stop_fade);
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "stop_fade", PROPERTY_HINT_RANGE, "0,10,0.01,or_greater,suffix:s"), "set_stop_fade", "get_stop_fade");
+
+	ClassDB::bind_method(D_METHOD("set_gain", "gain"), &AmplitudeEmitter3D::set_gain);
+	ClassDB::bind_method(D_METHOD("get_gain"), &AmplitudeEmitter3D::get_gain);
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "gain", PROPERTY_HINT_RANGE, "0,2,0.01,or_greater"), "set_gain", "get_gain");
+
+	ClassDB::bind_method(D_METHOD("set_spatialization", "spatialization"), &AmplitudeEmitter3D::set_spatialization);
+	ClassDB::bind_method(D_METHOD("get_spatialization"), &AmplitudeEmitter3D::get_spatialization);
+	ADD_PROPERTY(PropertyInfo(Variant::INT, "spatialization", PROPERTY_HINT_ENUM, "Auto,Entity,Position,None"), "set_spatialization", "get_spatialization");
+
+	ClassDB::bind_method(D_METHOD("set_attached", "attached"), &AmplitudeEmitter3D::set_attached);
+	ClassDB::bind_method(D_METHOD("is_attached"), &AmplitudeEmitter3D::is_attached);
+	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "attached"), "set_attached", "is_attached");
+
+	ClassDB::bind_method(D_METHOD("set_directivity", "directivity"), &AmplitudeEmitter3D::set_directivity);
+	ClassDB::bind_method(D_METHOD("get_directivity"), &AmplitudeEmitter3D::get_directivity);
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "directivity", PROPERTY_HINT_RANGE, "0,1,0.01"), "set_directivity", "get_directivity");
+
+	ClassDB::bind_method(D_METHOD("set_directivity_sharpness", "sharpness"), &AmplitudeEmitter3D::set_directivity_sharpness);
+	ClassDB::bind_method(D_METHOD("get_directivity_sharpness"), &AmplitudeEmitter3D::get_directivity_sharpness);
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "directivity_sharpness", PROPERTY_HINT_RANGE, "1,16,0.1,or_greater"), "set_directivity_sharpness", "get_directivity_sharpness");
+
+	ClassDB::bind_method(D_METHOD("play"), &AmplitudeEmitter3D::play);
+	ClassDB::bind_method(D_METHOD("stop", "fade"), &AmplitudeEmitter3D::stop, DEFVAL(-1.0));
+	ClassDB::bind_method(D_METHOD("pause", "fade"), &AmplitudeEmitter3D::pause, DEFVAL(0.0));
+	ClassDB::bind_method(D_METHOD("resume", "fade"), &AmplitudeEmitter3D::resume, DEFVAL(0.0));
+	ClassDB::bind_method(D_METHOD("is_playing"), &AmplitudeEmitter3D::is_playing);
+	ClassDB::bind_method(D_METHOD("get_channel"), &AmplitudeEmitter3D::get_channel);
+	ClassDB::bind_method(D_METHOD("get_entity_owner_for_tests"), &AmplitudeEmitter3D::get_entity_owner_for_tests);
+	ClassDB::bind_method(D_METHOD("_on_channel_event", "code"), &AmplitudeEmitter3D::_on_channel_event);
+
+	BIND_ENUM_CONSTANT(PLAY_ON_NONE);
+	BIND_ENUM_CONSTANT(PLAY_ON_ENTER_TREE);
+	BIND_ENUM_CONSTANT(PLAY_ON_READY);
+	BIND_ENUM_CONSTANT(STOP_ON_NONE);
+	BIND_ENUM_CONSTANT(STOP_ON_EXIT_TREE);
+	BIND_ENUM_CONSTANT(SPATIALIZATION_AUTO);
+	BIND_ENUM_CONSTANT(SPATIALIZATION_ENTITY);
+	BIND_ENUM_CONSTANT(SPATIALIZATION_POSITION);
+	BIND_ENUM_CONSTANT(SPATIALIZATION_NONE);
+
+	ADD_SIGNAL(MethodInfo("started"));
+	ADD_SIGNAL(MethodInfo("finished"));
+	ADD_SIGNAL(MethodInfo("stopped"));
+	ADD_SIGNAL(MethodInfo("paused"));
+	ADD_SIGNAL(MethodInfo("resumed"));
+	ADD_SIGNAL(MethodInfo("looped"));
+}
+
+void AmplitudeEmitter3D::_notification(int p_what) {
+	switch (p_what) {
+		case NOTIFICATION_ENTER_TREE: {
+			if (Engine::get_singleton()->is_editor_hint() || _registered) {
+				return;
+			}
+			_registered = true;
+			set_process(true);
+			AmplitudeService::get().register_client(this);
+			if (_play_on == PLAY_ON_ENTER_TREE) {
+				play();
+			}
+		} break;
+		case NOTIFICATION_READY: {
+			if (_registered && _play_on == PLAY_ON_READY) {
+				play();
+			}
+		} break;
+		case NOTIFICATION_EXIT_TREE: {
+			if (!_registered) {
+				return;
+			}
+			_registered = false;
+			_play_pending = false;
+			AmplitudeService::get().unregister_client(this);
+			_core.exit_tree(_stop_on == STOP_ON_EXIT_TREE, _stop_fade, world_position());
+		} break;
+		case NOTIFICATION_PROCESS: {
+			push_private_transform();
+			if (_spatialization == SPATIALIZATION_POSITION && _attached) {
+				_core.follow(world_position());
+			}
+		} break;
+	}
+}
+
+EmitterSettings AmplitudeEmitter3D::settings() const {
+	EmitterSettings result;
+	result.sound = _sound;
+	result.gain = _gain;
+	result.spatialization = static_cast<EmitterSpatialization>(static_cast<int>(_spatialization));
+	return result;
+}
+
+Vector3 AmplitudeEmitter3D::world_position() const {
+	return get_global_transform().origin;
+}
+
+void AmplitudeEmitter3D::push_private_transform() {
+	if (_core.entity().valid() && is_inside_tree()) {
+		_core.entity().push_transform_3d(get_global_transform(), amplitude_godot::scene_units_per_meter());
+	}
+}
+
+void AmplitudeEmitter3D::sync_private_entity() {
+	_core.entity().set_directivity(_directivity, _sharpness);
+	_core.ensure_private_entity(static_cast<EmitterSpatialization>(static_cast<int>(_spatialization)));
+	push_private_transform();
+}
+
+void AmplitudeEmitter3D::_on_channel_event(int code) {
+	_core.on_event(code);
+}
+
+void AmplitudeEmitter3D::on_engine_started() {
+	sync_private_entity();
+	if (_play_pending) {
+		// Fires once, after every client has started.
+		const uint64_t id = get_instance_id();
+		AmplitudeService::get().post([id]() {
+			if (auto *self = Object::cast_to<AmplitudeEmitter3D>(ObjectDB::get_instance(id))) {
+				self->run_deferred_play();
+			}
+		});
+	}
+}
+
+void AmplitudeEmitter3D::on_engine_stopping() {
+	_core.engine_stopping();
+}
+
+void AmplitudeEmitter3D::run_deferred_play() {
+	if (_play_pending && is_inside_tree()) {
+		_play_pending = false;
+		play();
+	}
+}
+
+void AmplitudeEmitter3D::set_sound(const Ref<AmplitudeSoundObjectRef> &sound) {
+	_sound = sound;
+}
+
+Ref<AmplitudeSoundObjectRef> AmplitudeEmitter3D::get_sound() const {
+	return _sound;
+}
+
+void AmplitudeEmitter3D::set_play_on(PlayOn play_on) {
+	_play_on = play_on;
+}
+
+AmplitudeEmitter3D::PlayOn AmplitudeEmitter3D::get_play_on() const {
+	return _play_on;
+}
+
+void AmplitudeEmitter3D::set_stop_on(StopOn stop_on) {
+	_stop_on = stop_on;
+}
+
+AmplitudeEmitter3D::StopOn AmplitudeEmitter3D::get_stop_on() const {
+	return _stop_on;
+}
+
+void AmplitudeEmitter3D::set_stop_fade(double fade) {
+	_stop_fade = MAX(fade, 0.0);
+}
+
+double AmplitudeEmitter3D::get_stop_fade() const {
+	return _stop_fade;
+}
+
+void AmplitudeEmitter3D::set_gain(float gain) {
+	_gain = MAX(gain, 0.0f);
+	_core.set_gain(_gain);
+}
+
+float AmplitudeEmitter3D::get_gain() const {
+	return _gain;
+}
+
+void AmplitudeEmitter3D::set_spatialization(Spatialization spatialization) {
+	_spatialization = spatialization;
+}
+
+AmplitudeEmitter3D::Spatialization AmplitudeEmitter3D::get_spatialization() const {
+	return _spatialization;
+}
+
+void AmplitudeEmitter3D::set_attached(bool attached) {
+	_attached = attached;
+}
+
+bool AmplitudeEmitter3D::is_attached() const {
+	return _attached;
+}
+
+void AmplitudeEmitter3D::set_directivity(float directivity) {
+	_directivity = CLAMP(directivity, 0.0f, 1.0f);
+	_core.entity().set_directivity(_directivity, _sharpness);
+}
+
+float AmplitudeEmitter3D::get_directivity() const {
+	return _directivity;
+}
+
+void AmplitudeEmitter3D::set_directivity_sharpness(float sharpness) {
+	_sharpness = MAX(sharpness, 1.0f);
+	_core.entity().set_directivity(_directivity, _sharpness);
+}
+
+float AmplitudeEmitter3D::get_directivity_sharpness() const {
+	return _sharpness;
+}
+
+void AmplitudeEmitter3D::play() {
+	if (Engine::get_singleton()->is_editor_hint()) {
+		return;
+	}
+	if (!is_inside_tree()) {
+		UtilityFunctions::push_error("[Amplitude] AmplitudeEmitter3D.play() needs the node to be in the scene tree");
+		return;
+	}
+	if (!AmplitudeService::get().is_running()) {
+		_play_pending = true;
+		return;
+	}
+	_play_pending = false;
+	sync_private_entity();
+	_core.play(settings(), world_position());
+}
+
+void AmplitudeEmitter3D::stop(double fade) {
+	_play_pending = false;
+	_core.stop(fade < 0.0 ? _stop_fade : fade);
+}
+
+void AmplitudeEmitter3D::pause(double fade) {
+	_core.pause(fade);
+}
+
+void AmplitudeEmitter3D::resume(double fade) {
+	_core.resume(fade);
+}
+
+bool AmplitudeEmitter3D::is_playing() const {
+	return _core.is_playing();
+}
+
+Ref<AmplitudeChannel> AmplitudeEmitter3D::get_channel() const {
+	return _core.get_channel();
+}
+
+Node *AmplitudeEmitter3D::get_entity_owner_for_tests() const {
+	return _core.entity_owner(static_cast<EmitterSpatialization>(static_cast<int>(_spatialization)));
+}
