@@ -71,3 +71,6 @@ demo/amplitude/build.ampk
 
 # Unit-test harness output
 tests/unit/bin/
+# gcov coverage data (coverage=yes)
+*.gcda
+*.gcno

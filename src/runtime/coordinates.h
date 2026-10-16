@@ -21,6 +21,7 @@ namespace amplitude_godot {
 
 /// Converts a Godot position (right-handed, Y-up, -Z forward) to the SDK's
 /// internal coordinate system, then divides by units_per_meter.
+/// A units_per_meter value <= 0 is invalid and falls back to 1 (no scaling).
 SparkyStudios::Audio::Amplitude::AmVector3 to_am_position(float x, float y, float z, float units_per_meter);
 
 /// Builds an SDK orientation from Godot forward (-basis.z) and up (basis.y) vectors.

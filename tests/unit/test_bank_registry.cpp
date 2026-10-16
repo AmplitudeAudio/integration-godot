@@ -14,6 +14,7 @@
 
 #include "doctest.h"
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -106,9 +107,12 @@ TEST_CASE("failed sdk load returns false and leaves no entry") {
 	BankRegistry reg(fake.callbacks());
 
 	CHECK_FALSE(reg.load("a.ambank"));
+	int fired = 0;
+	CHECK_FALSE(reg.load("a.ambank", [&fired](const std::string &) { ++fired; }));
 	CHECK(reg.ref_count("a.ambank") == 0);
 	CHECK(fake.start_calls == 0);
 	CHECK_FALSE(reg.has_pending());
+	CHECK(fired == 0);
 }
 
 TEST_CASE("update moves Pending to Loaded only when finalize returns true") {
@@ -131,6 +135,7 @@ TEST_CASE("update moves Pending to Loaded only when finalize returns true") {
 
 	reg.update();
 	CHECK(loaded.size() == 1);
+	CHECK(fake.finalize_calls == 2);
 }
 
 TEST_CASE("update does not finalize when nothing is pending") {
@@ -167,6 +172,9 @@ TEST_CASE("unload_all unloads every bank once regardless of ref_count") {
 	reg.unload_all();
 
 	CHECK(fake.unloaded.size() == 2);
+	std::vector<uint64_t> ids = fake.unloaded;
+	std::sort(ids.begin(), ids.end());
+	CHECK(ids == std::vector<uint64_t>{ 1, 2 });
 	CHECK(reg.ref_count("a.ambank") == 0);
 	CHECK(reg.ref_count("b.ambank") == 0);
 	CHECK_FALSE(reg.has_pending());
@@ -186,4 +194,88 @@ TEST_CASE("loading a bank already Loaded fires on_loaded immediately") {
 	CHECK(fired == 1);
 	CHECK(reg.ref_count("a.ambank") == 2);
 	CHECK(fake.start_calls == 1);
+}
+
+TEST_CASE("unloading a Pending bank unloads it once and never finalizes or fires its waiter") {
+	Fake fake;
+	BankRegistry reg(fake.callbacks());
+	int fired = 0;
+	reg.load("a.ambank", [&fired](const std::string &) { ++fired; });
+
+	reg.unload("a.ambank");
+
+	REQUIRE(fake.unloaded.size() == 1);
+	CHECK(fake.unloaded[0] == 1);
+	CHECK(reg.ref_count("a.ambank") == 0);
+	CHECK_FALSE(reg.has_pending());
+
+	fake.finalize_result = true;
+	reg.update();
+
+	CHECK(fake.finalize_calls == 0);
+	CHECK(fired == 0);
+	CHECK(fake.unloaded.size() == 1);
+}
+
+TEST_CASE("empty callbacks: load fails without a load callback, unload to zero is safe without an unload callback") {
+	BankRegistry no_load(BankCallbacks{});
+	CHECK_FALSE(no_load.load("a.ambank"));
+	CHECK(no_load.ref_count("a.ambank") == 0);
+
+	BankCallbacks cb;
+	cb.load = [](const std::string &) -> std::optional<uint64_t> { return 7; };
+	BankRegistry no_unload(cb);
+	REQUIRE(no_unload.load("a.ambank"));
+	no_unload.unload("a.ambank");
+	CHECK(no_unload.ref_count("a.ambank") == 0);
+	CHECK_FALSE(no_unload.has_pending());
+}
+
+TEST_CASE("a waiter may unload its own bank during update") {
+	Fake fake;
+	BankRegistry reg(fake.callbacks());
+	int fired = 0;
+	reg.load("a.ambank", [&reg, &fired](const std::string &file) {
+		++fired;
+		reg.unload(file);
+	});
+	fake.finalize_result = true;
+
+	reg.update();
+
+	CHECK(fired == 1);
+	CHECK(reg.ref_count("a.ambank") == 0);
+	CHECK_FALSE(reg.is_loaded("a.ambank"));
+	CHECK_FALSE(reg.has_pending());
+	REQUIRE(fake.unloaded.size() == 1);
+	CHECK(fake.unloaded[0] == 1);
+}
+
+TEST_CASE("a waiter may load another bank during update") {
+	Fake fake;
+	BankRegistry reg(fake.callbacks());
+	int a_fired = 0;
+	int b_fired = 0;
+	reg.load("a.ambank", [&reg, &a_fired, &b_fired](const std::string &) {
+		++a_fired;
+		reg.load("b.ambank", [&b_fired](const std::string &) { ++b_fired; });
+	});
+	fake.finalize_result = true;
+
+	reg.update();
+
+	CHECK(a_fired == 1);
+	CHECK(b_fired == 0);
+	CHECK(reg.is_loaded("a.ambank"));
+	CHECK_FALSE(reg.is_loaded("b.ambank"));
+	CHECK(reg.has_pending());
+	CHECK(reg.ref_count("b.ambank") == 1);
+	CHECK(fake.load_calls == 2);
+	CHECK(fake.start_calls == 2);
+
+	reg.update();
+
+	CHECK(b_fired == 1);
+	CHECK(reg.is_loaded("b.ambank"));
+	CHECK_FALSE(reg.has_pending());
 }

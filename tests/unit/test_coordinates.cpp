@@ -57,3 +57,24 @@ TEST_CASE("orientation round-trips forward/up") {
 	check_vec(o.GetForward(), sdk.GetForwardVector());
 	check_vec(o.GetUp(), sdk.GetUpVector());
 }
+
+TEST_CASE("rotated orientation maps godot forward +X and up +Y to sdk forward +X and up +Z") {
+	const float forward[3] = { 1.0f, 0.0f, 0.0f };
+	const float up[3] = { 0.0f, 1.0f, 0.0f };
+	const Orientation o = to_am_orientation(forward, up);
+	check_vec(o.GetForward(), AmVector3{ 1.0f, 0.0f, 0.0f });
+	check_vec(o.GetUp(), AmVector3{ 0.0f, 0.0f, 1.0f });
+}
+
+TEST_CASE("composite position: godot (1, 2, 3) maps to sdk (1, -3, 2)") {
+	check_vec(to_am_position(1, 2, 3, 1), AmVector3{ 1.0f, -3.0f, 2.0f });
+}
+
+TEST_CASE("literal meters: godot (100, 0, 0) at 100 units per meter maps to sdk (1, 0, 0)") {
+	check_vec(to_am_position(100, 0, 0, 100), AmVector3{ 1.0f, 0.0f, 0.0f });
+}
+
+TEST_CASE("non-positive units_per_meter falls back to 1 unit per meter") {
+	check_vec(to_am_position(1, 2, 3, 0), to_am_position(1, 2, 3, 1));
+	check_vec(to_am_position(1, 2, 3, -5), to_am_position(1, 2, 3, 1));
+}

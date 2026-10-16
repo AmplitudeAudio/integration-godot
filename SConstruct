@@ -120,6 +120,7 @@ env = SConscript("godot-cpp/SConstruct")
 opts = Variables([], ARGUMENTS)
 opts.Add("am_sdk_path", "Path to an installed Amplitude Audio SDK", os.environ.get("AM_SDK_PATH", ""))
 opts.Add(EnumVariable("tests", "Build the unit-test program instead of the extension", "no", ["yes", "no"]))
+opts.Add(EnumVariable("coverage", "Instrument the unit-test program with gcov (tests=yes only)", "no", ["yes", "no"]))
 opts.Update(env)
 Help(opts.GenerateHelpText(env))
 
@@ -179,8 +180,8 @@ if is_msvc:
     env["CCFLAGS"] = [f for f in env.get("CCFLAGS", []) if str(f) not in ("/MT", "/MTd")]
     env.Append(CCFLAGS=["/MD"])
 elif platform == "macos":
-    # @loader_path/.. covers the editor layout (framework next to the SDK dylib);
-    # @loader_path covers exported apps, where Godot copies dependencies into the framework.
+    # @loader_path/.. is the entry that serves both the editor bin layout (the SDK dylib sits in
+    # bin/<platform>, next to the .framework folder) and exported apps.
     env.Append(LINKFLAGS=["-Wl,-rpath,@loader_path", "-Wl,-rpath,@loader_path/.."])
 elif platform in ("linux", "android"):
     # Note: on Android $ORIGIN has no effect; the loader resolves libraries from the APK's lib/<abi>/.
@@ -223,6 +224,9 @@ if env["tests"] == "yes":
         test_env.Append(CXXFLAGS=["/std:c++20", "/EHsc"], CCFLAGS=["/MD"])
     else:
         test_env.Append(CXXFLAGS=["-std=c++20"])
+    if env["coverage"] == "yes":
+        # gcov instrumentation for gcovr; writes .gcno/.gcda next to the objects (git-ignored).
+        test_env.Append(CCFLAGS=["--coverage"], LINKFLAGS=["--coverage"])
     # The SDK shared library is copied next to the executable and found through a relative rpath.
     if platform == "macos":
         test_env.Append(LINKFLAGS=["-Wl,-rpath,@loader_path"])
@@ -278,4 +282,5 @@ else:
     AddPostAction(library, copy_sdk_libs)
     if platform == "ios":
         AddPostAction(library, write_info_plist)
-    Default(library)
+    # godot-cpp defines the "compiledb" alias (compile_commands.json at the repo root) for IDEs.
+    Default(library, "compiledb")
