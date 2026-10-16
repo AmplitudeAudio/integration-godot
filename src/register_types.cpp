@@ -14,20 +14,46 @@
 
 #include "register_types.h"
 
+#include "amplitude.h"
+#include "core/amplitude_settings.h"
+#include "runtime/amplitude_runtime.h"
+#include "runtime/amplitude_service.h"
+
 #include <gdextension_interface.h>
+#include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/godot.hpp>
 
 using namespace godot;
+
+namespace {
+Amplitude *g_amplitude = nullptr;
+}
 
 void initialize_amplitude_module(ModuleInitializationLevel p_level) {
 	if (p_level != MODULE_INITIALIZATION_LEVEL_SCENE) {
 		return;
 	}
+
+	GDREGISTER_CLASS(Amplitude);
+	GDREGISTER_CLASS(AmplitudeRuntimeNode);
+
+	// Settings exist in both the editor and the game; the engine itself is never started here.
+	AmplitudeSettings::register_settings();
+
+	g_amplitude = memnew(Amplitude);
+	Engine::get_singleton()->register_singleton("Amplitude", g_amplitude);
 }
 
 void uninitialize_amplitude_module(ModuleInitializationLevel p_level) {
 	if (p_level != MODULE_INITIALIZATION_LEVEL_SCENE) {
 		return;
+	}
+
+	amplitude_godot::AmplitudeService::get().shutdown();
+	if (g_amplitude != nullptr) {
+		Engine::get_singleton()->unregister_singleton("Amplitude");
+		memdelete(g_amplitude);
+		g_amplitude = nullptr;
 	}
 }
 

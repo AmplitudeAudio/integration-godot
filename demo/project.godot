@@ -24,6 +24,9 @@ run/max_fps=60
 
 [autoload]
 
+AmplitudeRuntime="*res://addons/AmplitudeAudio/runtime.gd"
 
 [editor_plugins]
+
+enabled=PackedStringArray("res://addons/AmplitudeAudio/plugin.cfg")
 

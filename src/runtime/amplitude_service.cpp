@@ -1,0 +1,353 @@
+// Copyright (c) 2024-present Sparky Studios. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+
+#include "runtime/amplitude_service.h"
+
+#include "core/amplitude_logger.h"
+#include "core/amplitude_memory_allocator.h"
+#include "io/godot_file_system.h"
+#include "io/string_utils.h"
+
+#include <godot_cpp/classes/dir_access.hpp>
+#include <godot_cpp/classes/engine.hpp>
+#include <godot_cpp/classes/file_access.hpp>
+#include <godot_cpp/classes/os.hpp>
+#include <godot_cpp/classes/project_settings.hpp>
+#include <godot_cpp/classes/time.hpp>
+#include <godot_cpp/variant/utility_functions.hpp>
+
+#include <SparkyStudios/Audio/Amplitude/Amplitude.h>
+#include <SparkyStudios/Audio/Amplitude/IO/PackageFileSystem.h>
+
+#include <algorithm>
+#include <memory>
+
+namespace am = SparkyStudios::Audio::Amplitude;
+
+// The SDK does not load codec plugins on mobile platforms.
+#if !defined(AM_PLUGINS_UNSUPPORTED) && (AM_PLATFORM_IOS || AM_PLATFORM_ANDROID)
+#define AM_PLUGINS_UNSUPPORTED
+#endif
+
+#if defined(DEBUG_ENABLED)
+constexpr bool kDebugBuild = true;
+#else
+constexpr bool kDebugBuild = false;
+#endif
+
+namespace amplitude_godot {
+
+struct AmplitudeService::Impl {
+	std::unique_ptr<godot::GodotLogger> logger;
+	std::shared_ptr<am::FileSystem> file_system;
+};
+
+namespace {
+godot::String to_godot(const std::string &s) {
+	return godot::String::utf8(s.c_str(), static_cast<int64_t>(s.size()));
+}
+
+#if !defined(AM_PLUGINS_UNSUPPORTED)
+godot::String platform_folder() {
+	return godot::OS::get_singleton()->get_name().to_lower().replace(" ", "");
+}
+
+am::AmOsString default_plugin_search_path() {
+	godot::OS *os = godot::OS::get_singleton();
+	if (os->has_feature("editor")) {
+		const godot::String dir = "res://addons/AmplitudeAudio/bin/" + platform_folder();
+		return godot::to_os_string(godot::ProjectSettings::get_singleton()->globalize_path(dir));
+	}
+	return godot::to_os_string(os->get_executable_path().get_base_dir());
+}
+#endif
+} // namespace
+
+AmplitudeService &AmplitudeService::get() {
+	static AmplitudeService instance;
+	return instance;
+}
+
+AmplitudeService::AmplitudeService() :
+		m_impl(std::make_unique<Impl>()),
+		m_banks(BankCallbacks{
+				[](const std::string &file) -> std::optional<uint64_t> {
+					am::AmBankID id = am::kAmInvalidObjectId;
+					if (amEngine->LoadSoundBank(godot::to_os_string(to_godot(file)), id)) {
+						return static_cast<uint64_t>(id);
+					}
+					return std::nullopt;
+				},
+				[](uint64_t id) { amEngine->UnloadSoundBank(static_cast<am::AmBankID>(id)); },
+				[]() { amEngine->StartLoadSoundFiles(); },
+				[]() { return amEngine->TryFinalizeLoadSoundFiles(); },
+		}) {}
+
+AmplitudeService::~AmplitudeService() = default;
+
+bool AmplitudeService::is_running() const {
+	return m_running;
+}
+
+BankRegistry &AmplitudeService::banks() {
+	return m_banks;
+}
+
+void AmplitudeService::post(std::function<void()> fn) {
+	m_queue.post(std::move(fn));
+}
+
+const AmplitudeConfig &AmplitudeService::config() const {
+	return m_config;
+}
+
+const char *AmplitudeService::file_system_kind() const {
+	return m_running ? m_fs_kind : "none";
+}
+
+void AmplitudeService::register_client(Client *client) {
+	if (client == nullptr || std::find(m_clients.begin(), m_clients.end(), client) != m_clients.end()) {
+		return;
+	}
+	m_clients.push_back(client);
+	if (m_running) {
+		client->on_engine_started();
+	}
+}
+
+void AmplitudeService::unregister_client(Client *client) {
+	m_clients.erase(std::remove(m_clients.begin(), m_clients.end(), client), m_clients.end());
+}
+
+void AmplitudeService::set_bank_listeners(BankListener loaded, BankListener unloaded) {
+	m_on_bank_loaded = std::move(loaded);
+	m_on_bank_unloaded = std::move(unloaded);
+}
+
+godot::Error AmplitudeService::load_bank(const std::string &file) {
+	if (!m_running) {
+		return godot::ERR_UNCONFIGURED;
+	}
+	return load_bank_impl(file);
+}
+
+godot::Error AmplitudeService::load_bank_impl(const std::string &file) {
+	const bool ok = m_banks.load(file, [this](const std::string &loaded) {
+		if (m_on_bank_loaded) {
+			m_on_bank_loaded(loaded);
+		}
+	});
+	return ok ? godot::OK : godot::ERR_CANT_OPEN;
+}
+
+void AmplitudeService::unload_bank(const std::string &file) {
+	if (!m_running) {
+		return;
+	}
+	const bool was_known = m_banks.ref_count(file) > 0;
+	m_banks.unload(file);
+	if (was_known && m_banks.ref_count(file) == 0 && m_on_bank_unloaded) {
+		m_on_bank_unloaded(file);
+	}
+}
+
+bool AmplitudeService::poll_until(const std::function<bool()> &done) const {
+	godot::Time *time = godot::Time::get_singleton();
+	const uint64_t deadline = time->get_ticks_msec() + static_cast<uint64_t>(std::max(0, m_config.file_system_timeout_ms));
+	while (!done()) {
+		if (time->get_ticks_msec() >= deadline) {
+			return false;
+		}
+		godot::OS::get_singleton()->delay_usec(1000);
+	}
+	return true;
+}
+
+godot::Error AmplitudeService::fail(godot::Error err, const char *step, const std::string &path) {
+	godot::UtilityFunctions::push_error(godot::String("[Amplitude] startup failed at ") + step + ": " + to_godot(path));
+	return err;
+}
+
+godot::Error AmplitudeService::startup(const AmplitudeConfig &cfg) {
+	if (m_running) {
+		return godot::ERR_ALREADY_IN_USE;
+	}
+
+	// 1. Configuration.
+	m_config = cfg;
+	Stage stage = Stage::None;
+
+	// 2. Memory. Must come first: the engine instance and every SDK object allocate through it.
+	am::MemoryManager::Initialize(std::make_unique<godot::GodotMemoryAllocator>());
+	stage = Stage::Memory;
+
+	// 3. Logger. Set before the engine is created, as the SDK requires.
+	m_impl->logger = std::make_unique<godot::GodotLogger>();
+	am::Logger::SetLogger(m_impl->logger.get());
+	stage = Stage::Logger;
+
+	// 4. File system: a package when "<build_path>.ampk" exists, loose files otherwise.
+	const std::string package_path = package_path_for(m_config);
+	const godot::String package_file = to_godot(package_path);
+	const godot::String build_dir = to_godot(m_config.build_path);
+	if (godot::FileAccess::file_exists(package_file)) {
+		auto package = std::make_shared<am::PackageFileSystem>();
+		package->SetPlatformFileSystem<godot::GodotFileSystem>();
+		package->SetBasePath(godot::to_os_string(package_file));
+		m_impl->file_system = std::move(package);
+		m_fs_kind = "package";
+	} else if (godot::DirAccess::dir_exists_absolute(build_dir)) {
+		auto loose = std::make_shared<godot::GodotFileSystem>();
+		loose->SetBasePath(godot::to_os_string(build_dir));
+		m_impl->file_system = std::move(loose);
+		m_fs_kind = "loose";
+	} else {
+		const godot::Error err = fail(godot::ERR_FILE_NOT_FOUND, "locate build path", m_config.build_path);
+		shutdown_partial(stage);
+		return err;
+	}
+
+	if (amEngine == nullptr) {
+		const godot::Error err = fail(godot::ERR_CANT_CREATE, "create engine", m_config.build_path);
+		shutdown_partial(stage);
+		return err;
+	}
+	amEngine->SetFileSystem(m_impl->file_system);
+	amEngine->StartOpenFileSystem();
+	stage = Stage::FileSystem;
+	if (!poll_until([] { return amEngine->TryFinalizeOpenFileSystem(); })) {
+		const godot::Error err = fail(godot::ERR_TIMEOUT, "open file system", m_config.build_path);
+		shutdown_partial(stage);
+		return err;
+	}
+
+	// 5. Built-in extensions (drivers, codecs, nodes, ...).
+	am::Engine::RegisterDefaultExtensions();
+	stage = Stage::Extensions;
+
+	// 6. Plugins.
+#if !defined(AM_PLUGINS_UNSUPPORTED)
+	am::Engine::AddPluginSearchPath(default_plugin_search_path());
+	for (const std::string &path : m_config.plugin_search_paths) {
+		am::Engine::AddPluginSearchPath(godot::to_os_string(godot::ProjectSettings::get_singleton()->globalize_path(to_godot(path))));
+	}
+	for (const std::string &name : m_config.plugins) {
+		am::Engine::LoadPlugin(godot::to_os_string(to_godot(plugin_library_name(name, kDebugBuild))));
+	}
+#endif
+
+	// 7. Engine.
+	if (!amEngine->Initialize(godot::to_os_string(to_godot(m_config.config_file)))) {
+		const godot::Error err = fail(godot::ERR_CANT_OPEN, "initialize engine", m_config.config_file);
+		shutdown_partial(stage);
+		return err;
+	}
+	stage = Stage::Initialized;
+
+	// 8. Init banks, then wait until their sound files are ready.
+	for (const std::string &bank : m_config.init_banks) {
+		if (load_bank_impl(bank) != godot::OK) {
+			const godot::Error err = fail(godot::ERR_CANT_OPEN, "load init bank", bank);
+			shutdown_partial(stage);
+			return err;
+		}
+	}
+	if (!poll_until([this] {
+			m_banks.update();
+			return !m_banks.has_pending();
+		})) {
+		const godot::Error err = fail(godot::ERR_TIMEOUT, "load init banks", m_config.build_path);
+		shutdown_partial(stage);
+		return err;
+	}
+
+	// 9. Running.
+	m_running = true;
+	const std::vector<Client *> clients = m_clients;
+	for (Client *client : clients) {
+		client->on_engine_started();
+	}
+	return godot::OK;
+}
+
+void AmplitudeService::tick(double delta_seconds) {
+	if (!m_running) {
+		return;
+	}
+	m_banks.update();
+	// The SDK takes milliseconds.
+	amEngine->AdvanceFrame(static_cast<am::AmTime>(delta_seconds * 1000.0));
+	// Messages logged from the audio thread are queued until the next flush.
+	if (m_impl->logger) {
+		m_impl->logger->Flush();
+	}
+	m_queue.drain();
+}
+
+void AmplitudeService::shutdown() {
+	if (m_shutting_down) {
+		return;
+	}
+	if (!m_running && m_impl->logger == nullptr) {
+		return; // nothing was started, or it is already stopped
+	}
+	m_shutting_down = true;
+
+	if (m_running) {
+		m_running = false;
+		const std::vector<Client *> clients = m_clients;
+		for (Client *client : clients) {
+			client->on_engine_stopping();
+		}
+	}
+	shutdown_partial(Stage::Initialized);
+
+	m_shutting_down = false;
+}
+
+void AmplitudeService::shutdown_partial(Stage stage) {
+	m_running = false;
+
+	const auto reached = [stage](Stage s) { return static_cast<int>(stage) >= static_cast<int>(s); };
+
+	if (reached(Stage::Initialized)) {
+		m_banks.unload_all();
+		amEngine->Deinitialize();
+	}
+	if (reached(Stage::FileSystem)) {
+		amEngine->StartCloseFileSystem();
+		if (!poll_until([] { return amEngine->TryFinalizeCloseFileSystem(); })) {
+			godot::UtilityFunctions::push_error("[Amplitude] shutdown: timed out closing the file system");
+		}
+	}
+	if (reached(Stage::Extensions)) {
+		am::Engine::UnregisterDefaultExtensions();
+	}
+	if (reached(Stage::FileSystem)) {
+		am::Engine::DestroyInstance();
+	}
+	m_impl->file_system.reset();
+	m_fs_kind = "none";
+
+	if (reached(Stage::Logger)) {
+		am::Logger::SetLogger(nullptr);
+		m_impl->logger.reset(); // flushes what is still queued
+	}
+	if (reached(Stage::Memory)) {
+		am::MemoryManager::Deinitialize();
+	}
+}
+
+} // namespace amplitude_godot

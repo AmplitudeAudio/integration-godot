@@ -7,9 +7,7 @@ ADDON_DIR = "demo/addons/AmplitudeAudio"
 
 # Sources that still belong to the pre-rewrite plugin. They are excluded from
 # the build until the task that rewrites each of them removes it from this list.
-LEGACY_EXCLUDE = [
-    "src/amplitude_gdextension.cpp",
-]
+LEGACY_EXCLUDE = []
 
 # SDK-free / Godot-free sources compiled into the unit-test program (tests=yes).
 # Each task appends its own entries.
@@ -97,6 +95,9 @@ if target == "template_release":
     env.Append(CPPDEFINES=["AM_NO_ASSERTS", "AM_NO_MEMORY_STATS"])
 env.Append(LIBPATH=[sdk_lib_dir])
 env.Append(LIBS=[sdk_lib_name])
+
+# The SDK headers use C++20 (std::span); godot-cpp defaults to C++17 and the last -std wins.
+env.Append(CXXFLAGS=["/std:c++20" if platform == "windows" else "-std=c++20"])
 
 if platform == "windows":
     # The SDK is built against the dynamic CRT.
