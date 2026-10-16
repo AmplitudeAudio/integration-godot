@@ -220,11 +220,13 @@ godot::Error AmplitudeService::startup(const AmplitudeConfig &cfg) {
 		package->SetBasePath(godot::to_os_string(package_file));
 		m_impl->file_system = std::move(package);
 		m_fs_kind = "package";
+		godot::UtilityFunctions::print(godot::String("[Amplitude] using package file system: ") + package_file);
 	} else if (godot::DirAccess::dir_exists_absolute(build_dir)) {
 		auto loose = std::make_shared<godot::GodotFileSystem>();
 		loose->SetBasePath(godot::to_os_string(build_dir));
 		m_impl->file_system = std::move(loose);
 		m_fs_kind = "loose";
+		godot::UtilityFunctions::print(godot::String("[Amplitude] using loose file system: ") + build_dir);
 	} else {
 		const godot::Error err = fail(godot::ERR_FILE_NOT_FOUND, "locate build path", m_config.build_path);
 		shutdown_partial(stage);

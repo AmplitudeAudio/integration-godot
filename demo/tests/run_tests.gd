@@ -37,7 +37,9 @@ func _run_all() -> void:
 		var case = script.new()
 		var ok: bool = await case.run(self)
 		Amplitude.stop()
-		if ok:
+		if "skipped" in case and case.skipped:
+			print("SKIP ", name)
+		elif ok:
 			print("PASS ", name)
 		else:
 			failures += 1

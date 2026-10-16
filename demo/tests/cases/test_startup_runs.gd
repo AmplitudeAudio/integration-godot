@@ -11,7 +11,8 @@ func run(tree) -> bool:
 	if not Amplitude.is_running():
 		reason = "not running after start"
 		return false
-	if Amplitude.get_file_system_kind() != "loose":
-		reason = "unexpected file system kind: %s" % Amplitude.get_file_system_kind()
+	var expected_kind := "package" if FileAccess.file_exists("res://amplitude/build.ampk") else "loose"
+	if Amplitude.get_file_system_kind() != expected_kind:
+		reason = "unexpected file system kind: %s (expected %s)" % [Amplitude.get_file_system_kind(), expected_kind]
 		return false
 	return true
