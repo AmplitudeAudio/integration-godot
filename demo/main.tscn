@@ -1,14 +1,21 @@
-[gd_scene format=3 uid="uid://cvr6uvnu2fwyy"]
+[gd_scene load_steps=4 format=3 uid="uid://cvr6uvnu2fwyy"]
+
+[sub_resource type="AmplitudeSoundBankRef" id="AmplitudeSoundBankRef_init"]
+file = "init.ambank"
+
+[sub_resource type="AmplitudeEventRef" id="AmplitudeEventRef_play_bg"]
+id = 1000296407
+name = "play_bg"
 
 [node name="Node3D" type="Node3D"]
 
-[node name="AmplitudeBank" type="AmplitudeBank" parent="."]
-bank_path = "init.ambank"
-load_on_ready = true
+[node name="AmplitudeSoundBank" type="AmplitudeSoundBank" parent="."]
+bank = SubResource("AmplitudeSoundBankRef_init")
+load_on = 1
 
-[node name="AmplitudeEvent2D" type="AmplitudeEvent2D" parent="."]
-event = "play_bg"
-trigger_on_ready = true
+[node name="AmplitudeEvent3D" type="AmplitudeEvent3D" parent="."]
+event = SubResource("AmplitudeEventRef_play_bg")
+trigger_on = 2
 
 [node name="Camera3D" type="Camera3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.524524, 1.39279)
