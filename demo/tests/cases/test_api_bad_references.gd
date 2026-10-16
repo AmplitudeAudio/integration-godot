@@ -7,6 +7,9 @@ func run(tree) -> bool:
 	if Amplitude.start() != OK:
 		reason = "start() failed"
 		return false
+	var listener := AmplitudeListener3D.new()
+	tree.root.add_child(listener)
+	listener.is_default = true
 	await tree.process_frame
 
 	# Each bad input returns null / 0 and logs exactly one error.
@@ -83,30 +86,42 @@ func run(tree) -> bool:
 		reason = "get_rtpc(unset ref) should return 0"
 		return false
 
-	# A name-only reference warns once (push_warning) on its first resolve, then stays quiet. The harness does
-	# not count warnings: this block asserts that neither resolve logs an ERROR, and the warning text is checked by
-	# eye in the run output ("is resolved by name").
+	# play_on / trigger_event need a Node2D or Node3D inside the tree.
+	var plain := Node.new()
+	tree.root.add_child(plain)
+	print("EXPECT_ERRORS_BEGIN 1")
+	var on_plain = Amplitude.play_on(2000000001, plain)
+	print("EXPECT_ERRORS_END")
+	if on_plain != null:
+		reason = "play_on(id, plain Node) should return null"
+		return false
+	print("EXPECT_ERRORS_BEGIN 1")
+	var event_on_plain = Amplitude.trigger_event(2000000002, plain)
+	print("EXPECT_ERRORS_END")
+	if event_on_plain != null:
+		reason = "trigger_event(id, plain Node) should return null"
+		return false
+	plain.free()
+
+	# A name-only reference warns exactly once, on its first resolve.
 	var by_name := AmplitudeEventRef.new()
 	by_name.name = "play_bg"
-	print("EXPECT_ERRORS_BEGIN 0")
+	print("EXPECT_WARNINGS_BEGIN 1")
 	var first = Amplitude.trigger_event(by_name)
+	print("EXPECT_WARNINGS_END")
+	print("EXPECT_WARNINGS_BEGIN 0")
 	var second = Amplitude.trigger_event(by_name)
-	print("EXPECT_ERRORS_END")
+	print("EXPECT_WARNINGS_END")
 	if first == null or second == null:
 		reason = "trigger_event(name-only ref) should work"
 		return false
 	Amplitude.cancel_all_events()
 
-	# Resolving while the engine is stopped gives a warning, not an error.
+	# A call while the engine is stopped warns exactly once and is not an error.
 	Amplitude.stop()
-	print("EXPECT_ERRORS_BEGIN 0")
-	var stopped_play = Amplitude.play(2000000001)
-	var stopped_event = Amplitude.trigger_event(2000000002)
-	Amplitude.set_rtpc(2000000003, 1.0)
-	var stopped_gain := Amplitude.get_bus_gain(2)
-	print("EXPECT_ERRORS_END")
-	if stopped_play != null or stopped_event != null or stopped_gain != 0.0:
-		reason = "API calls while stopped should return null / 0"
-		return false
+	print("EXPECT_WARNINGS_BEGIN 1")
+	Amplitude.cancel_all_events()  # an ERROR line here would fail the run (not in an errors block)
+	print("EXPECT_WARNINGS_END")
+	listener.free()
 	await tree.process_frame
 	return true

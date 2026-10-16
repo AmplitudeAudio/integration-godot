@@ -81,9 +81,6 @@ public:
 	void on_engine_started() override;
 	void on_engine_stopping() override;
 
-	/// The private entity core (valid only while the node holds its own entity).
-	EntityCore *get_entity_core() { return &_core.entity(); }
-
 	void set_sound(const Ref<AmplitudeSoundObjectRef> &sound);
 	Ref<AmplitudeSoundObjectRef> get_sound() const;
 	void set_play_on(PlayOn play_on);
@@ -174,9 +171,6 @@ public:
 
 	void on_engine_started() override;
 	void on_engine_stopping() override;
-
-	/// The private entity core (valid only while the node holds its own entity).
-	EntityCore *get_entity_core() { return &_core.entity(); }
 
 	void set_sound(const Ref<AmplitudeSoundObjectRef> &sound);
 	Ref<AmplitudeSoundObjectRef> get_sound() const;

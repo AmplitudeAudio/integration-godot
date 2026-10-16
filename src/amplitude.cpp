@@ -27,6 +27,8 @@
 
 #include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/classes/node.hpp>
+#include <godot_cpp/classes/node2d.hpp>
+#include <godot_cpp/classes/node3d.hpp>
 #include <godot_cpp/core/object.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 
@@ -104,10 +106,6 @@ void Amplitude::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_bus_gain", "bus"), &Amplitude::get_bus_gain);
 	ClassDB::bind_method(D_METHOD("fade_bus", "bus", "gain", "seconds"), &Amplitude::fade_bus);
 	ClassDB::bind_method(D_METHOD("set_bus_mute", "bus", "mute"), &Amplitude::set_bus_mute);
-
-	ClassDB::bind_method(D_METHOD("_on_node_channel_stopped", "entity_id"), &Amplitude::_on_node_channel_stopped);
-	ClassDB::bind_method(D_METHOD("_on_node_event_finished", "aborted", "entity_id"), &Amplitude::_on_node_event_finished);
-	ClassDB::bind_method(D_METHOD("_on_event_node_exiting", "node_id"), &Amplitude::_on_event_node_exiting);
 
 	ADD_SIGNAL(MethodInfo("engine_started"));
 	ADD_SIGNAL(MethodInfo("engine_stopping"));
@@ -260,6 +258,15 @@ bool parse_position(const Variant &p_value, PlayPosition &r_position) {
 	}
 }
 
+/// play_on / trigger_event need a Node2D or Node3D inside the tree: its transform places the hidden entity.
+bool check_spatial_node(Node *p_node, const char *p_method) {
+	if (p_node == nullptr || !p_node->is_inside_tree() || (Object::cast_to<Node2D>(p_node) == nullptr && Object::cast_to<Node3D>(p_node) == nullptr)) {
+		UtilityFunctions::push_error(String("[Amplitude] ") + p_method + "() needs a Node2D or Node3D that is inside the scene tree");
+		return false;
+	}
+	return true;
+}
+
 /// Resolves the SwitchState of a switch from an int (state id) or a String/StringName (state name).
 /// One error for an unsupported type or an unknown state.
 const am::SwitchState *find_switch_state(am::SwitchHandle p_switch, const Variant &p_state) {
@@ -297,14 +304,11 @@ Ref<AmplitudeChannel> Amplitude::play(const Variant &p_sound, const Variant &p_p
 	}
 	ListenerCore::warn_if_none();
 	AmplitudeService &service = AmplitudeService::get();
-	const am::Channel channel = position.spatial
-			? amEngine->Play(id, amplitude_godot::to_am_position(position.point, service.config().units_per_meter), p_gain)
-			: amEngine->Play(id, service.global_entity(), p_gain);
-	Ref<AmplitudeChannel> handle = AmplitudeChannel::wrap(channel);
-	if (handle.is_null()) {
-		UtilityFunctions::push_warning("[Amplitude] play(): the engine did not start the sound (no free voice?)");
-	}
-	return handle;
+	// null: the global entity (origin). A position gets a temporary hidden entity there, so Entity-scope assets work
+	// too; it is released when the channel delivers Stop.
+	NodeEntityRegistry::Lease lease;
+	const am::Entity &entity = position.spatial ? service.node_entities().acquire_at(position.point, &lease) : service.global_entity();
+	return finish_play(amEngine->Play(id, entity, p_gain), lease.id, "play");
 }
 
 Ref<AmplitudeChannel> Amplitude::play_on(const Variant &p_sound, Node *p_node, float p_gain) {
@@ -312,11 +316,7 @@ Ref<AmplitudeChannel> Amplitude::play_on(const Variant &p_sound, Node *p_node, f
 		return Ref<AmplitudeChannel>();
 	}
 	const Ref<AmplitudeSoundObjectRef> sound = AmplitudeSoundObjectRef::from_variant(p_sound);
-	if (sound.is_null()) {
-		return Ref<AmplitudeChannel>();
-	}
-	if (p_node == nullptr || !p_node->is_inside_tree()) {
-		UtilityFunctions::push_error("[Amplitude] play_on() needs a node that is inside the scene tree");
+	if (sound.is_null() || !check_spatial_node(p_node, "play_on")) {
 		return Ref<AmplitudeChannel>();
 	}
 	const am::AmObjectID id = static_cast<am::AmObjectID>(amplitude_refs::resolve_sound_object(*sound.ptr()));
@@ -324,18 +324,22 @@ Ref<AmplitudeChannel> Amplitude::play_on(const Variant &p_sound, Node *p_node, f
 		return Ref<AmplitudeChannel>();
 	}
 	ListenerCore::warn_if_none();
-	NodeEntityRegistry &registry = AmplitudeService::get().node_entities();
 	NodeEntityRegistry::Lease lease;
 	// Resolved now, never cached: the node's entity can change or disappear between calls.
-	const am::Entity &entity = registry.acquire(p_node, &lease);
-	Ref<AmplitudeChannel> handle = AmplitudeChannel::wrap(amEngine->Play(id, entity, p_gain));
-	if (handle.is_null()) {
-		UtilityFunctions::push_warning("[Amplitude] play_on(): the engine did not start the sound (no free voice?)");
-		registry.release(lease.id);
-	} else if (lease.id != 0) {
-		// The hidden entity lives until the channel delivers Stop.
-		handle->connect("stopped", Callable(this, "_on_node_channel_stopped").bind(static_cast<int64_t>(lease.id)));
+	const am::Entity &entity = AmplitudeService::get().node_entities().acquire(p_node, &lease);
+	return finish_play(amEngine->Play(id, entity, p_gain), lease.id, "play_on");
+}
+
+Ref<AmplitudeChannel> Amplitude::finish_play(const am::Channel &p_channel, uint64_t p_lease, const char *p_method) {
+	NodeEntityRegistry &registry = AmplitudeService::get().node_entities();
+	Ref<AmplitudeChannel> handle = AmplitudeChannel::wrap(p_channel);
+	if (!p_channel.Valid() || handle.is_null()) {
+		UtilityFunctions::push_warning(String("[Amplitude] ") + p_method + "(): the engine did not start the sound (no free voice?)");
+		registry.release(p_lease);
+		return Ref<AmplitudeChannel>();
 	}
+	// The hidden entity is released from the SDK's own Stop callback, whether or not the script keeps the handle.
+	registry.track_channel(p_lease, p_channel);
 	return handle;
 }
 
@@ -344,11 +348,7 @@ Ref<AmplitudeEventHandle> Amplitude::trigger_event(const Variant &p_event, Node 
 		return Ref<AmplitudeEventHandle>();
 	}
 	const Ref<AmplitudeEventRef> event = AmplitudeEventRef::from_variant(p_event);
-	if (event.is_null()) {
-		return Ref<AmplitudeEventHandle>();
-	}
-	if (p_node != nullptr && !p_node->is_inside_tree()) {
-		UtilityFunctions::push_error("[Amplitude] trigger_event() needs a node that is inside the scene tree");
+	if (event.is_null() || (p_node != nullptr && !check_spatial_node(p_node, "trigger_event"))) {
 		return Ref<AmplitudeEventHandle>();
 	}
 	const am::EventHandle event_handle = amplitude_refs::resolve_event(*event.ptr());
@@ -359,22 +359,15 @@ Ref<AmplitudeEventHandle> Amplitude::trigger_event(const Variant &p_event, Node 
 	AmplitudeService &service = AmplitudeService::get();
 	NodeEntityRegistry::Lease lease;
 	const am::Entity &entity = p_node != nullptr ? service.node_entities().acquire(p_node, &lease) : service.global_entity();
-	Ref<AmplitudeEventHandle> handle = AmplitudeEventHandle::wrap(amEngine->Trigger(event_handle, entity));
+	const am::EventCanceler canceler = amEngine->Trigger(event_handle, entity);
+	Ref<AmplitudeEventHandle> handle = AmplitudeEventHandle::wrap(canceler);
 	if (handle.is_null()) {
 		UtilityFunctions::push_warning("[Amplitude] trigger_event(): the engine did not trigger the event");
 		service.node_entities().release(lease.id);
 		return handle;
 	}
-	if (lease.id != 0) {
-		handle->connect("finished", Callable(this, "_on_node_event_finished").bind(static_cast<int64_t>(lease.id)));
-	} else if (lease.owned_by_node) {
-		// An SDK event instance cannot outlive the entity it runs on: when the node that holds the entity leaves the
-		// tree, the events started on it are cancelled first.
-		const Callable on_exit = Callable(this, "_on_event_node_exiting").bind(static_cast<int64_t>(p_node->get_instance_id()));
-		if (!p_node->is_connected("tree_exiting", on_exit)) {
-			p_node->connect("tree_exiting", on_exit, Object::CONNECT_ONE_SHOT);
-		}
-	}
+	// The registry releases the entity once the event is over, even when the script drops the handle.
+	service.node_entities().track_event(lease.id, canceler);
 	return handle;
 }
 
@@ -386,7 +379,8 @@ void Amplitude::cancel_events(Node *p_node) {
 		UtilityFunctions::push_error("[Amplitude] cancel_events() needs a node");
 		return;
 	}
-	// Cancels every event running on the node's entity, including events started by an Amplitude event node.
+	// Cancels every event running on the node's entity: under a shared AmplitudeEntity that includes the events of its
+	// other users and of Amplitude event nodes.
 	if (const am::Entity *entity = AmplitudeService::get().node_entities().find(p_node)) {
 		amEngine->CancelEvents(*entity);
 	}
@@ -513,25 +507,6 @@ void Amplitude::set_bus_mute(const Variant &p_bus, bool p_mute) {
 	}
 	if (const am::Bus bus = amplitude_refs::resolve_bus(*ref.ptr()); bus.Valid()) {
 		bus.SetMute(p_mute);
-	}
-}
-
-void Amplitude::_on_node_channel_stopped(int64_t p_entity_id) {
-	AmplitudeService::get().node_entities().release(static_cast<uint64_t>(p_entity_id));
-}
-
-void Amplitude::_on_node_event_finished(bool, int64_t p_entity_id) {
-	AmplitudeService::get().node_entities().release(static_cast<uint64_t>(p_entity_id));
-}
-
-void Amplitude::_on_event_node_exiting(int64_t p_node_id) {
-	Node *node = Object::cast_to<Node>(ObjectDB::get_instance(static_cast<uint64_t>(p_node_id)));
-	if (node == nullptr || !AmplitudeService::get().is_running()) {
-		return;
-	}
-	bool owned = false;
-	if (const am::Entity *entity = AmplitudeService::get().node_entities().find(node, &owned); entity != nullptr && owned) {
-		amEngine->CancelEvents(*entity);
 	}
 }
 

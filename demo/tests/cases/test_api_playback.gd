@@ -121,18 +121,7 @@ func run(tree) -> bool:
 		reason = "cancel_events(node): expected finished(true); got %s" % [_log]
 		return false
 
-	# An event running on a node that is freed is cancelled with it.
-	var doomed := Node3D.new()
-	tree.root.add_child(doomed)
-	var on_doomed: AmplitudeEventHandle = Amplitude.trigger_event(1000296407, doomed)
-	on_doomed.finished.connect(_note_finished.bind("doomed"))
-	await tree.process_frame
-	doomed.free()
-	if not await _wait_for(tree, "doomed:aborted"):
-		reason = "freed node: expected the event to be aborted; got %s" % [_log]
-		return false
-
-	# Under an AmplitudeEntity3D the entity node's own entity is used.
+	# An event started on a child of an AmplitudeEntity3D runs on that entity: freeing the entity node aborts it.
 	var entity := AmplitudeEntity3D.new()
 	tree.root.add_child(entity)
 	var child := Node3D.new()
@@ -142,9 +131,48 @@ func run(tree) -> bool:
 	if shared == null or not shared.is_valid():
 		reason = "play_on(child of an entity) should give a valid channel"
 		return false
-	entity.free()
+	var on_entity: AmplitudeEventHandle = Amplitude.trigger_event(1000296407, child)
+	on_entity.finished.connect(_note_finished.bind("entity"))
 	for i in 3:
 		await tree.process_frame
+	entity.free()
+	if not await _wait_for(tree, "entity:aborted"):
+		reason = "freed entity node: expected finished(true); got %s" % [_log]
+		return false
+
+	# An event started on a playing emitter runs on its own hidden entity: stopping the emitter leaves it running.
+	var emitter := AmplitudeEmitter3D.new()
+	emitter.sound = sound
+	tree.root.add_child(emitter)
+	await tree.process_frame
+	emitter.play()
+	await tree.process_frame
+	var on_emitter: AmplitudeEventHandle = Amplitude.trigger_event(1000296407, emitter)
+	if on_emitter == null:
+		reason = "trigger_event(play_bg, emitter) returned null"
+		return false
+	on_emitter.finished.connect(_note_finished.bind("emitter"))
+	emitter.stop(0.0)
+	for i in 10:
+		await tree.process_frame
+	if _log.has("emitter:aborted") or _log.has("emitter:finished") or not on_emitter.is_running():
+		reason = "emitter.stop() must not end the API event; got %s" % [_log]
+		return false
+	on_emitter.cancel()
+	if not await _wait_for(tree, "emitter:aborted"):
+		reason = "cancel() on the emitter event: expected finished(true); got %s" % [_log]
+		return false
+	emitter.free()
+
+	# A positioned play (temporary hidden entity) works for Entity-scope assets and ends.
+	var positioned: AmplitudeChannel = Amplitude.play(2000000005, Vector3(1, 0, 0))
+	if positioned == null or not positioned.is_valid():
+		reason = "play(beep_entity, Vector3) should give a valid channel"
+		return false
+	positioned.ended.connect(_note.bind("positioned_ended"))
+	if not await _wait_for(tree, "positioned_ended"):
+		reason = "positioned play: ended never fired; got %s" % [_log]
+		return false
 
 	holder.free()
 	listener.free()

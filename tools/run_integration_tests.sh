@@ -13,10 +13,33 @@ trap 'rm -f "$LOG"' EXIT
 "$GODOT" --headless --path "$ROOT/demo" -s res://tests/run_tests.gd -- --no-amplitude-autostart 2>&1 | tee "$LOG"
 godot_status=${PIPESTATUS[0]}
 
+# "EXPECT_WARNINGS_BEGIN <n>" / "EXPECT_WARNINGS_END" delimit a block that must contain exactly n "WARNING:" lines (n is
+# required). Warning blocks follow the same unclosed/nested checks as error blocks; an ERROR inside one is still reported.
 # "EXPECT_ERRORS_BEGIN <n>" additionally requires exactly n ERROR lines inside the block.
 unexpected=$(sed $'s/\x1b\\[[0-9;]*m//g' "$LOG" | awk '
+	/EXPECT_WARNINGS_BEGIN/ {
+		if (skip || wskip) {
+			print "EXPECT_WARNINGS_BEGIN inside an already open EXPECT_ERRORS/EXPECT_WARNINGS block"
+		}
+		wskip = 1; wseen = 0; wwant = -1
+		if (match($0, /EXPECT_WARNINGS_BEGIN +[0-9]+/)) {
+			split(substr($0, RSTART, RLENGTH), wparts, " +")
+			wwant = wparts[2] + 0
+		} else {
+			print "EXPECT_WARNINGS_BEGIN needs a count"
+		}
+		next
+	}
+	/EXPECT_WARNINGS_END/ {
+		if (wskip && wwant >= 0 && wseen != wwant) {
+			print "expected exactly " wwant " WARNING line(s) inside an EXPECT_WARNINGS block, got " wseen
+		}
+		wskip = 0; wwant = -1
+		next
+	}
+	wskip && /^WARNING:/ { wseen++ }
 	/EXPECT_ERRORS_BEGIN/ {
-		if (skip) {
+		if (skip || wskip) {
 			print "EXPECT_ERRORS_BEGIN inside an already open EXPECT_ERRORS block"
 		}
 		skip = 1; seen = 0; want = -1
@@ -38,6 +61,9 @@ unexpected=$(sed $'s/\x1b\\[[0-9;]*m//g' "$LOG" | awk '
 	END {
 		if (skip) {
 			print "EXPECT_ERRORS block was never closed (EOF inside a block)"
+		}
+		if (wskip) {
+			print "EXPECT_WARNINGS block was never closed (EOF inside a block)"
 		}
 	}
 ')

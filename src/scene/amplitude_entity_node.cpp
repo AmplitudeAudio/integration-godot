@@ -19,6 +19,16 @@
 #include <godot_cpp/classes/engine.hpp>
 
 using namespace godot;
+
+namespace {
+/// Events started through Amplitude.trigger_event on this entity (or by event nodes below it) cannot outlive it: an
+/// SDK event instance keeps using its entity.
+void cancel_entity_events(const EntityCore &p_core) {
+	if (p_core.valid() && amEngine != nullptr) {
+		amEngine->CancelEvents(p_core.sdk());
+	}
+}
+} // namespace
 using amplitude_godot::AmplitudeService;
 
 void AmplitudeEntity2D::_bind_methods() {
@@ -70,6 +80,7 @@ void AmplitudeEntity2D::on_engine_started() {
 }
 
 void AmplitudeEntity2D::on_engine_stopping() {
+	cancel_entity_events(_core);
 	_core.release();
 }
 
@@ -144,6 +155,7 @@ void AmplitudeEntity3D::on_engine_started() {
 }
 
 void AmplitudeEntity3D::on_engine_stopping() {
+	cancel_entity_events(_core);
 	_core.release();
 }
 

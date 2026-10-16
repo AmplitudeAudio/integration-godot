@@ -65,9 +65,6 @@ public:
 	void on_engine_started() override;
 	void on_engine_stopping() override;
 
-	/// The private entity core (valid only while the node holds its own entity).
-	EntityCore *get_entity_core() { return &_core.entity(); }
-
 	void set_event(const Ref<AmplitudeEventRef> &event);
 	Ref<AmplitudeEventRef> get_event() const;
 	void set_trigger_on(TriggerOn trigger_on);
@@ -132,9 +129,6 @@ public:
 
 	void on_engine_started() override;
 	void on_engine_stopping() override;
-
-	/// The private entity core (valid only while the node holds its own entity).
-	EntityCore *get_entity_core() { return &_core.entity(); }
 
 	void set_event(const Ref<AmplitudeEventRef> &event);
 	Ref<AmplitudeEventRef> get_event() const;

@@ -22,6 +22,8 @@
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/variant.hpp>
 
+#include <SparkyStudios/Audio/Amplitude/Amplitude.h>
+
 #include <set>
 #include <string>
 
@@ -94,12 +96,9 @@ protected:
 private:
 	/// Returns true when the engine runs; otherwise warns once per method name.
 	bool require_running(const char *p_method) const;
+	/// Wraps a started channel and ties the release of its hidden entity (p_lease, 0 = none) to the SDK Stop callback.
+	Ref<AmplitudeChannel> finish_play(const SparkyStudios::Audio::Amplitude::Channel &p_channel, uint64_t p_lease, const char *p_method);
 	void _warn_if_no_runtime();
-
-	// Bound only so signals can reach them (Callable by name); not part of the script API.
-	void _on_node_channel_stopped(int64_t p_entity_id);
-	void _on_node_event_finished(bool p_aborted, int64_t p_entity_id);
-	void _on_event_node_exiting(int64_t p_node_id);
 
 	static Amplitude *singleton;
 	mutable std::set<std::string> _warned;
