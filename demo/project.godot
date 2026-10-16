@@ -10,10 +10,11 @@ config_version=5
 
 [amplitude_audio]
 
-project_settings/path="res://amplitude/build"
-project_settings/init_bank="init.ambank"
-project_settings/engine_config="pc.config.amconfig"
-user_settings/suspend_on_focus_lost=false
+project/build_path="res://amplitude/build"
+engine/config_file="pc.config.amconfig"
+engine/init_banks=PackedStringArray("init.ambank")
+runtime/autostart=true
+runtime/suspend_on_focus_loss=false
 
 [application]
 

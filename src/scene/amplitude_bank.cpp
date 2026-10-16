@@ -12,68 +12,53 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-#include "amplitude_bank.h"
+#include "scene/amplitude_bank.h"
 
-#include "core/amplitude_settings.h"
+#include "runtime/amplitude_service.h"
+
+#include <godot_cpp/classes/engine.hpp>
 
 using namespace godot;
-using namespace SparkyStudios::Audio::Amplitude;
-
-AmplitudeBank::AmplitudeBank() {
-	_bank_path = "";
-}
-
-void AmplitudeBank::_enter_tree() {
-	ProjectSettings *settings = ProjectSettings::get_singleton();
-
-	if (settings == nullptr)
-		return;
-
-	if (settings->has_setting(AmplitudeSettings::PROJECT_SETTINGS_INIT_BANK)) {
-		_bank_path = settings->get_setting(AmplitudeSettings::PROJECT_SETTINGS_INIT_BANK);
-	}
-}
+using amplitude_godot::AmplitudeService;
 
 void AmplitudeBank::_ready() {
-	if (Engine::get_singleton()->is_editor_hint())
+	if (Engine::get_singleton()->is_editor_hint()) {
 		return;
-
+	}
 	if (_load_on_ready) {
 		load_bank();
 	}
 }
 
 void AmplitudeBank::_exit_tree() {
-	if (_bank_loaded)
-		unload_bank();
+	unload_bank();
 }
 
 void AmplitudeBank::load_bank() {
-	Amplitude *amplitude = Amplitude::get_singleton();
-
-	if (amplitude == nullptr)
+	if (Engine::get_singleton()->is_editor_hint() || !AmplitudeService::get().is_running()) {
 		return;
-
-	if (_bank_loaded)
+	}
+	if (_bank_loaded) {
 		unload_bank();
-
-	if (_bank_path.is_empty())
+	}
+	if (_bank_path.is_empty()) {
 		return;
-
-	_bank_loaded = amplitude->load_bank(_bank_path, _bank_id);
+	}
+	if (AmplitudeService::get().load_bank(_bank_path.utf8().get_data()) == OK) {
+		_bank_loaded = true;
+		_loaded_path = _bank_path;
+	}
 }
 
 void AmplitudeBank::unload_bank() {
-	Amplitude *amplitude = Amplitude::get_singleton();
-
-	if (amplitude == nullptr)
+	if (!_bank_loaded) {
 		return;
-
-	if (!_bank_loaded)
-		return;
-
-	amplitude->unload_bank(_bank_id);
+	}
 	_bank_loaded = false;
+	// After engine shutdown the registry already dropped every bank.
+	if (AmplitudeService::get().is_running()) {
+		AmplitudeService::get().unload_bank(_loaded_path.utf8().get_data());
+	}
 }
 
 void AmplitudeBank::set_bank_path(const String &path) {

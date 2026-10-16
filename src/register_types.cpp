@@ -18,6 +18,10 @@
 #include "core/amplitude_settings.h"
 #include "runtime/amplitude_runtime.h"
 #include "runtime/amplitude_service.h"
+#include "scene/amplitude_bank.h"
+#include "scene/amplitude_entity.h"
+#include "scene/amplitude_event.h"
+#include "scene/amplitude_listener.h"
 
 #include <gdextension_interface.h>
 #include <godot_cpp/classes/engine.hpp>
@@ -36,6 +40,13 @@ void initialize_amplitude_module(ModuleInitializationLevel p_level) {
 
 	GDREGISTER_ABSTRACT_CLASS(Amplitude); // created natively only: scripts must not instantiate the singleton
 	GDREGISTER_CLASS(AmplitudeRuntimeNode);
+	GDREGISTER_CLASS(AmplitudeBank);
+	GDREGISTER_CLASS(AmplitudeEntity2D);
+	GDREGISTER_CLASS(AmplitudeEntity3D);
+	GDREGISTER_CLASS(AmplitudeEvent2D);
+	GDREGISTER_CLASS(AmplitudeEvent3D);
+	GDREGISTER_CLASS(AmplitudeListener2D);
+	GDREGISTER_CLASS(AmplitudeListener3D);
 
 	// Settings exist in both the editor and the game; the engine itself is never started here.
 	AmplitudeSettings::register_settings();

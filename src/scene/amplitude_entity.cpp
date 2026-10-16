@@ -12,9 +12,15 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-#include "amplitude_entity.h"
+#include "scene/amplitude_entity.h"
+
+#include "scene/scene_transforms.h"
+
+#include <godot_cpp/classes/engine.hpp>
 
 using namespace godot;
+using namespace SparkyStudios::Audio::Amplitude;
+using amplitude_godot::AmplitudeService;
 
 void AmplitudeEntity2D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_has_position", "has_position"), &AmplitudeEntity2D::set_has_position);
@@ -23,40 +29,41 @@ void AmplitudeEntity2D::_bind_methods() {
 }
 
 void AmplitudeEntity2D::_enter_tree() {
-	if (godot::Engine::get_singleton()->is_editor_hint()) {
-		_is_editor = true;
+	if (Engine::get_singleton()->is_editor_hint() || _registered) {
 		return;
 	}
-
-	Amplitude *am = Amplitude::get_singleton();
-	if (am == nullptr)
-		return;
-
-	am->add_entity(this);
+	_registered = true;
+	AmplitudeService::get().register_client(this);
 }
 
 void AmplitudeEntity2D::_exit_tree() {
-	if (godot::Engine::get_singleton()->is_editor_hint()) {
-		_is_editor = true;
+	if (!_registered) {
 		return;
 	}
-
-	Amplitude *am = Amplitude::get_singleton();
-	if (am == nullptr)
-		return;
-
-	am->remove_entity(this);
+	_registered = false;
+	AmplitudeService::get().unregister_client(this);
+	on_engine_stopping();
 }
 
 void AmplitudeEntity2D::_process(double delta) {
-	if (!_has_position || _is_editor)
+	if (!_has_position || !_entity.Valid()) {
 		return;
+	}
+	const auto xform = get_global_transform();
+	_entity.SetLocation(amplitude_godot::scene_position(xform));
+	_entity.SetOrientation(amplitude_godot::scene_orientation(xform));
+}
 
-	Amplitude *am = Amplitude::get_singleton();
-	if (am == nullptr)
-		return;
+void AmplitudeEntity2D::on_engine_started() {
+	_entity = amEngine->AddEntity(static_cast<AmEntityID>(get_instance_id()));
+	_process(0.0);
+}
 
-	am->set_entity_transform_2d(this, get_global_transform());
+void AmplitudeEntity2D::on_engine_stopping() {
+	if (_entity.Valid()) {
+		amEngine->RemoveEntity(_entity.GetId());
+		_entity.Clear();
+	}
 }
 
 void AmplitudeEntity2D::set_has_position(bool has_position) {
@@ -74,40 +81,41 @@ void AmplitudeEntity3D::_bind_methods() {
 }
 
 void AmplitudeEntity3D::_enter_tree() {
-	if (godot::Engine::get_singleton()->is_editor_hint()) {
-		_is_editor = true;
+	if (Engine::get_singleton()->is_editor_hint() || _registered) {
 		return;
 	}
-
-	Amplitude *am = Amplitude::get_singleton();
-	if (am == nullptr)
-		return;
-
-	am->add_entity(this);
+	_registered = true;
+	AmplitudeService::get().register_client(this);
 }
 
 void AmplitudeEntity3D::_exit_tree() {
-	if (godot::Engine::get_singleton()->is_editor_hint()) {
-		_is_editor = true;
+	if (!_registered) {
 		return;
 	}
-
-	Amplitude *am = Amplitude::get_singleton();
-	if (am == nullptr)
-		return;
-
-	am->remove_entity(this);
+	_registered = false;
+	AmplitudeService::get().unregister_client(this);
+	on_engine_stopping();
 }
 
 void AmplitudeEntity3D::_process(double delta) {
-	if (!_has_position || _is_editor)
+	if (!_has_position || !_entity.Valid()) {
 		return;
+	}
+	const auto xform = get_global_transform();
+	_entity.SetLocation(amplitude_godot::scene_position(xform));
+	_entity.SetOrientation(amplitude_godot::scene_orientation(xform));
+}
 
-	Amplitude *am = Amplitude::get_singleton();
-	if (am == nullptr)
-		return;
+void AmplitudeEntity3D::on_engine_started() {
+	_entity = amEngine->AddEntity(static_cast<AmEntityID>(get_instance_id()));
+	_process(0.0);
+}
 
-	am->set_entity_transform_3d(this, get_global_transform());
+void AmplitudeEntity3D::on_engine_stopping() {
+	if (_entity.Valid()) {
+		amEngine->RemoveEntity(_entity.GetId());
+		_entity.Clear();
+	}
 }
 
 void AmplitudeEntity3D::set_has_position(bool has_position) {

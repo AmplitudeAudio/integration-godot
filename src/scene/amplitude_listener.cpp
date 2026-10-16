@@ -12,10 +12,15 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-#include "amplitude_listener.h"
+#include "scene/amplitude_listener.h"
+
+#include "scene/scene_transforms.h"
+
+#include <godot_cpp/classes/engine.hpp>
 
 using namespace godot;
 using namespace SparkyStudios::Audio::Amplitude;
+using amplitude_godot::AmplitudeService;
 
 void AmplitudeListener2D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_is_default", "is_default"), &AmplitudeListener2D::set_is_default);
@@ -24,51 +29,61 @@ void AmplitudeListener2D::_bind_methods() {
 }
 
 void AmplitudeListener2D::_enter_tree() {
-	if (godot::Engine::get_singleton()->is_editor_hint()) {
-		_is_editor = true;
+	if (Engine::get_singleton()->is_editor_hint() || _registered) {
 		return;
 	}
-
-	Amplitude *am = Amplitude::get_singleton();
-	if (am == nullptr)
-		return;
-
-	am->add_listener(this);
-
-	if (_is_default)
-		am->set_default_listener(this);
+	_registered = true;
+	AmplitudeService::get().register_client(this);
 }
 
 void AmplitudeListener2D::_exit_tree() {
-	if (godot::Engine::get_singleton()->is_editor_hint()) {
-		_is_editor = true;
+	if (!_registered) {
 		return;
 	}
-
-	Amplitude *am = Amplitude::get_singleton();
-	if (am == nullptr)
-		return;
-
-	am->remove_listener(this);
+	_registered = false;
+	AmplitudeService::get().unregister_client(this);
+	on_engine_stopping();
 }
 
 void AmplitudeListener2D::_process(double delta) {
-	if (_is_editor)
+	if (!_listener.Valid()) {
 		return;
+	}
+	const auto xform = get_global_transform();
+	_listener.SetLocation(amplitude_godot::scene_position(xform));
+	_listener.SetOrientation(amplitude_godot::scene_orientation(xform));
+}
 
-	Amplitude *am = Amplitude::get_singleton();
-	if (am == nullptr)
-		return;
+void AmplitudeListener2D::on_engine_started() {
+	_listener = amEngine->AddListener(static_cast<AmListenerID>(get_instance_id()));
+	_listener.SetDirectivity(_directivity, _sharpness);
+	apply_default();
+	_process(0.0);
+}
 
-	am->set_listener_transform_2d(this, get_global_transform());
+void AmplitudeListener2D::on_engine_stopping() {
+	if (_listener.Valid()) {
+		amEngine->RemoveListener(_listener.GetId());
+		_listener.Clear();
+	}
+}
+
+void AmplitudeListener2D::apply_default() {
+	if (_listener.Valid() && _is_default) {
+		amEngine->SetDefaultListener(_listener.GetId());
+	}
 }
 
 void AmplitudeListener2D::set_is_default(bool is_default) {
+	const bool was_default = _is_default;
 	_is_default = is_default;
-
-	Amplitude *am = Amplitude::get_singleton();
-	if (am != nullptr && !_is_editor) {
-		am->set_default_listener(is_default ? this : nullptr);
+	if (!_listener.Valid()) {
+		return;
+	}
+	if (is_default) {
+		apply_default();
+	} else if (was_default) {
+		amEngine->SetDefaultListener(kAmInvalidObjectId);
 	}
 }
 
@@ -78,10 +93,8 @@ bool AmplitudeListener2D::is_default() const {
 
 void AmplitudeListener2D::set_directivity(float directivity) {
 	_directivity = directivity;
-
-	Amplitude *am = Amplitude::get_singleton();
-	if (am != nullptr && !_is_editor) {
-		am->get_listener(this).SetDirectivity(_directivity, _sharpness);
+	if (_listener.Valid()) {
+		_listener.SetDirectivity(_directivity, _sharpness);
 	}
 }
 
@@ -91,10 +104,8 @@ float AmplitudeListener2D::get_directivity() const {
 
 void AmplitudeListener2D::set_sharpness(float sharpness) {
 	_sharpness = sharpness;
-
-	Amplitude *am = Amplitude::get_singleton();
-	if (am != nullptr && !_is_editor) {
-		am->get_listener(this).SetDirectivity(_directivity, _sharpness);
+	if (_listener.Valid()) {
+		_listener.SetDirectivity(_directivity, _sharpness);
 	}
 }
 
@@ -109,51 +120,61 @@ void AmplitudeListener3D::_bind_methods() {
 }
 
 void AmplitudeListener3D::_enter_tree() {
-	if (godot::Engine::get_singleton()->is_editor_hint()) {
-		_is_editor = true;
+	if (Engine::get_singleton()->is_editor_hint() || _registered) {
 		return;
 	}
-
-	Amplitude *am = Amplitude::get_singleton();
-	if (am == nullptr)
-		return;
-
-	am->add_listener(this);
-
-	if (_is_default)
-		am->set_default_listener(this);
+	_registered = true;
+	AmplitudeService::get().register_client(this);
 }
 
 void AmplitudeListener3D::_exit_tree() {
-	if (godot::Engine::get_singleton()->is_editor_hint()) {
-		_is_editor = true;
+	if (!_registered) {
 		return;
 	}
-
-	Amplitude *am = Amplitude::get_singleton();
-	if (am == nullptr)
-		return;
-
-	am->remove_listener(this);
+	_registered = false;
+	AmplitudeService::get().unregister_client(this);
+	on_engine_stopping();
 }
 
 void AmplitudeListener3D::_process(double delta) {
-	if (_is_editor)
+	if (!_listener.Valid()) {
 		return;
+	}
+	const auto xform = get_global_transform();
+	_listener.SetLocation(amplitude_godot::scene_position(xform));
+	_listener.SetOrientation(amplitude_godot::scene_orientation(xform));
+}
 
-	Amplitude *am = Amplitude::get_singleton();
-	if (am == nullptr)
-		return;
+void AmplitudeListener3D::on_engine_started() {
+	_listener = amEngine->AddListener(static_cast<AmListenerID>(get_instance_id()));
+	_listener.SetDirectivity(_directivity, _sharpness);
+	apply_default();
+	_process(0.0);
+}
 
-	am->set_listener_transform_3d(this, get_global_transform());
+void AmplitudeListener3D::on_engine_stopping() {
+	if (_listener.Valid()) {
+		amEngine->RemoveListener(_listener.GetId());
+		_listener.Clear();
+	}
+}
+
+void AmplitudeListener3D::apply_default() {
+	if (_listener.Valid() && _is_default) {
+		amEngine->SetDefaultListener(_listener.GetId());
+	}
 }
 
 void AmplitudeListener3D::set_is_default(bool is_default) {
+	const bool was_default = _is_default;
 	_is_default = is_default;
-
-	Amplitude *am = Amplitude::get_singleton();
-	if (am != nullptr && !_is_editor) {
-		am->set_default_listener(is_default ? this : nullptr);
+	if (!_listener.Valid()) {
+		return;
+	}
+	if (is_default) {
+		apply_default();
+	} else if (was_default) {
+		amEngine->SetDefaultListener(kAmInvalidObjectId);
 	}
 }
 
@@ -163,10 +184,8 @@ bool AmplitudeListener3D::is_default() const {
 
 void AmplitudeListener3D::set_directivity(float directivity) {
 	_directivity = directivity;
-
-	Amplitude *am = Amplitude::get_singleton();
-	if (am != nullptr && !_is_editor) {
-		am->get_listener(this).SetDirectivity(_directivity, _sharpness);
+	if (_listener.Valid()) {
+		_listener.SetDirectivity(_directivity, _sharpness);
 	}
 }
 
@@ -176,10 +195,8 @@ float AmplitudeListener3D::get_directivity() const {
 
 void AmplitudeListener3D::set_sharpness(float sharpness) {
 	_sharpness = sharpness;
-
-	Amplitude *am = Amplitude::get_singleton();
-	if (am != nullptr && !_is_editor) {
-		am->get_listener(this).SetDirectivity(_directivity, _sharpness);
+	if (_listener.Valid()) {
+		_listener.SetDirectivity(_directivity, _sharpness);
 	}
 }
 

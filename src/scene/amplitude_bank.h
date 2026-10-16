@@ -12,23 +12,16 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-#ifndef AMPLITUDE_BANK_H
-#define AMPLITUDE_BANK_H
+#pragma once
 
-#include "amplitude_gdextension.h"
-
-#include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/classes/node.hpp>
-#include <godot_cpp/classes/project_settings.hpp>
+#include <godot_cpp/variant/string.hpp>
 
 namespace godot {
 class AmplitudeBank : public Node {
 	GDCLASS(AmplitudeBank, Node);
 
 public:
-	AmplitudeBank();
-
-	void _enter_tree() override;
 	void _ready() override;
 	void _exit_tree() override;
 
@@ -47,9 +40,8 @@ protected:
 private:
 	String _bank_path;
 	bool _load_on_ready = false;
+	/// This node holds one reference on _loaded_path in the service's bank registry.
 	bool _bank_loaded = false;
-	SparkyStudios::Audio::Amplitude::AmBankID _bank_id = SparkyStudios::Audio::Amplitude::kAmInvalidObjectId;
+	String _loaded_path;
 };
-} //namespace godot
-
-#endif // AMPLITUDE_BANK_H
+} // namespace godot
