@@ -57,9 +57,15 @@ Ref<T> make_ref_from_variant(const Variant &p_value, const char *p_kind) {
 			return ref;
 		}
 		case Variant::INT: {
+			const int64_t id = static_cast<int64_t>(p_value);
+			if (id < 0) {
+				// SDK ids are unsigned: a negative int can never name an asset.
+				UtilityFunctions::push_error(String("[Amplitude] ") + p_kind + " id must not be negative, got: " + String::num_int64(id));
+				return Ref<T>();
+			}
 			Ref<T> ref;
 			ref.instantiate();
-			ref->set_id(static_cast<int64_t>(p_value));
+			ref->set_id(id);
 			return ref;
 		}
 		default:
@@ -144,13 +150,15 @@ Bus lookup_bus(const AmEngine &p_engine, const RefKey &p_key) {
 }
 
 String describe(const RefKey &p_key) {
-	return p_key.id != 0 ? String::num_int64(static_cast<int64_t>(p_key.id)) : String::utf8(p_key.name.c_str());
+	return p_key.id != 0 ? String::num_uint64(p_key.id) : String::utf8(p_key.name.c_str());
 }
 
 /// Shared resolve flow: warn when stopped, warn once on name fallback, error when unknown.
 template <typename Handle, typename Lookup, typename IsValid>
 Handle resolve_with(const AmplitudeRef &p_ref, const char *p_kind, Handle p_invalid, Lookup p_lookup, IsValid p_is_valid) {
 	const RefKey key = p_ref.get_key();
+	// An unset reference is a scripting mistake whatever the engine state, so it errors before the running check
+	// (which only warns): the user must fix the reference, not start the engine.
 	if (choose_lookup(key) == ResolveVia::Invalid) {
 		UtilityFunctions::push_error(String("[Amplitude] unknown ") + p_kind + ": reference has neither an id nor a name");
 		return p_invalid;

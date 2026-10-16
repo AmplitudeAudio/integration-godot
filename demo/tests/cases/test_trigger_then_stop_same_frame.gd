@@ -22,7 +22,7 @@ func run(tree) -> bool:
 		event.event = ref
 		tree.root.add_child(event)
 		var handle: AmplitudeEventHandle = event.trigger()
-		var channel: AmplitudeChannel = Amplitude._test_play(FOREST)
+		var channel: AmplitudeChannel = Amplitude.play(FOREST)
 		if handle == null or channel == null:
 			reason = "round %d: nothing was started" % round
 			return false

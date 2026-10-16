@@ -12,13 +12,13 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-
 #include "runtime/amplitude_service.h"
 
 #include "core/amplitude_logger.h"
 #include "core/amplitude_memory_allocator.h"
 #include "io/godot_file_system.h"
 #include "io/string_utils.h"
+#include "runtime/node_entity_registry.h"
 
 #include <godot_cpp/classes/dir_access.hpp>
 #include <godot_cpp/classes/engine.hpp>
@@ -54,6 +54,7 @@ struct AmplitudeService::Impl {
 	std::unique_ptr<godot::GodotLogger> logger;
 	std::shared_ptr<am::FileSystem> file_system;
 	am::Entity global_entity;
+	godot::NodeEntityRegistry node_entities;
 };
 
 namespace {
@@ -108,6 +109,10 @@ AmplitudeService::~AmplitudeService() = default;
 
 const am::Entity &AmplitudeService::global_entity() const {
 	return m_impl->global_entity;
+}
+
+godot::NodeEntityRegistry &AmplitudeService::node_entities() {
+	return m_impl->node_entities;
 }
 
 bool AmplitudeService::is_running() const {
@@ -391,6 +396,11 @@ void AmplitudeService::tick(double delta_seconds) {
 	if (!m_running) {
 		return;
 	}
+	// Hidden node entities follow their node; a freed node cancels the events running on its entity.
+	m_impl->node_entities.tick();
+	if (!m_running) {
+		return;
+	}
 	// The SDK takes milliseconds.
 	amEngine->AdvanceFrame(static_cast<am::AmTime>(delta_seconds * 1000.0));
 	if (!m_running) {
@@ -433,6 +443,8 @@ void AmplitudeService::shutdown() {
 }
 
 void AmplitudeService::remove_global_entity() {
+	// The node entities go with the global one: both need the engine, and no channel can use them afterwards.
+	m_impl->node_entities.release_all();
 	if (m_impl->global_entity.Valid()) {
 		amEngine->RemoveEntity(m_impl->global_entity.GetId());
 		m_impl->global_entity.Clear();

@@ -20,11 +20,9 @@ func run(tree) -> bool:
 		reason = "event ref by name should be valid"
 		return false
 
-	print("EXPECT_ERRORS_BEGIN")
 	var unknown := AmplitudeEventRef.new()
 	unknown.id = 999
-	var unknown_valid := unknown.is_valid()
-	print("EXPECT_ERRORS_END")
+	var unknown_valid := unknown.is_valid()  # quiet: never logs
 	if unknown_valid:
 		reason = "event ref id 999 should be invalid"
 		return false

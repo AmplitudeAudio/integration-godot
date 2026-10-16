@@ -27,9 +27,9 @@ func run(tree) -> bool:
 	listener.is_default = true
 	await tree.process_frame
 
-	var ch: AmplitudeChannel = Amplitude._test_play(BEEP)
+	var ch: AmplitudeChannel = Amplitude.play(BEEP)
 	if ch == null:
-		reason = "_test_play(beep) returned null"
+		reason = "play(beep) returned null"
 		return false
 	ch.began.connect(_on.bind("began"))
 	ch.ended.connect(_on.bind("ended"))
@@ -44,9 +44,9 @@ func run(tree) -> bool:
 		return false
 
 	_log.clear()
-	var loop: AmplitudeChannel = Amplitude._test_play(FOREST)
+	var loop: AmplitudeChannel = Amplitude.play(FOREST)
 	if loop == null:
-		reason = "_test_play(forest) returned null"
+		reason = "play(forest) returned null"
 		return false
 	loop.ended.connect(_on.bind("ended"))
 	loop.stopped.connect(_on.bind("stopped"))

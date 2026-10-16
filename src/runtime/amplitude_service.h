@@ -12,7 +12,6 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-
 #pragma once
 
 #include "core/amplitude_config.h"
@@ -31,6 +30,10 @@
 
 namespace SparkyStudios::Audio::Amplitude {
 class Entity;
+}
+
+namespace godot {
+class NodeEntityRegistry;
 }
 
 namespace amplitude_godot {
@@ -93,6 +96,10 @@ public:
 	/// The entity used for sounds with no spatial owner (id kGlobalEntityId). Valid only while the
 	/// engine is running.
 	const SparkyStudios::Audio::Amplitude::Entity &global_entity() const;
+
+	/// Hidden per-node entities for Amplitude.play_on (see NodeEntityRegistry). Ticked with the service and emptied
+	/// when the engine stops.
+	godot::NodeEntityRegistry &node_entities();
 
 	/// Id of the global entity. 0 is the SDK's invalid object id, so the maximum value is free for it.
 	static constexpr uint64_t kGlobalEntityId = UINT64_MAX;

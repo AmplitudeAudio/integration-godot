@@ -11,9 +11,9 @@ func run(tree) -> bool:
 	tree.root.add_child(listener)
 	listener.is_default = true
 	await tree.process_frame
-	var ch: AmplitudeChannel = Amplitude._test_play(1659849577)
+	var ch: AmplitudeChannel = Amplitude.play(1659849577)
 	if ch == null:
-		reason = "_test_play returned null"
+		reason = "play returned null"
 		return false
 	for i in 5:
 		await tree.process_frame

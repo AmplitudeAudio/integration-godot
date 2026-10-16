@@ -12,7 +12,6 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-
 #pragma once
 
 #include "runtime/amplitude_service.h"
@@ -29,6 +28,8 @@
 namespace godot {
 
 class AmplitudeChannel;
+class AmplitudeEventHandle;
+class Node;
 
 /// The `Amplitude` engine singleton: GDScript-facing facade of AmplitudeService.
 class Amplitude : public Object, public amplitude_godot::AmplitudeService::Client {
@@ -62,8 +63,26 @@ public:
 
 	String get_file_system_kind() const;
 
-	// TEMPORARY (removed in Task 9): plays a sound by id on the global entity.
-	Ref<AmplitudeChannel> _test_play(int64_t p_id);
+	// Playback. Every reference parameter is a reference resource, a String name or an int id.
+	/// p_position: null (global entity), Vector2 (depth 0) or Vector3.
+	Ref<AmplitudeChannel> play(const Variant &p_sound, const Variant &p_position = Variant(), float p_gain = 1.0f);
+	Ref<AmplitudeChannel> play_on(const Variant &p_sound, Node *p_node, float p_gain = 1.0f);
+
+	// Events
+	Ref<AmplitudeEventHandle> trigger_event(const Variant &p_event, Node *p_node = nullptr);
+	void cancel_events(Node *p_node);
+	void cancel_all_events();
+
+	// RTPC, switches, buses
+	void set_rtpc(const Variant &p_rtpc, float p_value);
+	float get_rtpc(const Variant &p_rtpc) const;
+	void reset_rtpc(const Variant &p_rtpc);
+	void set_switch_state(const Variant &p_switch, const Variant &p_state);
+	int64_t get_switch_state(const Variant &p_switch) const;
+	void set_bus_gain(const Variant &p_bus, float p_gain);
+	float get_bus_gain(const Variant &p_bus) const;
+	void fade_bus(const Variant &p_bus, float p_gain, double p_seconds);
+	void set_bus_mute(const Variant &p_bus, bool p_mute);
 
 	// AmplitudeService::Client
 	void on_engine_started() override;
@@ -76,6 +95,11 @@ private:
 	/// Returns true when the engine runs; otherwise warns once per method name.
 	bool require_running(const char *p_method) const;
 	void _warn_if_no_runtime();
+
+	// Bound only so signals can reach them (Callable by name); not part of the script API.
+	void _on_node_channel_stopped(int64_t p_entity_id);
+	void _on_node_event_finished(bool p_aborted, int64_t p_entity_id);
+	void _on_event_node_exiting(int64_t p_node_id);
 
 	static Amplitude *singleton;
 	mutable std::set<std::string> _warned;

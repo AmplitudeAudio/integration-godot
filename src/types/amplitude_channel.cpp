@@ -16,6 +16,7 @@
 
 #include "runtime/amplitude_service.h"
 #include "runtime/coordinates_godot.h"
+#include "runtime/sdk_time.h"
 
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
@@ -23,6 +24,7 @@
 namespace am = SparkyStudios::Audio::Amplitude;
 using amplitude_godot::AmplitudeService;
 using amplitude_godot::CallbackState;
+using amplitude_godot::to_ms;
 
 namespace godot {
 
@@ -41,11 +43,6 @@ constexpr EventMapping kEvents[] = {
 	{ am::eChannelEvent_Resume, AmplitudeChannel::EVENT_RESUME, "resumed" },
 	{ am::eChannelEvent_Loop, AmplitudeChannel::EVENT_LOOP, "looped" },
 };
-
-/// The SDK takes milliseconds.
-am::AmTime to_ms(double seconds) {
-	return static_cast<am::AmTime>(!(seconds > 0.0) ? 0.0 : seconds * 1000.0);
-}
 } // namespace
 
 void AmplitudeChannel::_bind_methods() {

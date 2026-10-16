@@ -12,8 +12,8 @@ func run(tree) -> bool:
 	listener.is_default = true
 	await tree.process_frame
 	# Drop every reference to the channel right away: its callbacks fire later, after it is freed.
-	if Amplitude._test_play(2000000001) == null:
-		reason = "_test_play returned null"
+	if Amplitude.play(2000000001) == null:
+		reason = "play returned null"
 		return false
 	var deadline := Time.get_ticks_msec() + 2000
 	while Time.get_ticks_msec() < deadline:

@@ -29,9 +29,9 @@ func run(tree) -> bool:
 	tree.root.add_child(listener)
 	listener.is_default = true
 	await tree.process_frame
-	var ch: AmplitudeChannel = Amplitude._test_play(2000000001)
+	var ch: AmplitudeChannel = Amplitude.play(2000000001)
 	if ch == null:
-		reason = "_test_play returned null"
+		reason = "play returned null"
 		return false
 	ch.stopped.connect(func(): _stopped += 1)
 	if not await _wait_stopped(tree, ch):
@@ -41,7 +41,7 @@ func run(tree) -> bool:
 		return false
 	# Recycle pooled channel slots, then re-check.
 	for i in 6:
-		Amplitude._test_play(2000000001)
+		Amplitude.play(2000000001)
 		await tree.process_frame
 	var deadline := Time.get_ticks_msec() + 600
 	while Time.get_ticks_msec() < deadline:
