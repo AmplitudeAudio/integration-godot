@@ -1,0 +1,94 @@
+// Copyright (c) 2024-present Sparky Studios. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+#pragma once
+
+#include "types/callback_state.h"
+
+#include <godot_cpp/classes/ref.hpp>
+#include <godot_cpp/classes/ref_counted.hpp>
+#include <godot_cpp/core/binder_common.hpp>
+#include <godot_cpp/variant/vector3.hpp>
+
+#include <SparkyStudios/Audio/Amplitude/Amplitude.h>
+
+#include <cstdint>
+#include <memory>
+
+namespace godot {
+
+/// Script handle to one playing sound. Becomes invalid when the sound ends or the engine stops.
+/// Signals are emitted on the main thread; the natural end fires "ended" then "stopped", an
+/// explicit stop fires only "stopped".
+class AmplitudeChannel : public RefCounted {
+	GDCLASS(AmplitudeChannel, RefCounted);
+
+public:
+	/// Mirrors the SDK's eChannelPlaybackState (same values).
+	enum State {
+		STOPPED = 0,
+		PLAYING = 1,
+		FADING_IN = 2,
+		FADING_OUT = 3,
+		SWITCHING_STATE = 4,
+		PAUSED = 5,
+		PENDING = 6,
+	};
+
+	/// Event codes carried from the SDK callbacks to the sink.
+	enum EventCode {
+		EVENT_BEGIN,
+		EVENT_END,
+		EVENT_STOP,
+		EVENT_PAUSE,
+		EVENT_RESUME,
+		EVENT_LOOP,
+	};
+
+private:
+	SparkyStudios::Audio::Amplitude::Channel _channel;
+	uint64_t _session = 0;
+	std::shared_ptr<amplitude_godot::CallbackState> _state;
+	uint64_t _token = 0;
+	mutable bool _warned = false;
+
+	/// True when the handle is usable; warns once per handle otherwise.
+	bool check() const;
+
+protected:
+	static void _bind_methods();
+
+public:
+	~AmplitudeChannel() override;
+
+	/// Wraps an SDK channel and registers its events. Returns null for an invalid channel.
+	static Ref<AmplitudeChannel> wrap(const SparkyStudios::Audio::Amplitude::Channel &channel);
+
+	void stop(double fade = 0.0);
+	void pause(double fade = 0.0);
+	void resume(double fade = 0.0);
+	bool is_valid() const;
+	State get_state() const;
+	void set_gain(float gain);
+	float get_gain() const;
+	void set_position(const Vector3 &position);
+	void set_playback_position(double seconds);
+
+private:
+	void on_event(int code);
+};
+
+} // namespace godot
+
+VARIANT_ENUM_CAST(godot::AmplitudeChannel::State);

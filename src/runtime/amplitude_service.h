@@ -18,9 +18,11 @@
 #include "core/amplitude_config.h"
 #include "runtime/bank_registry.h"
 #include "runtime/main_thread_queue.h"
+#include "types/callback_state.h"
 
 #include <godot_cpp/classes/global_constants.hpp>
 
+#include <atomic>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -62,6 +64,18 @@ public:
 	bool is_running() const;
 	BankRegistry &banks();
 	void post(std::function<void()> fn);
+
+	/// Increments on every successful startup. Handles remember the session they were created in;
+	/// when it differs (or the engine is not running) they are invalid.
+	uint64_t session() const;
+
+	/// Registry of the callback states that SDK callbacks may target (see CallbackState).
+	CallbackRegistry &callbacks();
+
+	/// Called from SDK callbacks on any thread: forwards `event_code` to the state registered under
+	/// `token` on the main thread. Dropped when the state is gone, the engine is not running, or the
+	/// state belongs to an older session.
+	void post_callback(uint64_t token, int event_code);
 
 	/// Calls on_engine_started() right away if the engine is already running.
 	void register_client(Client *client);
@@ -112,6 +126,8 @@ private:
 
 	std::unique_ptr<Impl> m_impl;
 	MainThreadQueue m_queue;
+	CallbackRegistry m_callbacks;
+	std::atomic<uint64_t> m_session{ 0 };
 	BankRegistry m_banks;
 	std::vector<Client *> m_clients;
 	AmplitudeConfig m_config;

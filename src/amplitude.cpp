@@ -82,6 +82,9 @@ void Amplitude::_bind_methods() {
 
 	ClassDB::bind_method(D_METHOD("get_file_system_kind"), &Amplitude::get_file_system_kind);
 
+	// TEMPORARY (removed in Task 9)
+	ClassDB::bind_method(D_METHOD("_test_play", "id"), &Amplitude::_test_play);
+
 	ADD_SIGNAL(MethodInfo("engine_started"));
 	ADD_SIGNAL(MethodInfo("engine_stopping"));
 	ADD_SIGNAL(MethodInfo("bank_loaded", PropertyInfo(Variant::STRING, "file")));
@@ -179,6 +182,15 @@ void Amplitude::stop_all() {
 
 bool Amplitude::has_listener() const {
 	return ListenerCore::any_registered();
+}
+
+// TEMPORARY (removed in Task 9)
+Ref<AmplitudeChannel> Amplitude::_test_play(int64_t p_id) {
+	if (!require_running("_test_play")) {
+		return Ref<AmplitudeChannel>();
+	}
+	AmplitudeService &service = AmplitudeService::get();
+	return AmplitudeChannel::wrap(amEngine->Play(static_cast<SparkyStudios::Audio::Amplitude::AmObjectID>(p_id), service.global_entity()));
 }
 
 String Amplitude::get_file_system_kind() const {

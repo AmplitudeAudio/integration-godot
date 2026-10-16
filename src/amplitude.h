@@ -17,7 +17,10 @@
 
 #include "runtime/amplitude_service.h"
 
+#include "types/amplitude_channel.h"
+
 #include <godot_cpp/classes/object.hpp>
+#include <godot_cpp/classes/ref.hpp>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/string.hpp>
 
@@ -56,6 +59,9 @@ public:
 	bool has_listener() const;
 
 	String get_file_system_kind() const;
+
+	// TEMPORARY (removed in Task 9): plays a sound by id on the global entity.
+	Ref<AmplitudeChannel> _test_play(int64_t p_id);
 
 	// AmplitudeService::Client
 	void on_engine_started() override;

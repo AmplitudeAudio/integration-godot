@@ -122,6 +122,26 @@ void AmplitudeService::post(std::function<void()> fn) {
 	m_queue.post(std::move(fn));
 }
 
+uint64_t AmplitudeService::session() const {
+	return m_session.load();
+}
+
+CallbackRegistry &AmplitudeService::callbacks() {
+	return m_callbacks;
+}
+
+void AmplitudeService::post_callback(uint64_t token, int event_code) {
+	// Audio thread: look up and copy the weak_ptr under the registry lock, then hand off.
+	std::weak_ptr<CallbackState> weak = m_callbacks.find(token);
+	post([this, weak, event_code] {
+		const std::shared_ptr<CallbackState> state = weak.lock();
+		if (state == nullptr || !m_running || state->session() != m_session.load()) {
+			return;
+		}
+		state->deliver(event_code);
+	});
+}
+
 const AmplitudeConfig &AmplitudeService::config() const {
 	return m_config;
 }
@@ -218,6 +238,9 @@ godot::Error AmplitudeService::startup(const AmplitudeConfig &cfg) {
 	if (m_running) {
 		return godot::ERR_ALREADY_IN_USE;
 	}
+
+	// Posts that arrived after the previous session's teardown must not leak into this one.
+	m_queue.clear();
 
 	// 1. Configuration.
 	m_config = cfg;
@@ -334,6 +357,7 @@ godot::Error AmplitudeService::startup(const AmplitudeConfig &cfg) {
 	// 9. Running.
 	// Order: engine_started first, then bank_loaded for each init bank.
 	// m_starting stays true during the client loop so completions are buffered and flushed in order.
+	m_session.fetch_add(1);
 	m_running = true;
 	const std::vector<Client *> clients = m_clients;
 	for (Client *client : clients) {

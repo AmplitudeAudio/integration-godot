@@ -22,6 +22,8 @@
 #include "scene/amplitude_entity_node.h"
 #include "scene/amplitude_event.h"
 #include "scene/amplitude_listener.h"
+#include "types/amplitude_channel.h"
+#include "types/amplitude_event_handle.h"
 #include "types/amplitude_refs.h"
 
 #include <gdextension_interface.h>
@@ -47,6 +49,8 @@ void initialize_amplitude_module(ModuleInitializationLevel p_level) {
 	GDREGISTER_CLASS(AmplitudeSwitchRef);
 	GDREGISTER_CLASS(AmplitudeBusRef);
 	GDREGISTER_CLASS(AmplitudeSoundBankRef);
+	GDREGISTER_ABSTRACT_CLASS(AmplitudeChannel); // created natively only
+	GDREGISTER_ABSTRACT_CLASS(AmplitudeEventHandle);
 	GDREGISTER_CLASS(AmplitudeRuntimeNode);
 	GDREGISTER_CLASS(AmplitudeBank);
 	GDREGISTER_CLASS(AmplitudeEntity2D);
