@@ -57,6 +57,9 @@ private:
 	float _sharpness = 1.0f;
 	float _depth = 0.0f;
 	bool _registered = false;
+	/// NOTIFICATION_READY has fired once (it does not fire again after a reparent).
+	bool _ready_done = false;
+	bool _engine_stopping = false;
 	/// play() was called before the engine started; it fires once all clients have started.
 	bool _play_pending = false;
 
@@ -65,12 +68,14 @@ private:
 	Vector3 world_position() const;
 	void push_private_transform();
 	void sync_private_entity();
+	/// _process runs only while something needs it: the private entity or an attached POSITION channel.
+	void update_process();
 
 protected:
 	static void _bind_methods();
+	void _notification(int p_what);
 
 public:
-	void _notification(int p_what);
 	void _on_channel_event(int code);
 
 	void on_engine_started() override;
@@ -143,6 +148,9 @@ private:
 	float _directivity = 0.0f;
 	float _sharpness = 1.0f;
 	bool _registered = false;
+	/// NOTIFICATION_READY has fired once (it does not fire again after a reparent).
+	bool _ready_done = false;
+	bool _engine_stopping = false;
 	/// play() was called before the engine started; it fires once all clients have started.
 	bool _play_pending = false;
 
@@ -151,12 +159,14 @@ private:
 	Vector3 world_position() const;
 	void push_private_transform();
 	void sync_private_entity();
+	/// _process runs only while something needs it: the private entity or an attached POSITION channel.
+	void update_process();
 
 protected:
 	static void _bind_methods();
+	void _notification(int p_what);
 
 public:
-	void _notification(int p_what);
 	void _on_channel_event(int code);
 
 	void on_engine_started() override;

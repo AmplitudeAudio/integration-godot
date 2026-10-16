@@ -23,6 +23,7 @@
 #include <godot_cpp/variant/callable.hpp>
 #include <godot_cpp/variant/vector3.hpp>
 
+#include <array>
 #include <cstdint>
 
 namespace godot {
@@ -57,7 +58,9 @@ public:
 	EntityCore &entity() { return _entity; }
 
 	/// Creates the private entity when the spatialization needs one and there is no ancestor entity.
-	/// Tried at most once per engine session (EntityCore logs the error when the pool is exhausted).
+	/// Called by play() only: an idle emitter holds no entity. The entity is released when the channel
+	/// delivers Stop. After a failed attempt (pool exhausted, error already logged) it is not retried until the
+	/// node leaves the tree or the engine stops.
 	void ensure_private_entity(EmitterSpatialization spatialization);
 
 	/// Plays the sound; position is the node position in Godot space (used by Position mode).
@@ -82,8 +85,9 @@ public:
 	/// to position before the entity is released.
 	void exit_tree(bool stop, double fade_seconds, const Vector3 &position);
 
-	/// The engine is stopping: drops the channel and the private entity.
-	void engine_stopping();
+	/// The engine is stopping: drops the channel and the private entity, and emits "stopped" once when a
+	/// channel was playing. Returns true in that case.
+	bool engine_stopping();
 
 	/// Forwards a channel event as an owner signal.
 	void on_event(int code);
@@ -95,10 +99,13 @@ private:
 	Node *_owner;
 	EntityCore _entity;
 	Ref<AmplitudeChannel> _channel;
-	Callable _handlers[6];
+	std::array<Callable, 6> _handlers;
 	bool _connected = false;
 	bool _on_private_entity = false;
-	bool _private_tried = false;
+	/// A channel was started and its Stop has not been delivered yet. Unlike the channel handle it survives
+	/// the engine stopping (the handle is invalid by then).
+	bool _active = false;
+	bool _private_failed = false;
 };
 
 /// The nearest AmplitudeEntity2D/3D ancestor node of from, or nullptr.

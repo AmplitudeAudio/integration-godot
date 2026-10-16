@@ -19,6 +19,8 @@
 #include "scene/amplitude_entity_node.h"
 #include "scene/listener_core.h"
 
+#include <godot_cpp/variant/array.hpp>
+#include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 
 using namespace SparkyStudios::Audio::Amplitude;
@@ -65,20 +67,21 @@ Node *find_ancestor_entity_node(Node *from) {
 
 EmitterCore::EmitterCore(Node *owner) :
 		_owner(owner), _entity(owner) {
+	static_assert(std::tuple_size<decltype(_handlers)>::value == kSignalCount, "one handler per channel signal");
 	for (int i = 0; i < kSignalCount; ++i) {
 		_handlers[i] = Callable(owner, "_on_channel_event").bind(i);
 	}
 }
 
 void EmitterCore::ensure_private_entity(EmitterSpatialization spatialization) {
-	if (_private_tried || _entity.valid() || !needs_entity(spatialization) || !AmplitudeService::get().is_running()) {
+	if (_private_failed || _entity.valid() || !needs_entity(spatialization) || !AmplitudeService::get().is_running()) {
 		return;
 	}
 	if (find_ancestor_entity(_owner) != nullptr) {
 		return;
 	}
-	_private_tried = true;
 	_entity.create(static_cast<uint64_t>(_owner->get_instance_id()));
+	_private_failed = !_entity.valid();
 }
 
 void EmitterCore::connect_channel() {
@@ -114,6 +117,7 @@ bool EmitterCore::play(const EmitterSettings &settings, const Vector3 &position)
 		_channel.unref();
 	}
 	_on_private_entity = false;
+	_active = false;
 
 	if (settings.sound.is_null()) {
 		UtilityFunctions::push_error("[Amplitude] AmplitudeEmitter: no sound is assigned");
@@ -149,10 +153,12 @@ bool EmitterCore::play(const EmitterSettings &settings, const Vector3 &position)
 
 	_channel = AmplitudeChannel::wrap(channel);
 	if (_channel.is_null()) {
+		UtilityFunctions::push_warning(String("[Amplitude] AmplitudeEmitter: the engine did not start the sound '{0}' (id {1})").format(Array::make(settings.sound->get_name(), settings.sound->get_id())));
 		_on_private_entity = false;
 		return false;
 	}
 	connect_channel();
+	_active = true;
 	return true;
 }
 
@@ -217,25 +223,40 @@ void EmitterCore::exit_tree(bool stop, double fade_seconds, const Vector3 &posit
 	// Channel::SetLocation while the entity is alive, so the channel is re-pointed after the release.
 	const bool repoint = _on_private_entity && _channel.is_valid() && _channel->is_valid();
 	_entity.release();
-	_private_tried = false;
+	_private_failed = false;
 	if (repoint) {
 		_channel->set_position(position);
 	}
 	if (!stop) {
 		_channel.unref();
+		_active = false;
 	}
 	_on_private_entity = false;
 }
 
-void EmitterCore::engine_stopping() {
+bool EmitterCore::engine_stopping() {
+	const bool was_playing = _active;
+	_active = false;
 	disconnect_channel();
 	_channel.unref();
 	_on_private_entity = false;
 	_entity.release();
-	_private_tried = false;
+	_private_failed = false;
+	if (was_playing) {
+		_owner->emit_signal("stopped");
+	}
+	return was_playing;
 }
 
 void EmitterCore::on_event(int code) {
+	if (code == AmplitudeChannel::EVENT_STOP) {
+		_active = false;
+	}
+	if (code == AmplitudeChannel::EVENT_STOP && _on_private_entity) {
+		// The channel is done: the pool slot goes back before handlers run (a handler may play again).
+		_entity.release();
+		_on_private_entity = false;
+	}
 	if (code >= 0 && code < kSignalCount) {
 		_owner->emit_signal(kSignals[code].emitter_signal);
 	}

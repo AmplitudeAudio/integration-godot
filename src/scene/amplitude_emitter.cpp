@@ -98,13 +98,13 @@ void AmplitudeEmitter2D::_notification(int p_what) {
 				return;
 			}
 			_registered = true;
-			set_process(true);
 			AmplitudeService::get().register_client(this);
 			if (_play_on == PLAY_ON_ENTER_TREE) {
 				play();
 			}
 		} break;
 		case NOTIFICATION_READY: {
+			_ready_done = true;
 			if (_registered && _play_on == PLAY_ON_READY) {
 				play();
 			}
@@ -117,6 +117,7 @@ void AmplitudeEmitter2D::_notification(int p_what) {
 			_play_pending = false;
 			AmplitudeService::get().unregister_client(this);
 			_core.exit_tree(_stop_on == STOP_ON_EXIT_TREE, _stop_fade, world_position());
+			update_process();
 		} break;
 		case NOTIFICATION_PROCESS: {
 			push_private_transform();
@@ -152,12 +153,22 @@ void AmplitudeEmitter2D::sync_private_entity() {
 	push_private_transform();
 }
 
+void AmplitudeEmitter2D::update_process() {
+	const bool follows = _spatialization == SPATIALIZATION_POSITION && _attached && _core.get_channel().is_valid();
+	set_process(_registered && (_core.entity().valid() || follows));
+}
+
 void AmplitudeEmitter2D::_on_channel_event(int code) {
+	const uint64_t id = get_instance_id();
 	_core.on_event(code);
+	// A handler may have freed this node.
+	if (ObjectDB::get_instance(id) != nullptr) {
+		update_process();
+	}
 }
 
 void AmplitudeEmitter2D::on_engine_started() {
-	sync_private_entity();
+	_engine_stopping = false;
 	if (_play_pending) {
 		// Fires once, after every client has started.
 		const uint64_t id = get_instance_id();
@@ -170,7 +181,17 @@ void AmplitudeEmitter2D::on_engine_started() {
 }
 
 void AmplitudeEmitter2D::on_engine_stopping() {
-	_core.engine_stopping();
+	_engine_stopping = true;
+	const uint64_t id = get_instance_id();
+	const bool was_playing = _core.engine_stopping();
+	if (ObjectDB::get_instance(id) == nullptr) {
+		return;
+	}
+	// It plays again on the next start when its play_on point has already passed.
+	if (was_playing && is_inside_tree() && (_play_on == PLAY_ON_ENTER_TREE || (_play_on == PLAY_ON_READY && _ready_done))) {
+		_play_pending = true;
+	}
+	update_process();
 }
 
 void AmplitudeEmitter2D::run_deferred_play() {
@@ -223,6 +244,7 @@ float AmplitudeEmitter2D::get_gain() const {
 
 void AmplitudeEmitter2D::set_spatialization(Spatialization spatialization) {
 	_spatialization = spatialization;
+	update_process();
 }
 
 AmplitudeEmitter2D::Spatialization AmplitudeEmitter2D::get_spatialization() const {
@@ -231,6 +253,7 @@ AmplitudeEmitter2D::Spatialization AmplitudeEmitter2D::get_spatialization() cons
 
 void AmplitudeEmitter2D::set_attached(bool attached) {
 	_attached = attached;
+	update_process();
 }
 
 bool AmplitudeEmitter2D::is_attached() const {
@@ -271,18 +294,20 @@ void AmplitudeEmitter2D::play() {
 		UtilityFunctions::push_error("[Amplitude] AmplitudeEmitter2D.play() needs the node to be in the scene tree");
 		return;
 	}
-	if (!AmplitudeService::get().is_running()) {
+	if (!AmplitudeService::get().is_running() || _engine_stopping) {
 		_play_pending = true;
 		return;
 	}
 	_play_pending = false;
 	sync_private_entity();
 	_core.play(settings(), world_position());
+	update_process();
 }
 
 void AmplitudeEmitter2D::stop(double fade) {
 	_play_pending = false;
 	_core.stop(fade < 0.0 ? _stop_fade : fade);
+	update_process();
 }
 
 void AmplitudeEmitter2D::pause(double fade) {
@@ -376,13 +401,13 @@ void AmplitudeEmitter3D::_notification(int p_what) {
 				return;
 			}
 			_registered = true;
-			set_process(true);
 			AmplitudeService::get().register_client(this);
 			if (_play_on == PLAY_ON_ENTER_TREE) {
 				play();
 			}
 		} break;
 		case NOTIFICATION_READY: {
+			_ready_done = true;
 			if (_registered && _play_on == PLAY_ON_READY) {
 				play();
 			}
@@ -395,6 +420,7 @@ void AmplitudeEmitter3D::_notification(int p_what) {
 			_play_pending = false;
 			AmplitudeService::get().unregister_client(this);
 			_core.exit_tree(_stop_on == STOP_ON_EXIT_TREE, _stop_fade, world_position());
+			update_process();
 		} break;
 		case NOTIFICATION_PROCESS: {
 			push_private_transform();
@@ -429,12 +455,22 @@ void AmplitudeEmitter3D::sync_private_entity() {
 	push_private_transform();
 }
 
+void AmplitudeEmitter3D::update_process() {
+	const bool follows = _spatialization == SPATIALIZATION_POSITION && _attached && _core.get_channel().is_valid();
+	set_process(_registered && (_core.entity().valid() || follows));
+}
+
 void AmplitudeEmitter3D::_on_channel_event(int code) {
+	const uint64_t id = get_instance_id();
 	_core.on_event(code);
+	// A handler may have freed this node.
+	if (ObjectDB::get_instance(id) != nullptr) {
+		update_process();
+	}
 }
 
 void AmplitudeEmitter3D::on_engine_started() {
-	sync_private_entity();
+	_engine_stopping = false;
 	if (_play_pending) {
 		// Fires once, after every client has started.
 		const uint64_t id = get_instance_id();
@@ -447,7 +483,17 @@ void AmplitudeEmitter3D::on_engine_started() {
 }
 
 void AmplitudeEmitter3D::on_engine_stopping() {
-	_core.engine_stopping();
+	_engine_stopping = true;
+	const uint64_t id = get_instance_id();
+	const bool was_playing = _core.engine_stopping();
+	if (ObjectDB::get_instance(id) == nullptr) {
+		return;
+	}
+	// It plays again on the next start when its play_on point has already passed.
+	if (was_playing && is_inside_tree() && (_play_on == PLAY_ON_ENTER_TREE || (_play_on == PLAY_ON_READY && _ready_done))) {
+		_play_pending = true;
+	}
+	update_process();
 }
 
 void AmplitudeEmitter3D::run_deferred_play() {
@@ -500,6 +546,7 @@ float AmplitudeEmitter3D::get_gain() const {
 
 void AmplitudeEmitter3D::set_spatialization(Spatialization spatialization) {
 	_spatialization = spatialization;
+	update_process();
 }
 
 AmplitudeEmitter3D::Spatialization AmplitudeEmitter3D::get_spatialization() const {
@@ -508,6 +555,7 @@ AmplitudeEmitter3D::Spatialization AmplitudeEmitter3D::get_spatialization() cons
 
 void AmplitudeEmitter3D::set_attached(bool attached) {
 	_attached = attached;
+	update_process();
 }
 
 bool AmplitudeEmitter3D::is_attached() const {
@@ -540,18 +588,20 @@ void AmplitudeEmitter3D::play() {
 		UtilityFunctions::push_error("[Amplitude] AmplitudeEmitter3D.play() needs the node to be in the scene tree");
 		return;
 	}
-	if (!AmplitudeService::get().is_running()) {
+	if (!AmplitudeService::get().is_running() || _engine_stopping) {
 		_play_pending = true;
 		return;
 	}
 	_play_pending = false;
 	sync_private_entity();
 	_core.play(settings(), world_position());
+	update_process();
 }
 
 void AmplitudeEmitter3D::stop(double fade) {
 	_play_pending = false;
 	_core.stop(fade < 0.0 ? _stop_fade : fade);
+	update_process();
 }
 
 void AmplitudeEmitter3D::pause(double fade) {
