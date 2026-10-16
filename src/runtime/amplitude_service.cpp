@@ -160,7 +160,7 @@ godot::Error AmplitudeService::load_bank_impl(const std::string &file) {
 			if (m_starting) {
 				// Not running yet: deliver after engine_started so handlers see a running engine.
 				m_deferred_loaded.push_back(loaded);
-			} else if (m_on_bank_loaded) {
+			} else if (m_running && m_on_bank_loaded) {
 				m_on_bank_loaded(loaded);
 			}
 		};
@@ -366,7 +366,7 @@ void AmplitudeService::tick(double delta_seconds) {
 	if (!m_running) {
 		return;
 	}
-	m_queue.drain();
+	m_queue.drain([this] { return m_running; });
 }
 
 void AmplitudeService::shutdown() {
@@ -396,6 +396,7 @@ void AmplitudeService::shutdown_partial(Stage stage) {
 	m_running = false;
 	m_starting = false;
 	m_deferred_loaded.clear();
+	m_queue.clear();
 
 	const auto reached = [stage](Stage s) { return static_cast<int>(stage) >= static_cast<int>(s); };
 

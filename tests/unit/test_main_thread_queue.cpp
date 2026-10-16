@@ -80,3 +80,29 @@ TEST_CASE("drain on empty queue returns 0") {
 	CHECK(queue.drain() == 0);
 	CHECK(queue.pending() == 0);
 }
+
+TEST_CASE("drain stops when predicate turns false") {
+	MainThreadQueue queue;
+	bool running = true;
+	int second_runs = 0;
+
+	queue.post([&running] { running = false; });
+	queue.post([&second_runs] { second_runs++; });
+
+	CHECK(queue.drain([&running] { return running; }) == 1);
+	CHECK(second_runs == 0);
+	CHECK(queue.pending() == 0);
+}
+
+TEST_CASE("clear drops pending callbacks") {
+	MainThreadQueue queue;
+	int runs = 0;
+	queue.post([&runs] { runs++; });
+	queue.post([&runs] { runs++; });
+
+	queue.clear();
+
+	CHECK(queue.pending() == 0);
+	CHECK(queue.drain() == 0);
+	CHECK(runs == 0);
+}

@@ -36,7 +36,12 @@ public:
 
 	/// Run all callbacks queued before this call, in post order.
 	/// Returns the number of callbacks that were run.
-	size_t drain();
+	/// When `should_continue` is given it is checked before each callback; once it returns false the
+	/// remaining callbacks of this batch are discarded. Returns the number of callbacks that were run.
+	size_t drain(const std::function<bool()> &should_continue = nullptr);
+
+	/// Drop every pending callback.
+	void clear();
 
 	/// Number of callbacks waiting for the next drain().
 	size_t pending() const;

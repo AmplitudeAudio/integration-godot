@@ -55,8 +55,8 @@ jobs:
             flatc_zip: Mac.flatc.binary.zip
           # Cross-compiled on the arm64 runner: the macos-13 (Intel) runners are being retired, and
           # clang on macos-14 targets x86_64 natively through the godot-cpp arch option. The Godot
-          # binary on this runner is arm64, so it cannot load this extension: no editor build, unit
-          # tests or integration tests here (they run in the macos/arm64 job).
+          # binary on this runner is arm64, so it cannot load this extension: only the editor library
+          # is built here; no unit tests or integration tests run (they run in the macos/arm64 job).
           - os: macos-14
             platform: macos
             arch: x86_64

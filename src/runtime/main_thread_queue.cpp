@@ -23,7 +23,7 @@ void MainThreadQueue::post(std::function<void()> fn) {
 	m_callbacks.push_back(std::move(fn));
 }
 
-size_t MainThreadQueue::drain() {
+size_t MainThreadQueue::drain(const std::function<bool()> &should_continue) {
 	std::vector<std::function<void()>> batch;
 	{
 		std::lock_guard<std::mutex> lock(m_mutex);
@@ -31,11 +31,24 @@ size_t MainThreadQueue::drain() {
 	}
 
 	// Run outside the lock so callbacks may call post() without deadlocking.
+	size_t executed = 0;
 	for (auto &fn : batch) {
+		if (should_continue && !should_continue()) {
+			break;
+		}
 		fn();
+		++executed;
 	}
 
-	return batch.size();
+	return executed;
+}
+
+void MainThreadQueue::clear() {
+	std::vector<std::function<void()>> dropped;
+	{
+		std::lock_guard<std::mutex> lock(m_mutex);
+		dropped.swap(m_callbacks);
+	}
 }
 
 size_t MainThreadQueue::pending() const {
