@@ -261,9 +261,13 @@ else:
         if platform != "ios" and os.path.isdir(plugins_dir):
             # Codec plugins sit next to the binary: the service's plugin search path is the
             # bin/<platform> folder in the editor and the executable folder in exports.
+            # Only copy the plugins of this build's config (debug plugins carry a "_d" suffix), so
+            # debug and release plugins never mix: the .gdextension lists both name sets.
+            want_debug = sdk_lib_name.endswith("_d")
             for entry in os.listdir(plugins_dir):
                 entry_path = os.path.join(plugins_dir, entry)
-                if os.path.isfile(entry_path):
+                is_debug_plugin = os.path.splitext(entry)[0].endswith("_d")
+                if os.path.isfile(entry_path) and is_debug_plugin == want_debug:
                     shutil.copy(entry_path, bin_dir)
         return None
 

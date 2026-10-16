@@ -80,6 +80,8 @@ jobs:
       - name: Install SCons
         run: python -m pip install scons==${{ env.SCONS_VERSION }}
 
+      # Nightly lookup currently depends on the action listing enough artifacts (pagination).
+      # Pin AM_SDK_VERSION to a release tag once the SDK publishes one.
       - name: Set up Amplitude SDK (debug)
         id: sdk-debug
         uses: AmplitudeAudio/action-setup-sdk@v0.2.0
@@ -111,10 +113,15 @@ jobs:
             echo "AM_SDK_DEBUG=${{ steps.sdk-debug.outputs.path }}/sdk"
             echo "AM_SDK_RELEASE=${{ steps.sdk-release.outputs.path }}/sdk"
           } >> "$GITHUB_ENV"
+          # The SDK arrives as a zip, which drops the executable bits.
+          if [[ "$RUNNER_OS" != "Windows" ]]; then
+            chmod +x "${{ steps.sdk-debug.outputs.path }}"/sdk/bin/* "${{ steps.sdk-release.outputs.path }}"/sdk/bin/*
+          fi
 
       - name: Install Android NDK
         if: matrix.platform == 'android'
         run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$ANDROID_NDK_VERSION"
           echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
 
@@ -179,8 +186,9 @@ jobs:
         if: matrix.desktop
         shell: bash
         run: |
-          chmod +x "$TOOLS_DIR/godot/${{ matrix.godot_bin }}" || true
-          chmod +x "$TOOLS_DIR"/flatc/flatc* || true
+          chmod +x "$TOOLS_DIR/godot/${{ matrix.godot_bin }}" "$TOOLS_DIR"/flatc/flatc*
+          test -x "$TOOLS_DIR/godot/${{ matrix.godot_bin }}"
+          test -x "$TOOLS_DIR/flatc/flatc" || test -x "$TOOLS_DIR/flatc/flatc.exe"
           echo "$TOOLS_DIR/flatc" >> "$GITHUB_PATH"
           echo "GODOT=$TOOLS_DIR/godot/${{ matrix.godot_bin }}" >> "$GITHUB_ENV"
 
@@ -191,6 +199,8 @@ jobs:
           AM_SDK_PATH: ${{ env.AM_SDK_DEBUG }}
         run: |
           bash tools/build_demo_project.sh --package
+          # demo/.godot is git-ignored: import once so Godot registers the GDExtension.
+          "$GODOT" --headless --path demo --import
           bash tools/run_integration_tests.sh
 
       - name: Integration tests (loose files, no build.ampk)

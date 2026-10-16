@@ -6,6 +6,12 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 : "${AM_SDK_PATH:?AM_SDK_PATH must point to an installed Amplitude SDK}"
 
+if command -v python3 >/dev/null 2>&1; then
+	PYTHON=python3
+else
+	PYTHON=python
+fi
+
 if [[ -x "$AM_SDK_PATH/bin/flatc" ]]; then
 	FLATC="$AM_SDK_PATH/bin/flatc"
 elif command -v flatc >/dev/null 2>&1; then
@@ -15,7 +21,7 @@ else
 	exit 1
 fi
 
-python3 "$AM_SDK_PATH/scripts/build_project.py" \
+"$PYTHON" "$AM_SDK_PATH/scripts/build_project.py" \
 	-p "$ROOT/demo/amplitude/sources" \
 	-b "$ROOT/demo/amplitude/build" \
 	-f "$FLATC" \
