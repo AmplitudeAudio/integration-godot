@@ -19,6 +19,7 @@
 #include <SparkyStudios/Audio/Amplitude/Math/CartesianCoordinateSystem.h>
 
 using namespace SparkyStudios::Audio::Amplitude;
+using amplitude_godot::from_am_position;
 using amplitude_godot::to_am_orientation;
 using amplitude_godot::to_am_position;
 
@@ -77,4 +78,11 @@ TEST_CASE("literal meters: godot (100, 0, 0) at 100 units per meter maps to sdk 
 TEST_CASE("non-positive units_per_meter falls back to 1 unit per meter") {
 	check_vec(to_am_position(1, 2, 3, 0), to_am_position(1, 2, 3, 1));
 	check_vec(to_am_position(1, 2, 3, -5), to_am_position(1, 2, 3, 1));
+}
+
+TEST_CASE("from_am_position inverts to_am_position") {
+	check_vec(from_am_position(AmVector3{ 1.0f, -3.0f, 2.0f }, 1), AmVector3{ 1.0f, 2.0f, 3.0f });
+	check_vec(from_am_position(to_am_position(4, -5, 6, 1), 1), AmVector3{ 4.0f, -5.0f, 6.0f });
+	check_vec(from_am_position(to_am_position(100, 20, -30, 100), 100), AmVector3{ 100.0f, 20.0f, -30.0f });
+	check_vec(from_am_position(AmVector3{ 1.0f, 0.0f, 0.0f }, 0), AmVector3{ 1.0f, 0.0f, 0.0f });
 }

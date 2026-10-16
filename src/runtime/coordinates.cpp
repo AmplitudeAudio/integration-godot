@@ -33,6 +33,12 @@ AmVector3 to_am_position(float x, float y, float z, float units_per_meter) {
 	return CartesianCoordinateSystem::ConvertToDefault(meters, godot_system());
 }
 
+AmVector3 from_am_position(const AmVector3 &position, float units_per_meter) {
+	const float scale = units_per_meter > 0.0f ? units_per_meter : 1.0f;
+	const AmVector3 meters = CartesianCoordinateSystem::Convert(position, CartesianCoordinateSystem::Default(), godot_system());
+	return { meters[0] * scale, meters[1] * scale, meters[2] * scale };
+}
+
 Orientation to_am_orientation(const float forward[3], const float up[3]) {
 	const AmVector3 f = CartesianCoordinateSystem::ConvertToDefault(AmVector3{ forward[0], forward[1], forward[2] }, godot_system());
 	const AmVector3 u = CartesianCoordinateSystem::ConvertToDefault(AmVector3{ up[0], up[1], up[2] }, godot_system());

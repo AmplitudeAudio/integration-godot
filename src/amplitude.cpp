@@ -17,6 +17,7 @@
 
 #include "core/amplitude_settings.h"
 #include "io/string_utils.h"
+#include "runtime/amplitude_runtime.h"
 
 #include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
@@ -64,6 +65,7 @@ void Amplitude::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("stop"), &Amplitude::stop);
 
 	ClassDB::bind_method(D_METHOD("load_bank", "file"), &Amplitude::load_bank);
+	ClassDB::bind_method(D_METHOD("_warn_if_no_runtime"), &Amplitude::_warn_if_no_runtime);
 	ClassDB::bind_method(D_METHOD("unload_bank", "file"), &Amplitude::unload_bank);
 	ClassDB::bind_method(D_METHOD("is_bank_loaded", "file"), &Amplitude::is_bank_loaded);
 
@@ -102,7 +104,16 @@ Error Amplitude::start() {
 	if (Engine::get_singleton()->is_editor_hint()) {
 		return ERR_UNAVAILABLE;
 	}
+	// Checked a frame later: the AmplitudeRuntime autoload may not be ready yet at this point.
+	call_deferred("_warn_if_no_runtime");
 	return AmplitudeService::get().startup(AmplitudeSettings::read());
+}
+
+void Amplitude::_warn_if_no_runtime() {
+	if (!_warned_no_runtime && AmplitudeService::get().is_running() && !AmplitudeRuntimeNode::is_active()) {
+		_warned_no_runtime = true;
+		UtilityFunctions::push_warning("[Amplitude] no AmplitudeRuntime node is in the SceneTree: the engine will not be ticked. Enable the plugin (it adds the AmplitudeRuntime autoload) or add an AmplitudeRuntimeNode.");
+	}
 }
 
 void Amplitude::stop() {

@@ -1,10 +1,10 @@
 {
     "C_Cpp.default.includePath": [
         "${default}",
-        "${workspaceRoot}/addons/AmplitudeAudio/native/godot-cpp/include",
-        "${workspaceRoot}/addons/AmplitudeAudio/native/godot-cpp/gen/include",
-        "${workspaceRoot}/addons/AmplitudeAudio/native/godot-cpp/gdextension",
-        "${workspaceRoot}/addons/AmplitudeAudio/native/src",
+        "${workspaceRoot}/godot-cpp/include",
+        "${workspaceRoot}/godot-cpp/gen/include",
+        "${workspaceRoot}/godot-cpp/gdextension",
+        "${workspaceRoot}/src",
         "${env:AM_SDK_PATH}/include",
     ],
     "cmake.ignoreCMakeListsMissing": true,

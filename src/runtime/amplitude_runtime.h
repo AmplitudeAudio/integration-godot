@@ -31,6 +31,9 @@ public:
 	void _exit_tree() override;
 	void _notification(int p_what);
 
+	/// True while at least one runtime node is in the SceneTree (something ticks the engine).
+	static bool is_active();
+
 protected:
 	static void _bind_methods();
 
@@ -40,6 +43,7 @@ private:
 
 	uint64_t _last_ticks_usec = 0;
 	bool _suspended_by_runtime = false;
+	bool _counted = false;
 };
 
 } // namespace godot

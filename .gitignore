@@ -58,6 +58,9 @@ addons/AmplitudeAudio/native/lib
 
 addons/AmplitudeAudio/tests/amplitude_project/build
 
+# Claude/OMC local state (also appears nested, e.g. addons/**/.omc)
+.omc/
+
 # Local toolchain and build outputs
 tools/godot/
 demo/addons/AmplitudeAudio/bin/

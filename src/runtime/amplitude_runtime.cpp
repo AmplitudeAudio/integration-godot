@@ -21,8 +21,11 @@
 
 #include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/classes/os.hpp>
+#include <godot_cpp/classes/scene_tree.hpp>
 #include <godot_cpp/classes/time.hpp>
 #include <godot_cpp/variant/packed_string_array.hpp>
+
+#include <algorithm>
 
 using amplitude_godot::AmplitudeService;
 
@@ -30,6 +33,9 @@ namespace godot {
 
 namespace {
 constexpr const char *kNoAutostartFlag = "--no-amplitude-autostart";
+// A long stall (breakpoint, window drag, loading hitch) must not feed the engine a huge step.
+constexpr double kMaxTickDeltaSeconds = 0.250;
+int live_runtime_nodes = 0;
 
 bool autostart_disabled_by_command_line() {
 	return OS::get_singleton()->get_cmdline_user_args().has(kNoAutostartFlag);
@@ -38,10 +44,16 @@ bool autostart_disabled_by_command_line() {
 
 void AmplitudeRuntimeNode::_bind_methods() {}
 
+bool AmplitudeRuntimeNode::is_active() {
+	return live_runtime_nodes > 0;
+}
+
 void AmplitudeRuntimeNode::_ready() {
 	if (Engine::get_singleton()->is_editor_hint()) {
 		return;
 	}
+	++live_runtime_nodes;
+	_counted = true;
 	set_process_mode(PROCESS_MODE_ALWAYS);
 	set_process(true);
 	_last_ticks_usec = Time::get_singleton()->get_ticks_usec();
@@ -56,12 +68,16 @@ void AmplitudeRuntimeNode::_ready() {
 void AmplitudeRuntimeNode::_process(double p_delta) {
 	(void)p_delta; // The engine is driven by unscaled wall-clock time, not the SceneTree time scale.
 	const uint64_t now = Time::get_singleton()->get_ticks_usec();
-	const double delta = static_cast<double>(now - _last_ticks_usec) / 1000000.0;
+	const double delta = std::min(static_cast<double>(now - _last_ticks_usec) / 1000000.0, kMaxTickDeltaSeconds);
 	_last_ticks_usec = now;
 	AmplitudeService::get().tick(delta);
 }
 
 void AmplitudeRuntimeNode::_exit_tree() {
+	if (_counted) {
+		_counted = false;
+		--live_runtime_nodes;
+	}
 	if (Amplitude *amplitude = Amplitude::get_singleton()) {
 		amplitude->stop();
 	}
@@ -103,8 +119,13 @@ void AmplitudeRuntimeNode::_notification(int p_what) {
 			resume();
 			break;
 		case NOTIFICATION_WM_CLOSE_REQUEST:
-			if (Amplitude *amplitude = Amplitude::get_singleton()) {
-				amplitude->stop();
+			// Stop here only when the engine is about to quit on its own. If the game handles the
+			// request (auto-accept off), it may cancel it; shutdown then still happens through
+			// _exit_tree() or module termination.
+			if (get_tree() != nullptr && get_tree()->is_auto_accept_quit()) {
+				if (Amplitude *amplitude = Amplitude::get_singleton()) {
+					amplitude->stop();
+				}
 			}
 			break;
 		default:

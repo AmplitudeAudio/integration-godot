@@ -133,6 +133,12 @@ platform = env["platform"]
 arch = env["arch"]
 target = env["target"]
 
+if env["tests"] == "yes" and platform == "macos" and arch == "universal":
+    # The unit-test program is a host executable: a missing arch= means "this machine".
+    import platform as host_platform
+
+    arch = "arm64" if host_platform.machine() in ("arm64", "aarch64") else "x86_64"
+
 try:
     sdk_dir = sdk_platform_dir(platform, arch)
 except ValueError as e:
@@ -161,7 +167,7 @@ if not sdk_found:
     Exit(1)
 
 env.Append(CPPPATH=["src/", os.path.join(am_sdk_path, "include")])
-env.Append(CPPDEFINES=["AM_BUILDSYSTEM_SHARED"])
+env.Append(CPPDEFINES=["AM_BUILDSYSTEM_STATIC" if link_sdk_statically else "AM_BUILDSYSTEM_SHARED"])
 env.Append(CPPDEFINES=sdk_config_defines(platform, arch, bool(env.get("use_llvm"))))
 if target == "template_release":
     env.Append(CPPDEFINES=["AM_NO_ASSERTS", "AM_NO_MEMORY_STATS"])
@@ -202,7 +208,9 @@ def collect_sources():
 sources = collect_sources()
 
 ext = {"windows": "dll", "linux": "so", "android": "so"}.get(platform)
-bin_dir = "{}/bin/{}".format(ADDON_DIR, platform)
+# Every platform keeps one folder per architecture: the extension, the SDK shared library and the
+# plugins of different archs must never overwrite each other (e.g. android arm64 vs x86_64).
+bin_dir = "{}/bin/{}/{}".format(ADDON_DIR, platform, arch)
 lib_stem = "{}.{}.{}.{}".format(PLUGIN_NAME, platform, target, arch)
 
 if platform in ("macos", "ios"):
@@ -264,7 +272,7 @@ else:
         plugins_dir = os.path.join(am_sdk_path, "lib", sdk_dir, "plugins")
         if platform != "ios" and os.path.isdir(plugins_dir):
             # Codec plugins sit next to the binary: the service's plugin search path is the
-            # bin/<platform> folder in the editor and the executable folder in exports.
+            # bin/<platform>/<arch> folder in the editor and the executable folder in exports.
             # Only copy the plugins of this build's config (debug plugins carry a "_d" suffix), so
             # debug and release plugins never mix: the .gdextension lists both name sets.
             want_debug = sdk_lib_name.endswith("_d")

@@ -33,6 +33,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <vector>
 
 namespace am = SparkyStudios::Audio::Amplitude;
 
@@ -64,13 +65,20 @@ godot::String platform_folder() {
 	return godot::OS::get_singleton()->get_name().to_lower().replace(" ", "");
 }
 
-am::AmOsString default_plugin_search_path() {
+std::vector<am::AmOsString> default_plugin_search_paths() {
 	godot::OS *os = godot::OS::get_singleton();
 	if (os->has_feature("editor")) {
-		const godot::String dir = "res://addons/AmplitudeAudio/bin/" + platform_folder();
-		return godot::to_os_string(godot::ProjectSettings::get_singleton()->globalize_path(dir));
+		// One folder per architecture: bin/<platform>/<arch>.
+		const godot::String dir = "res://addons/AmplitudeAudio/bin/" + platform_folder() + "/" + godot::Engine::get_singleton()->get_architecture_name();
+		return { godot::to_os_string(godot::ProjectSettings::get_singleton()->globalize_path(dir)) };
 	}
-	return godot::to_os_string(os->get_executable_path().get_base_dir());
+	const godot::String exe_dir = os->get_executable_path().get_base_dir();
+	std::vector<am::AmOsString> paths{ godot::to_os_string(exe_dir) };
+	if (os->get_name() == "macOS") {
+		// Exported macOS apps keep dependencies in <app>/Contents/Frameworks, next to Contents/MacOS.
+		paths.push_back(godot::to_os_string(exe_dir.path_join("../Frameworks").simplify_path()));
+	}
+	return paths;
 }
 #endif
 } // namespace
@@ -165,9 +173,11 @@ void AmplitudeService::unload_bank(const std::string &file) {
 	if (!m_running) {
 		return;
 	}
-	const bool was_known = m_banks.ref_count(file) > 0;
+	// "unloaded" pairs with "loaded": a bank that never reached Loaded (still queued or loading)
+	// was never announced, so its removal is not either.
+	const bool was_loaded = m_banks.is_loaded(file);
 	m_banks.unload(file);
-	if (was_known && m_banks.ref_count(file) == 0 && m_on_bank_unloaded) {
+	if (was_loaded && m_banks.ref_count(file) == 0 && m_on_bank_unloaded) {
 		m_on_bank_unloaded(file);
 	}
 }
@@ -257,15 +267,16 @@ godot::Error AmplitudeService::startup(const AmplitudeConfig &cfg) {
 
 	// 6. Plugins.
 #if !defined(AM_PLUGINS_UNSUPPORTED)
-	am::Engine::AddPluginSearchPath(default_plugin_search_path());
+	for (const am::AmOsString &path : default_plugin_search_paths()) {
+		am::Engine::AddPluginSearchPath(path);
+	}
 	for (const std::string &path : m_config.plugin_search_paths) {
 		am::Engine::AddPluginSearchPath(godot::to_os_string(godot::ProjectSettings::get_singleton()->globalize_path(to_godot(path))));
 	}
 	for (const std::string &name : m_config.plugins) {
+		// A missing codec plugin only limits which formats can be decoded: log it and carry on.
 		if (am::Engine::LoadPlugin(godot::to_os_string(to_godot(plugin_library_name(name, kDebugBuild)))) == nullptr) {
-			const godot::Error err = fail(godot::ERR_CANT_OPEN, "load plugin", name);
-			shutdown_partial(stage);
-			return err;
+			godot::UtilityFunctions::push_error(godot::String("[Amplitude] failed to load plugin: ") + to_godot(name));
 		}
 	}
 #endif
@@ -279,8 +290,10 @@ godot::Error AmplitudeService::startup(const AmplitudeConfig &cfg) {
 	stage = Stage::Initialized;
 
 	// 8. Init banks. Their "loaded" notifications are deferred until the engine is running.
+	// They are loaded as one batch: the registry starts the SDK's sound file loading once.
 	m_starting = true;
 	m_deferred_loaded.clear();
+	m_banks.begin_batch();
 	for (const std::string &bank : m_config.init_banks) {
 		if (load_bank_impl(bank) != godot::OK) {
 			const godot::Error err = fail(godot::ERR_CANT_OPEN, "load init bank", bank);
@@ -288,6 +301,7 @@ godot::Error AmplitudeService::startup(const AmplitudeConfig &cfg) {
 			return err;
 		}
 	}
+	m_banks.end_batch();
 	if (!poll_until([this] {
 			m_banks.update();
 			return !m_banks.has_pending();
@@ -368,6 +382,13 @@ void AmplitudeService::shutdown_partial(Stage stage) {
 	const auto reached = [stage](Stage s) { return static_cast<int>(stage) >= static_cast<int>(s); };
 
 	if (reached(Stage::Initialized)) {
+		// The SDK's loader threads read the bank map without a lock, and neither UnloadSoundBank
+		// nor Deinitialize waits for them: let the in-flight batch finish first. If it does not
+		// within the timeout we continue the teardown anyway, which risks a crash in the SDK
+		// but is better than hanging the application on exit.
+		if (!poll_until([this] { return m_banks.settle(); })) {
+			godot::UtilityFunctions::push_error("[Amplitude] shutdown: timed out waiting for bank loading to finish");
+		}
 		m_banks.unload_all();
 		amEngine->Deinitialize();
 	}

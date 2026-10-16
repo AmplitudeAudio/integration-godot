@@ -6,40 +6,44 @@ reloadable = false
 
 [libraries]
 
-windows.editor.x86_64 = "res://addons/AmplitudeAudio/bin/windows/libamplitudeaudio.windows.editor.x86_64.dll"
-windows.debug.x86_64 = "res://addons/AmplitudeAudio/bin/windows/libamplitudeaudio.windows.template_debug.x86_64.dll"
-windows.release.x86_64 = "res://addons/AmplitudeAudio/bin/windows/libamplitudeaudio.windows.template_release.x86_64.dll"
-linux.editor.x86_64 = "res://addons/AmplitudeAudio/bin/linux/libamplitudeaudio.linux.editor.x86_64.so"
-linux.debug.x86_64 = "res://addons/AmplitudeAudio/bin/linux/libamplitudeaudio.linux.template_debug.x86_64.so"
-linux.release.x86_64 = "res://addons/AmplitudeAudio/bin/linux/libamplitudeaudio.linux.template_release.x86_64.so"
-macos.editor.arm64 = "res://addons/AmplitudeAudio/bin/macos/libamplitudeaudio.macos.editor.arm64.framework"
-macos.debug.arm64 = "res://addons/AmplitudeAudio/bin/macos/libamplitudeaudio.macos.template_debug.arm64.framework"
-macos.release.arm64 = "res://addons/AmplitudeAudio/bin/macos/libamplitudeaudio.macos.template_release.arm64.framework"
-macos.editor.x86_64 = "res://addons/AmplitudeAudio/bin/macos/libamplitudeaudio.macos.editor.x86_64.framework"
-macos.debug.x86_64 = "res://addons/AmplitudeAudio/bin/macos/libamplitudeaudio.macos.template_debug.x86_64.framework"
-macos.release.x86_64 = "res://addons/AmplitudeAudio/bin/macos/libamplitudeaudio.macos.template_release.x86_64.framework"
-ios.debug.arm64 = "res://addons/AmplitudeAudio/bin/ios/libamplitudeaudio.ios.template_debug.arm64.framework"
-ios.release.arm64 = "res://addons/AmplitudeAudio/bin/ios/libamplitudeaudio.ios.template_release.arm64.framework"
-android.debug.arm64 = "res://addons/AmplitudeAudio/bin/android/libamplitudeaudio.android.template_debug.arm64.so"
-android.release.arm64 = "res://addons/AmplitudeAudio/bin/android/libamplitudeaudio.android.template_release.arm64.so"
-android.debug.x86_64 = "res://addons/AmplitudeAudio/bin/android/libamplitudeaudio.android.template_debug.x86_64.so"
-android.release.x86_64 = "res://addons/AmplitudeAudio/bin/android/libamplitudeaudio.android.template_release.x86_64.so"
+windows.editor.x86_64 = "res://addons/AmplitudeAudio/bin/windows/x86_64/libamplitudeaudio.windows.editor.x86_64.dll"
+windows.debug.x86_64 = "res://addons/AmplitudeAudio/bin/windows/x86_64/libamplitudeaudio.windows.template_debug.x86_64.dll"
+windows.release.x86_64 = "res://addons/AmplitudeAudio/bin/windows/x86_64/libamplitudeaudio.windows.template_release.x86_64.dll"
+linux.editor.x86_64 = "res://addons/AmplitudeAudio/bin/linux/x86_64/libamplitudeaudio.linux.editor.x86_64.so"
+linux.debug.x86_64 = "res://addons/AmplitudeAudio/bin/linux/x86_64/libamplitudeaudio.linux.template_debug.x86_64.so"
+linux.release.x86_64 = "res://addons/AmplitudeAudio/bin/linux/x86_64/libamplitudeaudio.linux.template_release.x86_64.so"
+macos.editor.arm64 = "res://addons/AmplitudeAudio/bin/macos/arm64/libamplitudeaudio.macos.editor.arm64.framework"
+macos.debug.arm64 = "res://addons/AmplitudeAudio/bin/macos/arm64/libamplitudeaudio.macos.template_debug.arm64.framework"
+macos.release.arm64 = "res://addons/AmplitudeAudio/bin/macos/arm64/libamplitudeaudio.macos.template_release.arm64.framework"
+macos.editor.x86_64 = "res://addons/AmplitudeAudio/bin/macos/x86_64/libamplitudeaudio.macos.editor.x86_64.framework"
+macos.debug.x86_64 = "res://addons/AmplitudeAudio/bin/macos/x86_64/libamplitudeaudio.macos.template_debug.x86_64.framework"
+macos.release.x86_64 = "res://addons/AmplitudeAudio/bin/macos/x86_64/libamplitudeaudio.macos.template_release.x86_64.framework"
+ios.debug.arm64 = "res://addons/AmplitudeAudio/bin/ios/arm64/libamplitudeaudio.ios.template_debug.arm64.framework"
+ios.release.arm64 = "res://addons/AmplitudeAudio/bin/ios/arm64/libamplitudeaudio.ios.template_release.arm64.framework"
+android.debug.arm64 = "res://addons/AmplitudeAudio/bin/android/arm64/libamplitudeaudio.android.template_debug.arm64.so"
+android.release.arm64 = "res://addons/AmplitudeAudio/bin/android/arm64/libamplitudeaudio.android.template_release.arm64.so"
+android.debug.x86_64 = "res://addons/AmplitudeAudio/bin/android/x86_64/libamplitudeaudio.android.template_debug.x86_64.so"
+android.release.x86_64 = "res://addons/AmplitudeAudio/bin/android/x86_64/libamplitudeaudio.android.template_release.x86_64.so"
 
 [dependencies]
 
-windows.editor.x86_64 = { "res://addons/AmplitudeAudio/bin/windows/Amplitude_d.dll": "", "res://addons/AmplitudeAudio/bin/windows/AmplitudeVorbisCodecPlugin_d.dll": "", "res://addons/AmplitudeAudio/bin/windows/AmplitudeFlacCodecPlugin_d.dll": "" }
-windows.debug.x86_64 = { "res://addons/AmplitudeAudio/bin/windows/Amplitude_d.dll": "", "res://addons/AmplitudeAudio/bin/windows/AmplitudeVorbisCodecPlugin_d.dll": "", "res://addons/AmplitudeAudio/bin/windows/AmplitudeFlacCodecPlugin_d.dll": "" }
-windows.release.x86_64 = { "res://addons/AmplitudeAudio/bin/windows/Amplitude.dll": "", "res://addons/AmplitudeAudio/bin/windows/AmplitudeVorbisCodecPlugin.dll": "", "res://addons/AmplitudeAudio/bin/windows/AmplitudeFlacCodecPlugin.dll": "" }
-linux.editor.x86_64 = { "res://addons/AmplitudeAudio/bin/linux/libAmplitude_d.so": "", "res://addons/AmplitudeAudio/bin/linux/libAmplitudeVorbisCodecPlugin_d.so": "", "res://addons/AmplitudeAudio/bin/linux/libAmplitudeFlacCodecPlugin_d.so": "" }
-linux.debug.x86_64 = { "res://addons/AmplitudeAudio/bin/linux/libAmplitude_d.so": "", "res://addons/AmplitudeAudio/bin/linux/libAmplitudeVorbisCodecPlugin_d.so": "", "res://addons/AmplitudeAudio/bin/linux/libAmplitudeFlacCodecPlugin_d.so": "" }
-linux.release.x86_64 = { "res://addons/AmplitudeAudio/bin/linux/libAmplitude.so": "", "res://addons/AmplitudeAudio/bin/linux/libAmplitudeVorbisCodecPlugin.so": "", "res://addons/AmplitudeAudio/bin/linux/libAmplitudeFlacCodecPlugin.so": "" }
-macos.editor.arm64 = { "res://addons/AmplitudeAudio/bin/macos/libAmplitude_d.dylib": "", "res://addons/AmplitudeAudio/bin/macos/libAmplitudeVorbisCodecPlugin_d.dylib": "", "res://addons/AmplitudeAudio/bin/macos/libAmplitudeFlacCodecPlugin_d.dylib": "" }
-macos.debug.arm64 = { "res://addons/AmplitudeAudio/bin/macos/libAmplitude_d.dylib": "", "res://addons/AmplitudeAudio/bin/macos/libAmplitudeVorbisCodecPlugin_d.dylib": "", "res://addons/AmplitudeAudio/bin/macos/libAmplitudeFlacCodecPlugin_d.dylib": "" }
-macos.release.arm64 = { "res://addons/AmplitudeAudio/bin/macos/libAmplitude.dylib": "", "res://addons/AmplitudeAudio/bin/macos/libAmplitudeVorbisCodecPlugin.dylib": "", "res://addons/AmplitudeAudio/bin/macos/libAmplitudeFlacCodecPlugin.dylib": "" }
-macos.editor.x86_64 = { "res://addons/AmplitudeAudio/bin/macos/libAmplitude_d.dylib": "", "res://addons/AmplitudeAudio/bin/macos/libAmplitudeVorbisCodecPlugin_d.dylib": "", "res://addons/AmplitudeAudio/bin/macos/libAmplitudeFlacCodecPlugin_d.dylib": "" }
-macos.debug.x86_64 = { "res://addons/AmplitudeAudio/bin/macos/libAmplitude_d.dylib": "", "res://addons/AmplitudeAudio/bin/macos/libAmplitudeVorbisCodecPlugin_d.dylib": "", "res://addons/AmplitudeAudio/bin/macos/libAmplitudeFlacCodecPlugin_d.dylib": "" }
-macos.release.x86_64 = { "res://addons/AmplitudeAudio/bin/macos/libAmplitude.dylib": "", "res://addons/AmplitudeAudio/bin/macos/libAmplitudeVorbisCodecPlugin.dylib": "", "res://addons/AmplitudeAudio/bin/macos/libAmplitudeFlacCodecPlugin.dylib": "" }
-android.debug.arm64 = { "res://addons/AmplitudeAudio/bin/android/libAmplitude_d.so": "" }
-android.release.arm64 = { "res://addons/AmplitudeAudio/bin/android/libAmplitude.so": "" }
-android.debug.x86_64 = { "res://addons/AmplitudeAudio/bin/android/libAmplitude_d.so": "" }
-android.release.x86_64 = { "res://addons/AmplitudeAudio/bin/android/libAmplitude.so": "" }
+; Only the SDK shared library is declared. The SDK codec plugins (Vorbis, FLAC) are not shipped
+; by this plugin yet: the export plugin of a later sub-project will bundle them. Until then, copy
+; them manually next to libAmplitude in the exported application.
+
+windows.editor.x86_64 = { "res://addons/AmplitudeAudio/bin/windows/x86_64/Amplitude_d.dll": "" }
+windows.debug.x86_64 = { "res://addons/AmplitudeAudio/bin/windows/x86_64/Amplitude_d.dll": "" }
+windows.release.x86_64 = { "res://addons/AmplitudeAudio/bin/windows/x86_64/Amplitude.dll": "" }
+linux.editor.x86_64 = { "res://addons/AmplitudeAudio/bin/linux/x86_64/libAmplitude_d.so": "" }
+linux.debug.x86_64 = { "res://addons/AmplitudeAudio/bin/linux/x86_64/libAmplitude_d.so": "" }
+linux.release.x86_64 = { "res://addons/AmplitudeAudio/bin/linux/x86_64/libAmplitude.so": "" }
+macos.editor.arm64 = { "res://addons/AmplitudeAudio/bin/macos/arm64/libAmplitude_d.dylib": "" }
+macos.debug.arm64 = { "res://addons/AmplitudeAudio/bin/macos/arm64/libAmplitude_d.dylib": "" }
+macos.release.arm64 = { "res://addons/AmplitudeAudio/bin/macos/arm64/libAmplitude.dylib": "" }
+macos.editor.x86_64 = { "res://addons/AmplitudeAudio/bin/macos/x86_64/libAmplitude_d.dylib": "" }
+macos.debug.x86_64 = { "res://addons/AmplitudeAudio/bin/macos/x86_64/libAmplitude_d.dylib": "" }
+macos.release.x86_64 = { "res://addons/AmplitudeAudio/bin/macos/x86_64/libAmplitude.dylib": "" }
+android.debug.arm64 = { "res://addons/AmplitudeAudio/bin/android/arm64/libAmplitude_d.so": "" }
+android.release.arm64 = { "res://addons/AmplitudeAudio/bin/android/arm64/libAmplitude.so": "" }
+android.debug.x86_64 = { "res://addons/AmplitudeAudio/bin/android/x86_64/libAmplitude_d.so": "" }
+android.release.x86_64 = { "res://addons/AmplitudeAudio/bin/android/x86_64/libAmplitude.so": "" }

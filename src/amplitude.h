@@ -64,9 +64,11 @@ protected:
 private:
 	/// Returns true when the engine runs; otherwise warns once per method name.
 	bool require_running(const char *p_method) const;
+	void _warn_if_no_runtime();
 
 	static Amplitude *singleton;
 	mutable std::set<std::string> _warned;
+	bool _warned_no_runtime = false;
 };
 
 } // namespace godot
