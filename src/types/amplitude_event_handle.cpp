@@ -102,8 +102,14 @@ bool AmplitudeEventHandle::is_cancelled_pending() const {
 }
 
 void AmplitudeEventHandle::on_engine_stopping() {
+	const bool abort = _bound && !_finished;
 	_canceler = am::EventCanceler();
 	release_state();
+	// The event dies with the engine and its callback will never arrive: report the abort now. A handle that
+	// is still pending (not bound) stays pending: its owner binds it after the next start.
+	if (abort) {
+		finish(true);
+	}
 }
 
 void AmplitudeEventHandle::on_event(int code) {

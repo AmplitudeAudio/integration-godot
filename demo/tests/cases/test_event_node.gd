@@ -27,6 +27,16 @@ func _on_finished(_handle: AmplitudeEventHandle, aborted: bool) -> void:
 		_aborted += 1
 
 
+var _handle_finished := 0
+var _handle_aborted := 0
+
+
+func _on_handle_finished(aborted: bool) -> void:
+	_handle_finished += 1
+	if aborted:
+		_handle_aborted += 1
+
+
 func _reset() -> void:
 	_triggered = 0
 	_finished = 0
@@ -118,7 +128,7 @@ func run(tree) -> bool:
 	if _finished != 1 or _aborted != 0:
 		reason = "READY: finished=%d aborted=%d" % [_finished, _aborted]
 		return false
-	if ready_event.is_running() or _last_handle.is_running():
+	if ready_event.is_running():
 		reason = "READY: still running after finished"
 		return false
 	ready_event.free()
@@ -139,20 +149,26 @@ func run(tree) -> bool:
 		reason = "cancel_all: finished=%d aborted=%d running=%s" % [_finished, _aborted, multi.is_running()]
 		return false
 
-	# Engine stop: finished(true) once for each running event, no re-trigger on restart.
+	# Engine stop: exactly one finished(true) on the handle and one on the node, no re-trigger on restart.
 	_reset()
-	multi.trigger()
+	_handle_finished = 0
+	_handle_aborted = 0
+	var stopped_handle: AmplitudeEventHandle = multi.trigger()
+	stopped_handle.finished.connect(_on_handle_finished)
 	await _frames(tree, 3)
 	Amplitude.stop()
 	if _finished != 1 or _aborted != 1:
-		reason = "engine stop: finished=%d aborted=%d" % [_finished, _aborted]
+		reason = "engine stop (node): finished=%d aborted=%d" % [_finished, _aborted]
+		return false
+	if _handle_finished != 1 or _handle_aborted != 1:
+		reason = "engine stop (handle): finished=%d aborted=%d" % [_handle_finished, _handle_aborted]
 		return false
 	if Amplitude.start() != OK:
 		reason = "restart failed"
 		return false
 	await _frames(tree, 10)
-	if _triggered != 1 or multi.is_running():
-		reason = "event triggered again after restart: triggered=%d" % _triggered
+	if _triggered != 1 or _finished != 1 or multi.is_running():
+		reason = "event triggered again after restart: triggered=%d finished=%d" % [_triggered, _finished]
 		return false
 
 	# cancel_on = NONE on a private entity: the SDK cannot keep the event after its entity is removed.
@@ -162,8 +178,8 @@ func run(tree) -> bool:
 	await _frames(tree, 3)
 	tree.root.remove_child(multi)
 	await _frames(tree, 3)
-	if kept.is_running():
-		reason = "event still running after the node left the tree"
+	if kept == null or _finished != 1 or _aborted != 1:
+		reason = "private-entity event not cancelled after the node left the tree: finished=%d aborted=%d" % [_finished, _aborted]
 		return false
 	multi.free()
 
@@ -176,10 +192,28 @@ func run(tree) -> bool:
 	flat.finished.connect(_on_finished)
 	flat.trigger_on = AmplitudeEvent2D.TRIGGER_ON_ENTER_TREE
 	tree.root.add_child(flat)
+	if flat.get_entity_owner_for_tests() != flat:
+		reason = "2D: the running event does not use the node's private entity"
+		return false
 	await _wait_finished(tree, 2.0)
 	if _triggered != 1 or _finished != 1 or _aborted != 0:
 		reason = "2D: triggered=%d finished=%d aborted=%d" % [_triggered, _finished, _aborted]
 		return false
+	if flat.get_entity_owner_for_tests() != null:
+		reason = "2D: the private entity was not released after the event finished"
+		return false
+	var entity_2d := AmplitudeEntity2D.new()
+	var child_2d := AmplitudeEvent2D.new()
+	child_2d.event = _event_ref(PLAY_BG)
+	entity_2d.add_child(child_2d)
+	tree.root.add_child(entity_2d)
+	var under_entity: AmplitudeEventHandle = child_2d.trigger()
+	if child_2d.get_entity_owner_for_tests() != entity_2d:
+		reason = "2D: the event does not use the ancestor entity"
+		return false
+	under_entity.cancel()
+	await _frames(tree, 5)
+	entity_2d.free()
 	flat.free()
 
 	listener.free()

@@ -69,6 +69,9 @@ public:
 	/// releases the private entity. Pending triggers stay queued.
 	void engine_stopping();
 
+	/// The node whose entity the events use (the ancestor entity node, the owner for its private entity), or nullptr.
+	Node *entity_owner() const;
+
 	/// A handle reported its end.
 	void on_handle_finished(bool aborted, int64_t handle_id);
 

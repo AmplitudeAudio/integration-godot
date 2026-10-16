@@ -81,12 +81,14 @@ EventCanceler EventCore::start(const Ref<AmplitudeEventRef> &event) {
 		return EventCanceler();
 	}
 	const Entity *target = nullptr;
-	if (EntityCore *ancestor = find_ancestor_entity(_owner)) {
-		target = ancestor->valid() ? &ancestor->sdk() : nullptr;
-	} else if (_entity.valid()) {
+	EntityCore *ancestor = find_ancestor_entity(_owner);
+	if (ancestor != nullptr && ancestor->valid()) {
+		target = &ancestor->sdk();
+	} else if (ancestor == nullptr && _entity.valid()) {
 		target = &_entity.sdk();
 	} else if (service.global_entity().Valid()) {
-		// The private entity pool is exhausted: the event still runs, without the node's position.
+		// The entity pool is exhausted, or the ancestor entity is not valid: the event still runs, without the
+		// node's position.
 		target = &service.global_entity();
 	}
 	return target != nullptr ? amEngine->Trigger(event_handle, *target) : EventCanceler();
@@ -115,11 +117,14 @@ Ref<AmplitudeEventHandle> EventCore::defer() {
 
 void EventCore::fire_pending(const Ref<AmplitudeEventRef> &event) {
 	const uint64_t owner_id = _owner->get_instance_id();
+	// A handler of "triggered" or "finished" may stop the engine in the middle of the loop. The handles still to
+	// fire were already taken out of the queue: they are bound to an invalid canceler, so each one reports
+	// finished(aborted) instead of waiting for a restart.
 	for (const Ref<AmplitudeEventHandle> &handle : _pending.take_all()) {
 		if (handle->is_cancelled_pending()) {
 			continue;
 		}
-		const EventCanceler canceler = start(event);
+		const EventCanceler canceler = AmplitudeService::get().is_running() ? start(event) : EventCanceler();
 		// An invalid canceler finishes the handle (aborted): it reaches the owner as finished.
 		handle->bind(canceler);
 		if (canceler.Valid() && owner_alive(owner_id)) {
@@ -177,7 +182,8 @@ void EventCore::exit_tree(bool cancel) {
 			_handles.erase(std::remove(_handles.begin(), _handles.end(), handle), _handles.end());
 		}
 	}
-	_entity.release();
+	// The stopped voices' tails must not see their entity recycled right away.
+	_entity.release_deferred();
 	_private_failed = false;
 }
 
@@ -201,6 +207,13 @@ void EventCore::engine_stopping() {
 			return;
 		}
 	}
+}
+
+Node *EventCore::entity_owner() const {
+	if (Node *ancestor = find_ancestor_entity_node(_owner)) {
+		return ancestor;
+	}
+	return _entity.valid() ? _owner : nullptr;
 }
 
 void EventCore::on_handle_finished(bool aborted, int64_t handle_id) {

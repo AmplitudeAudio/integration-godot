@@ -21,6 +21,7 @@
 #include <SparkyStudios/Audio/Amplitude/Amplitude.h>
 
 #include <cstdint>
+#include <memory>
 
 namespace godot {
 
@@ -38,8 +39,12 @@ public:
 
 	/// AddEntity. Pushes one error when the entity pool is exhausted; the core then stays invalid.
 	void create(uint64_t id);
-	/// RemoveEntity if created. Safe to call repeatedly.
+	/// RemoveEntity if created. Safe to call repeatedly. Also completes a pending release_deferred().
 	void release();
+	/// Like release(), but the SDK entity goes back to the pool at the next AmplitudeService::post drain, so a
+	/// voice that was just stopped does not see its entity recycled. valid() is false right away. A create()
+	/// or release() in between completes the removal first.
+	void release_deferred();
 
 	bool valid() const;
 	SparkyStudios::Audio::Amplitude::Entity &sdk();
@@ -53,7 +58,17 @@ public:
 	void set_directivity(float directivity, float sharpness);
 
 private:
+	struct Deferred {
+		SparkyStudios::Audio::Amplitude::Entity entity;
+		uint64_t session = 0;
+	};
+	/// Removes the deferred entity when its engine session is still live, and forgets it.
+	static void remove_deferred(Deferred &deferred);
+	void flush_deferred();
+
 	SparkyStudios::Audio::Amplitude::Entity m_entity;
+	/// An entity waiting for its deferred removal (shared with the posted task, which may outlive the owner).
+	std::shared_ptr<Deferred> m_deferred;
 	float m_directivity = 0.0f;
 	float m_sharpness = 1.0f;
 };

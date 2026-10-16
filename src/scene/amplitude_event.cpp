@@ -51,6 +51,7 @@ void AmplitudeEvent2D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("trigger"), &AmplitudeEvent2D::trigger);
 	ClassDB::bind_method(D_METHOD("cancel_all"), &AmplitudeEvent2D::cancel_all);
 	ClassDB::bind_method(D_METHOD("is_running"), &AmplitudeEvent2D::is_running);
+	ClassDB::bind_method(D_METHOD("get_entity_owner_for_tests"), &AmplitudeEvent2D::get_entity_owner_for_tests);
 	ClassDB::bind_method(D_METHOD("_on_handle_finished", "aborted", "handle_id"), &AmplitudeEvent2D::_on_handle_finished);
 
 	BIND_ENUM_CONSTANT(TRIGGER_ON_NONE);
@@ -249,6 +250,10 @@ bool AmplitudeEvent2D::is_running() const {
 	return _core.is_running();
 }
 
+Node *AmplitudeEvent2D::get_entity_owner_for_tests() const {
+	return _core.entity_owner();
+}
+
 void AmplitudeEvent3D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_event", "event"), &AmplitudeEvent3D::set_event);
 	ClassDB::bind_method(D_METHOD("get_event"), &AmplitudeEvent3D::get_event);
@@ -273,6 +278,7 @@ void AmplitudeEvent3D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("trigger"), &AmplitudeEvent3D::trigger);
 	ClassDB::bind_method(D_METHOD("cancel_all"), &AmplitudeEvent3D::cancel_all);
 	ClassDB::bind_method(D_METHOD("is_running"), &AmplitudeEvent3D::is_running);
+	ClassDB::bind_method(D_METHOD("get_entity_owner_for_tests"), &AmplitudeEvent3D::get_entity_owner_for_tests);
 	ClassDB::bind_method(D_METHOD("_on_handle_finished", "aborted", "handle_id"), &AmplitudeEvent3D::_on_handle_finished);
 
 	BIND_ENUM_CONSTANT(TRIGGER_ON_NONE);
@@ -461,4 +467,8 @@ void AmplitudeEvent3D::cancel_all() {
 
 bool AmplitudeEvent3D::is_running() const {
 	return _core.is_running();
+}
+
+Node *AmplitudeEvent3D::get_entity_owner_for_tests() const {
+	return _core.entity_owner();
 }

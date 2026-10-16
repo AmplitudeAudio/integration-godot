@@ -14,6 +14,7 @@
 
 #include "scene/entity_core.h"
 
+#include "runtime/amplitude_service.h"
 #include "runtime/coordinates_godot.h"
 #include "scene/amplitude_entity_node.h"
 #include "scene/scene_transforms.h"
@@ -30,6 +31,8 @@ using namespace SparkyStudios::Audio::Amplitude;
 EntityCore::EntityCore(Node *) {}
 
 void EntityCore::create(uint64_t id) {
+	// AddEntity returns an entity that still exists for the same id: finish its removal first.
+	flush_deferred();
 	if (m_entity.Valid()) {
 		return;
 	}
@@ -44,7 +47,39 @@ void EntityCore::create(uint64_t id) {
 	m_entity.SetDirectivity(m_directivity, m_sharpness);
 }
 
+void EntityCore::remove_deferred(Deferred &deferred) {
+	using amplitude_godot::AmplitudeService;
+	const AmplitudeService &service = AmplitudeService::get();
+	// The state memory of an older session is gone: never touch it.
+	if (service.is_running() && service.session() == deferred.session && amEngine != nullptr && deferred.entity.Valid()) {
+		amEngine->RemoveEntity(&deferred.entity);
+	}
+	// Clear it even when removed: the pool slot may be handed out again for the same id.
+	deferred.entity.Clear();
+}
+
+void EntityCore::flush_deferred() {
+	if (m_deferred != nullptr) {
+		remove_deferred(*m_deferred);
+		m_deferred.reset();
+	}
+}
+
+void EntityCore::release_deferred() {
+	flush_deferred();
+	if (!m_entity.Valid()) {
+		return;
+	}
+	m_deferred = std::make_shared<Deferred>();
+	m_deferred->entity = m_entity;
+	m_deferred->session = amplitude_godot::AmplitudeService::get().session();
+	m_entity.Clear();
+	const std::shared_ptr<Deferred> pending = m_deferred;
+	amplitude_godot::AmplitudeService::get().post([pending]() { remove_deferred(*pending); });
+}
+
 void EntityCore::release() {
+	flush_deferred();
 	if (m_entity.Valid()) {
 		if (amEngine != nullptr) {
 			amEngine->RemoveEntity(m_entity.GetId());
