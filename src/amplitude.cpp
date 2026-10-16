@@ -19,6 +19,7 @@
 #include "io/string_utils.h"
 #include "runtime/amplitude_runtime.h"
 #include "scene/listener_core.h"
+#include "types/amplitude_channel.h"
 
 #include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>

@@ -15,10 +15,9 @@ func run(tree) -> bool:
 	if Amplitude._test_play(2000000001) == null:
 		reason = "_test_play returned null"
 		return false
-	var waited := 0.0
-	while waited < 2.0:
+	var deadline := Time.get_ticks_msec() + 2000
+	while Time.get_ticks_msec() < deadline:
 		await tree.process_frame
-		waited += 1.0 / 60.0
 	Amplitude.stop()
 	await tree.process_frame
 	listener.free()

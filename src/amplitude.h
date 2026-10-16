@@ -17,8 +17,6 @@
 
 #include "runtime/amplitude_service.h"
 
-#include "types/amplitude_channel.h"
-
 #include <godot_cpp/classes/object.hpp>
 #include <godot_cpp/classes/ref.hpp>
 #include <godot_cpp/core/class_db.hpp>
@@ -28,6 +26,8 @@
 #include <string>
 
 namespace godot {
+
+class AmplitudeChannel;
 
 /// The `Amplitude` engine singleton: GDScript-facing facade of AmplitudeService.
 class Amplitude : public Object, public amplitude_godot::AmplitudeService::Client {

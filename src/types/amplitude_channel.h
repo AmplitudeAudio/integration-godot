@@ -61,6 +61,9 @@ private:
 	uint64_t _session = 0;
 	std::shared_ptr<amplitude_godot::CallbackState> _state;
 	uint64_t _token = 0;
+	/// Set when the SDK reports Stop (exactly once per play). Channel::Valid() stays true after that and
+	/// the pooled slot may be reused, so the handle must not trust it.
+	bool _ended = false;
 	mutable bool _warned = false;
 
 	/// True when the handle is usable; warns once per handle otherwise.

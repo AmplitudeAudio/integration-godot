@@ -12,10 +12,9 @@ func _on(name: String) -> void:
 
 
 func _wait_for(tree, count_of: String, n: int, timeout := 2.0) -> bool:
-	var waited := 0.0
-	while _log.count(count_of) < n and waited < timeout:
+	var deadline := Time.get_ticks_msec() + int(timeout * 1000.0)
+	while _log.count(count_of) < n and Time.get_ticks_msec() < deadline:
 		await tree.process_frame
-		waited += 1.0 / 60.0
 	return _log.count(count_of) >= n
 
 

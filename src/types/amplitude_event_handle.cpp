@@ -71,9 +71,16 @@ Ref<AmplitudeEventHandle> AmplitudeEventHandle::pending() {
 
 void AmplitudeEventHandle::bind(const am::EventCanceler &canceler) {
 	AmplitudeService &service = AmplitudeService::get();
-	if (!service.is_running() || !canceler.Valid() || _cancelled_pending || _canceler.Valid()) {
+	if (_bound || _finished || _cancelled_pending) {
 		return;
 	}
+	if (!service.is_running() || !canceler.Valid()) {
+		// Nothing to wait for: do not leave the handle pending forever.
+		_pending = false;
+		finish(true);
+		return;
+	}
+	_bound = true;
 	_pending = false;
 	_canceler = canceler;
 	_session = service.session();

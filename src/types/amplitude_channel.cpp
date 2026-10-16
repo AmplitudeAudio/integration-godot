@@ -44,7 +44,7 @@ constexpr EventMapping kEvents[] = {
 
 /// The SDK takes milliseconds.
 am::AmTime to_ms(double seconds) {
-	return static_cast<am::AmTime>(seconds < 0.0 ? 0.0 : seconds * 1000.0);
+	return static_cast<am::AmTime>(!(seconds > 0.0) ? 0.0 : seconds * 1000.0);
 }
 } // namespace
 
@@ -107,6 +107,9 @@ Ref<AmplitudeChannel> AmplitudeChannel::wrap(const am::Channel &channel) {
 void AmplitudeChannel::on_event(int code) {
 	// A handler may drop the last reference while the signal is being emitted.
 	const Ref<AmplitudeChannel> self(this);
+	if (code == EVENT_STOP) {
+		_ended = true;
+	}
 	for (const EventMapping &event : kEvents) {
 		if (static_cast<int>(event.code) == code) {
 			emit_signal(event.signal);
@@ -117,7 +120,7 @@ void AmplitudeChannel::on_event(int code) {
 
 bool AmplitudeChannel::is_valid() const {
 	const AmplitudeService &service = AmplitudeService::get();
-	return service.is_running() && _session == service.session() && _channel.Valid();
+	return !_ended && service.is_running() && _session == service.session() && _channel.Valid();
 }
 
 bool AmplitudeChannel::check() const {
@@ -126,7 +129,7 @@ bool AmplitudeChannel::check() const {
 	}
 	if (!_warned) {
 		_warned = true;
-		UtilityFunctions::push_warning("[Amplitude] AmplitudeChannel used after it ended or the engine stopped");
+		UtilityFunctions::push_warning("[Amplitude] AmplitudeChannel used after it ended or the engine stopped (the channel is no longer valid)");
 	}
 	return false;
 }
@@ -173,8 +176,8 @@ void AmplitudeChannel::set_position(const Vector3 &position) {
 }
 
 void AmplitudeChannel::set_playback_position(double seconds) {
-	if (check()) {
-		_channel.SetPlaybackPosition(to_ms(seconds));
+	if (check() && !_channel.SetPlaybackPosition(to_ms(seconds))) {
+		UtilityFunctions::push_warning("[Amplitude] AmplitudeChannel.set_playback_position() was rejected by the engine");
 	}
 }
 

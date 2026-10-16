@@ -30,6 +30,9 @@ namespace godot {
 /// Script handle to a triggered event. "finished" fires once, on the main thread, with
 /// aborted=true when the event was cancelled. A handle can be created "pending" (the event cannot
 /// be triggered yet) and bound to the SDK event later.
+///
+/// The handle owns EventInstance::OnFinish, which is a single slot: other code must listen to the
+/// handle's "finished" signal instead of registering its own OnFinish callback.
 class AmplitudeEventHandle : public RefCounted, public amplitude_godot::AmplitudeService::Client {
 	GDCLASS(AmplitudeEventHandle, RefCounted);
 
@@ -38,6 +41,7 @@ class AmplitudeEventHandle : public RefCounted, public amplitude_godot::Amplitud
 	std::shared_ptr<amplitude_godot::CallbackState> _state;
 	uint64_t _token = 0;
 	bool _pending = false;
+	bool _bound = false;
 	bool _cancelled_pending = false;
 	bool _finished = false;
 	mutable bool _warned = false;
