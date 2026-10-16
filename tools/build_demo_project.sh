@@ -23,7 +23,9 @@ python3 "$AM_SDK_PATH/scripts/build_project.py" \
 
 # Sound files are read from <build>/data (see Sound::Initialize); mirror the project data dir there.
 mkdir -p "$ROOT/demo/amplitude/build/data"
-rsync -a --exclude='*.import' --exclude='.gitkeep' "$ROOT/demo/amplitude/data/" "$ROOT/demo/amplitude/build/data/"
+# Portable copy (no rsync on Windows runners): copy everything, then drop Godot import files and .gitkeep.
+cp -R "$ROOT/demo/amplitude/data/." "$ROOT/demo/amplitude/build/data/"
+find "$ROOT/demo/amplitude/build/data" \( -name '*.import' -o -name '.gitkeep' \) -type f -delete
 
 if [[ "${1:-}" == "--package" ]]; then
 	# ampk requires every asset directory to exist, even the empty ones.
