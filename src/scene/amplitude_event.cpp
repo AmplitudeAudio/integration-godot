@@ -17,247 +17,448 @@
 #include "scene/scene_transforms.h"
 
 #include <godot_cpp/classes/engine.hpp>
+#include <godot_cpp/core/object.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 
 using namespace godot;
-using namespace SparkyStudios::Audio::Amplitude;
 using amplitude_godot::AmplitudeService;
 
-// godot::Engine would otherwise shadow the SDK engine type.
-using AmEngine = SparkyStudios::Audio::Amplitude::Engine;
-
 void AmplitudeEvent2D::_bind_methods() {
-	ClassDB::bind_method(D_METHOD("set_has_position", "has_position"), &AmplitudeEvent2D::set_has_position);
-	ClassDB::bind_method(D_METHOD("has_position"), &AmplitudeEvent2D::has_position);
-	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "has_position", PROPERTY_HINT_NONE), "set_has_position", "has_position");
-
-	ClassDB::bind_method(D_METHOD("trigger"), &AmplitudeEvent2D::trigger);
-	ClassDB::bind_method(D_METHOD("cancel"), &AmplitudeEvent2D::cancel);
-	ClassDB::bind_method(D_METHOD("is_triggered"), &AmplitudeEvent2D::is_triggered);
-
 	ClassDB::bind_method(D_METHOD("set_event", "event"), &AmplitudeEvent2D::set_event);
 	ClassDB::bind_method(D_METHOD("get_event"), &AmplitudeEvent2D::get_event);
-	ADD_PROPERTY(PropertyInfo(Variant::STRING, "event", PROPERTY_HINT_NONE), "set_event", "get_event");
+	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "event", PROPERTY_HINT_RESOURCE_TYPE, "AmplitudeEventRef"), "set_event", "get_event");
 
-	ClassDB::bind_method(D_METHOD("set_trigger_on_ready", "trigger_on_ready"), &AmplitudeEvent2D::set_trigger_on_ready);
-	ClassDB::bind_method(D_METHOD("is_trigger_on_ready"), &AmplitudeEvent2D::is_trigger_on_ready);
-	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "trigger_on_ready", PROPERTY_HINT_NONE), "set_trigger_on_ready", "is_trigger_on_ready");
+	ClassDB::bind_method(D_METHOD("set_trigger_on", "trigger_on"), &AmplitudeEvent2D::set_trigger_on);
+	ClassDB::bind_method(D_METHOD("get_trigger_on"), &AmplitudeEvent2D::get_trigger_on);
+	ADD_PROPERTY(PropertyInfo(Variant::INT, "trigger_on", PROPERTY_HINT_ENUM, "None,Enter Tree,Ready"), "set_trigger_on", "get_trigger_on");
 
-	ADD_SIGNAL(MethodInfo("event_triggered", PropertyInfo(Variant::STRING, "event", PROPERTY_HINT_NONE)));
+	ClassDB::bind_method(D_METHOD("set_cancel_on", "cancel_on"), &AmplitudeEvent2D::set_cancel_on);
+	ClassDB::bind_method(D_METHOD("get_cancel_on"), &AmplitudeEvent2D::get_cancel_on);
+	ADD_PROPERTY(PropertyInfo(Variant::INT, "cancel_on", PROPERTY_HINT_ENUM, "None,Exit Tree"), "set_cancel_on", "get_cancel_on");
+
+	ClassDB::bind_method(D_METHOD("set_directivity", "directivity"), &AmplitudeEvent2D::set_directivity);
+	ClassDB::bind_method(D_METHOD("get_directivity"), &AmplitudeEvent2D::get_directivity);
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "directivity", PROPERTY_HINT_RANGE, "0,1,0.01"), "set_directivity", "get_directivity");
+
+	ClassDB::bind_method(D_METHOD("set_directivity_sharpness", "sharpness"), &AmplitudeEvent2D::set_directivity_sharpness);
+	ClassDB::bind_method(D_METHOD("get_directivity_sharpness"), &AmplitudeEvent2D::get_directivity_sharpness);
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "directivity_sharpness", PROPERTY_HINT_RANGE, "1,16,0.1,or_greater"), "set_directivity_sharpness", "get_directivity_sharpness");
+
+	ClassDB::bind_method(D_METHOD("set_depth", "depth"), &AmplitudeEvent2D::set_depth);
+	ClassDB::bind_method(D_METHOD("get_depth"), &AmplitudeEvent2D::get_depth);
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "depth"), "set_depth", "get_depth");
+
+	ClassDB::bind_method(D_METHOD("trigger"), &AmplitudeEvent2D::trigger);
+	ClassDB::bind_method(D_METHOD("cancel_all"), &AmplitudeEvent2D::cancel_all);
+	ClassDB::bind_method(D_METHOD("is_running"), &AmplitudeEvent2D::is_running);
+	ClassDB::bind_method(D_METHOD("_on_handle_finished", "aborted", "handle_id"), &AmplitudeEvent2D::_on_handle_finished);
+
+	BIND_ENUM_CONSTANT(TRIGGER_ON_NONE);
+	BIND_ENUM_CONSTANT(TRIGGER_ON_ENTER_TREE);
+	BIND_ENUM_CONSTANT(TRIGGER_ON_READY);
+	BIND_ENUM_CONSTANT(CANCEL_ON_NONE);
+	BIND_ENUM_CONSTANT(CANCEL_ON_EXIT_TREE);
+
+	ADD_SIGNAL(MethodInfo("triggered", PropertyInfo(Variant::OBJECT, "handle")));
+	ADD_SIGNAL(MethodInfo("finished", PropertyInfo(Variant::OBJECT, "handle"), PropertyInfo(Variant::BOOL, "aborted")));
 }
 
-void AmplitudeEvent2D::_ready() {
-	if (_trigger_on_ready) {
-		trigger();
+void AmplitudeEvent2D::_notification(int p_what) {
+	switch (p_what) {
+		case NOTIFICATION_ENTER_TREE: {
+			if (Engine::get_singleton()->is_editor_hint() || _registered) {
+				return;
+			}
+			_registered = true;
+			AmplitudeService::get().register_client(this);
+			if (_trigger_on == TRIGGER_ON_ENTER_TREE) {
+				trigger();
+			}
+		} break;
+		case NOTIFICATION_READY: {
+			if (_registered && _trigger_on == TRIGGER_ON_READY) {
+				trigger();
+			}
+		} break;
+		case NOTIFICATION_EXIT_TREE: {
+			if (!_registered) {
+				return;
+			}
+			_registered = false;
+			AmplitudeService::get().unregister_client(this);
+			_core.exit_tree(_cancel_on == CANCEL_ON_EXIT_TREE);
+			update_process();
+		} break;
+		case NOTIFICATION_PROCESS: {
+			push_private_transform();
+		} break;
 	}
 }
 
-void AmplitudeEvent2D::_enter_tree() {
-	if (Engine::get_singleton()->is_editor_hint() || _registered) {
-		return;
+void AmplitudeEvent2D::push_private_transform() {
+	if (_core.entity().valid() && is_inside_tree()) {
+		_core.entity().push_transform_2d(get_global_transform(), _depth, amplitude_godot::scene_units_per_meter());
 	}
-	_registered = true;
-	AmplitudeService::get().register_client(this);
 }
 
-void AmplitudeEvent2D::_exit_tree() {
-	_trigger_pending = false;
-	cancel();
-	if (!_registered) {
-		return;
+void AmplitudeEvent2D::sync_private_entity() {
+	_core.entity().set_directivity(_directivity, _sharpness);
+	_core.ensure_private_entity();
+	push_private_transform();
+}
+
+void AmplitudeEvent2D::update_process() {
+	set_process(_registered && _core.entity().valid());
+}
+
+void AmplitudeEvent2D::_on_handle_finished(bool aborted, int64_t handle_id) {
+	const uint64_t id = get_instance_id();
+	_core.on_handle_finished(aborted, handle_id);
+	// A handler may have freed this node.
+	if (ObjectDB::get_instance(id) != nullptr) {
+		update_process();
 	}
-	_registered = false;
-	AmplitudeService::get().unregister_client(this);
-	on_engine_stopping();
-}
-
-void AmplitudeEvent2D::_process(double delta) {
-	if (!_has_position || !_core.valid()) {
-		return;
-	}
-	_core.push_transform_2d(get_global_transform(), 0.0f, amplitude_godot::scene_units_per_meter());
-}
-
-void AmplitudeEvent2D::set_has_position(bool has_position) {
-	_has_position = has_position;
-}
-
-bool AmplitudeEvent2D::has_position() const {
-	return _has_position;
 }
 
 void AmplitudeEvent2D::on_engine_started() {
-	_core.create(static_cast<uint64_t>(get_instance_id()));
-	_process(0.0);
-	if (_trigger_pending) {
-		_trigger_pending = false;
-		trigger();
+	_engine_stopping = false;
+	if (_core.has_pending() && !_deferred_posted) {
+		// Fires once, after every client has started.
+		_deferred_posted = true;
+		const uint64_t id = get_instance_id();
+		AmplitudeService::get().post([id]() {
+			if (auto *self = Object::cast_to<AmplitudeEvent2D>(ObjectDB::get_instance(id))) {
+				self->run_deferred_triggers();
+			}
+		});
 	}
 }
 
 void AmplitudeEvent2D::on_engine_stopping() {
-	// Event instances must not outlive the engine.
-	_canceler = EventCanceler();
-	_core.release();
+	_engine_stopping = true;
+	const uint64_t id = get_instance_id();
+	// Events do not trigger again by themselves after a restart: they are actions, not a state.
+	_core.engine_stopping();
+	if (ObjectDB::get_instance(id) != nullptr) {
+		update_process();
+	}
 }
 
-void AmplitudeEvent2D::trigger() {
-	if (_event_name.is_empty() || Engine::get_singleton()->is_editor_hint()) {
+void AmplitudeEvent2D::run_deferred_triggers() {
+	_deferred_posted = false;
+	if (!_registered || !_core.has_pending() || !AmplitudeService::get().is_running() || _engine_stopping) {
 		return;
 	}
-	if (!_core.sdk().Valid()) {
-		_trigger_pending = true;
-		return;
-	}
-	_canceler = amEngine->Trigger(AmString(_event_name.utf8().get_data()), _core.sdk());
-	emit_signal("event_triggered", _event_name);
-}
-
-void AmplitudeEvent2D::cancel() {
-	_trigger_pending = false;
-	if (_canceler.Valid()) {
-		_canceler.Cancel();
+	const uint64_t id = get_instance_id();
+	sync_private_entity();
+	_core.fire_pending(_event);
+	if (ObjectDB::get_instance(id) != nullptr) {
+		update_process();
 	}
 }
 
-bool AmplitudeEvent2D::is_triggered() const {
-	return _canceler.Valid();
+void AmplitudeEvent2D::set_event(const Ref<AmplitudeEventRef> &event) {
+	_event = event;
 }
 
-void AmplitudeEvent2D::set_event(const String &name) {
-	_event_name = name;
+Ref<AmplitudeEventRef> AmplitudeEvent2D::get_event() const {
+	return _event;
 }
 
-String AmplitudeEvent2D::get_event() const {
-	return _event_name;
+void AmplitudeEvent2D::set_trigger_on(TriggerOn trigger_on) {
+	_trigger_on = trigger_on;
 }
 
-void AmplitudeEvent2D::set_trigger_on_ready(bool trigger_on_ready) {
-	_trigger_on_ready = trigger_on_ready;
+AmplitudeEvent2D::TriggerOn AmplitudeEvent2D::get_trigger_on() const {
+	return _trigger_on;
+}
 
-	if (is_inside_tree() && trigger_on_ready) {
-		trigger();
+void AmplitudeEvent2D::set_cancel_on(CancelOn cancel_on) {
+	_cancel_on = cancel_on;
+}
+
+AmplitudeEvent2D::CancelOn AmplitudeEvent2D::get_cancel_on() const {
+	return _cancel_on;
+}
+
+void AmplitudeEvent2D::set_directivity(float directivity) {
+	_directivity = CLAMP(directivity, 0.0f, 1.0f);
+	_core.entity().set_directivity(_directivity, _sharpness);
+}
+
+float AmplitudeEvent2D::get_directivity() const {
+	return _directivity;
+}
+
+void AmplitudeEvent2D::set_directivity_sharpness(float sharpness) {
+	_sharpness = MAX(sharpness, 1.0f);
+	_core.entity().set_directivity(_directivity, _sharpness);
+}
+
+float AmplitudeEvent2D::get_directivity_sharpness() const {
+	return _sharpness;
+}
+
+void AmplitudeEvent2D::set_depth(float depth) {
+	_depth = depth;
+}
+
+float AmplitudeEvent2D::get_depth() const {
+	return _depth;
+}
+
+Ref<AmplitudeEventHandle> AmplitudeEvent2D::trigger() {
+	if (Engine::get_singleton()->is_editor_hint()) {
+		return Ref<AmplitudeEventHandle>();
+	}
+	if (!is_inside_tree()) {
+		UtilityFunctions::push_error("[Amplitude] AmplitudeEvent2D.trigger() needs the node to be in the scene tree");
+		return Ref<AmplitudeEventHandle>();
+	}
+	if (_event.is_null()) {
+		UtilityFunctions::push_error("[Amplitude] AmplitudeEvent2D: no event is assigned");
+		return Ref<AmplitudeEventHandle>();
+	}
+	if (!AmplitudeService::get().is_running() || _engine_stopping) {
+		// Fires once all clients have started; the handle is bound then.
+		return _core.defer();
+	}
+	const uint64_t id = get_instance_id();
+	sync_private_entity();
+	const Ref<AmplitudeEventHandle> handle = _core.trigger_now(_event);
+	_core.release_idle_entity();
+	if (handle.is_valid()) {
+		emit_signal("triggered", handle);
+	}
+	// A handler may have freed this node.
+	if (ObjectDB::get_instance(id) != nullptr) {
+		update_process();
+	}
+	return handle;
+}
+
+void AmplitudeEvent2D::cancel_all() {
+	const uint64_t id = get_instance_id();
+	_core.cancel_all();
+	if (ObjectDB::get_instance(id) != nullptr) {
+		update_process();
 	}
 }
 
-bool AmplitudeEvent2D::is_trigger_on_ready() const {
-	return _trigger_on_ready;
+bool AmplitudeEvent2D::is_running() const {
+	return _core.is_running();
 }
 
 void AmplitudeEvent3D::_bind_methods() {
-	ClassDB::bind_method(D_METHOD("set_has_position", "has_position"), &AmplitudeEvent3D::set_has_position);
-	ClassDB::bind_method(D_METHOD("has_position"), &AmplitudeEvent3D::has_position);
-	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "has_position", PROPERTY_HINT_NONE), "set_has_position", "has_position");
-
-	ClassDB::bind_method(D_METHOD("trigger"), &AmplitudeEvent3D::trigger);
-	ClassDB::bind_method(D_METHOD("cancel"), &AmplitudeEvent3D::cancel);
-	ClassDB::bind_method(D_METHOD("is_triggered"), &AmplitudeEvent3D::is_triggered);
-
 	ClassDB::bind_method(D_METHOD("set_event", "event"), &AmplitudeEvent3D::set_event);
 	ClassDB::bind_method(D_METHOD("get_event"), &AmplitudeEvent3D::get_event);
-	ADD_PROPERTY(PropertyInfo(Variant::STRING, "event", PROPERTY_HINT_NONE), "set_event", "get_event");
+	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "event", PROPERTY_HINT_RESOURCE_TYPE, "AmplitudeEventRef"), "set_event", "get_event");
 
-	ClassDB::bind_method(D_METHOD("set_trigger_on_ready", "trigger_on_ready"), &AmplitudeEvent3D::set_trigger_on_ready);
-	ClassDB::bind_method(D_METHOD("is_trigger_on_ready"), &AmplitudeEvent3D::is_trigger_on_ready);
-	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "trigger_on_ready", PROPERTY_HINT_NONE), "set_trigger_on_ready", "is_trigger_on_ready");
+	ClassDB::bind_method(D_METHOD("set_trigger_on", "trigger_on"), &AmplitudeEvent3D::set_trigger_on);
+	ClassDB::bind_method(D_METHOD("get_trigger_on"), &AmplitudeEvent3D::get_trigger_on);
+	ADD_PROPERTY(PropertyInfo(Variant::INT, "trigger_on", PROPERTY_HINT_ENUM, "None,Enter Tree,Ready"), "set_trigger_on", "get_trigger_on");
 
-	ADD_SIGNAL(MethodInfo("event_triggered", PropertyInfo(Variant::STRING, "event", PROPERTY_HINT_NONE)));
+	ClassDB::bind_method(D_METHOD("set_cancel_on", "cancel_on"), &AmplitudeEvent3D::set_cancel_on);
+	ClassDB::bind_method(D_METHOD("get_cancel_on"), &AmplitudeEvent3D::get_cancel_on);
+	ADD_PROPERTY(PropertyInfo(Variant::INT, "cancel_on", PROPERTY_HINT_ENUM, "None,Exit Tree"), "set_cancel_on", "get_cancel_on");
+
+	ClassDB::bind_method(D_METHOD("set_directivity", "directivity"), &AmplitudeEvent3D::set_directivity);
+	ClassDB::bind_method(D_METHOD("get_directivity"), &AmplitudeEvent3D::get_directivity);
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "directivity", PROPERTY_HINT_RANGE, "0,1,0.01"), "set_directivity", "get_directivity");
+
+	ClassDB::bind_method(D_METHOD("set_directivity_sharpness", "sharpness"), &AmplitudeEvent3D::set_directivity_sharpness);
+	ClassDB::bind_method(D_METHOD("get_directivity_sharpness"), &AmplitudeEvent3D::get_directivity_sharpness);
+	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "directivity_sharpness", PROPERTY_HINT_RANGE, "1,16,0.1,or_greater"), "set_directivity_sharpness", "get_directivity_sharpness");
+
+	ClassDB::bind_method(D_METHOD("trigger"), &AmplitudeEvent3D::trigger);
+	ClassDB::bind_method(D_METHOD("cancel_all"), &AmplitudeEvent3D::cancel_all);
+	ClassDB::bind_method(D_METHOD("is_running"), &AmplitudeEvent3D::is_running);
+	ClassDB::bind_method(D_METHOD("_on_handle_finished", "aborted", "handle_id"), &AmplitudeEvent3D::_on_handle_finished);
+
+	BIND_ENUM_CONSTANT(TRIGGER_ON_NONE);
+	BIND_ENUM_CONSTANT(TRIGGER_ON_ENTER_TREE);
+	BIND_ENUM_CONSTANT(TRIGGER_ON_READY);
+	BIND_ENUM_CONSTANT(CANCEL_ON_NONE);
+	BIND_ENUM_CONSTANT(CANCEL_ON_EXIT_TREE);
+
+	ADD_SIGNAL(MethodInfo("triggered", PropertyInfo(Variant::OBJECT, "handle")));
+	ADD_SIGNAL(MethodInfo("finished", PropertyInfo(Variant::OBJECT, "handle"), PropertyInfo(Variant::BOOL, "aborted")));
 }
 
-void AmplitudeEvent3D::_ready() {
-	if (_trigger_on_ready) {
-		trigger();
+void AmplitudeEvent3D::_notification(int p_what) {
+	switch (p_what) {
+		case NOTIFICATION_ENTER_TREE: {
+			if (Engine::get_singleton()->is_editor_hint() || _registered) {
+				return;
+			}
+			_registered = true;
+			AmplitudeService::get().register_client(this);
+			if (_trigger_on == TRIGGER_ON_ENTER_TREE) {
+				trigger();
+			}
+		} break;
+		case NOTIFICATION_READY: {
+			if (_registered && _trigger_on == TRIGGER_ON_READY) {
+				trigger();
+			}
+		} break;
+		case NOTIFICATION_EXIT_TREE: {
+			if (!_registered) {
+				return;
+			}
+			_registered = false;
+			AmplitudeService::get().unregister_client(this);
+			_core.exit_tree(_cancel_on == CANCEL_ON_EXIT_TREE);
+			update_process();
+		} break;
+		case NOTIFICATION_PROCESS: {
+			push_private_transform();
+		} break;
 	}
 }
 
-void AmplitudeEvent3D::_enter_tree() {
-	if (Engine::get_singleton()->is_editor_hint() || _registered) {
-		return;
+void AmplitudeEvent3D::push_private_transform() {
+	if (_core.entity().valid() && is_inside_tree()) {
+		_core.entity().push_transform_3d(get_global_transform(), amplitude_godot::scene_units_per_meter());
 	}
-	_registered = true;
-	AmplitudeService::get().register_client(this);
 }
 
-void AmplitudeEvent3D::_exit_tree() {
-	_trigger_pending = false;
-	cancel();
-	if (!_registered) {
-		return;
+void AmplitudeEvent3D::sync_private_entity() {
+	_core.entity().set_directivity(_directivity, _sharpness);
+	_core.ensure_private_entity();
+	push_private_transform();
+}
+
+void AmplitudeEvent3D::update_process() {
+	set_process(_registered && _core.entity().valid());
+}
+
+void AmplitudeEvent3D::_on_handle_finished(bool aborted, int64_t handle_id) {
+	const uint64_t id = get_instance_id();
+	_core.on_handle_finished(aborted, handle_id);
+	// A handler may have freed this node.
+	if (ObjectDB::get_instance(id) != nullptr) {
+		update_process();
 	}
-	_registered = false;
-	AmplitudeService::get().unregister_client(this);
-	on_engine_stopping();
-}
-
-void AmplitudeEvent3D::_process(double delta) {
-	if (!_has_position || !_core.valid()) {
-		return;
-	}
-	_core.push_transform_3d(get_global_transform(), amplitude_godot::scene_units_per_meter());
-}
-
-void AmplitudeEvent3D::set_has_position(bool has_position) {
-	_has_position = has_position;
-}
-
-bool AmplitudeEvent3D::has_position() const {
-	return _has_position;
 }
 
 void AmplitudeEvent3D::on_engine_started() {
-	_core.create(static_cast<uint64_t>(get_instance_id()));
-	_process(0.0);
-	if (_trigger_pending) {
-		_trigger_pending = false;
-		trigger();
+	_engine_stopping = false;
+	if (_core.has_pending() && !_deferred_posted) {
+		// Fires once, after every client has started.
+		_deferred_posted = true;
+		const uint64_t id = get_instance_id();
+		AmplitudeService::get().post([id]() {
+			if (auto *self = Object::cast_to<AmplitudeEvent3D>(ObjectDB::get_instance(id))) {
+				self->run_deferred_triggers();
+			}
+		});
 	}
 }
 
 void AmplitudeEvent3D::on_engine_stopping() {
-	// Event instances must not outlive the engine.
-	_canceler = EventCanceler();
-	_core.release();
+	_engine_stopping = true;
+	const uint64_t id = get_instance_id();
+	// Events do not trigger again by themselves after a restart: they are actions, not a state.
+	_core.engine_stopping();
+	if (ObjectDB::get_instance(id) != nullptr) {
+		update_process();
+	}
 }
 
-void AmplitudeEvent3D::trigger() {
-	if (_event_name.is_empty() || Engine::get_singleton()->is_editor_hint()) {
+void AmplitudeEvent3D::run_deferred_triggers() {
+	_deferred_posted = false;
+	if (!_registered || !_core.has_pending() || !AmplitudeService::get().is_running() || _engine_stopping) {
 		return;
 	}
-	if (!_core.sdk().Valid()) {
-		_trigger_pending = true;
-		return;
-	}
-	_canceler = amEngine->Trigger(AmString(_event_name.utf8().get_data()), _core.sdk());
-	emit_signal("event_triggered", _event_name);
-}
-
-void AmplitudeEvent3D::cancel() {
-	_trigger_pending = false;
-	if (_canceler.Valid()) {
-		_canceler.Cancel();
+	const uint64_t id = get_instance_id();
+	sync_private_entity();
+	_core.fire_pending(_event);
+	if (ObjectDB::get_instance(id) != nullptr) {
+		update_process();
 	}
 }
 
-bool AmplitudeEvent3D::is_triggered() const {
-	return _canceler.Valid();
+void AmplitudeEvent3D::set_event(const Ref<AmplitudeEventRef> &event) {
+	_event = event;
 }
 
-void AmplitudeEvent3D::set_event(const String &name) {
-	_event_name = name;
+Ref<AmplitudeEventRef> AmplitudeEvent3D::get_event() const {
+	return _event;
 }
 
-String AmplitudeEvent3D::get_event() const {
-	return _event_name;
+void AmplitudeEvent3D::set_trigger_on(TriggerOn trigger_on) {
+	_trigger_on = trigger_on;
 }
 
-void AmplitudeEvent3D::set_trigger_on_ready(bool trigger_on_ready) {
-	_trigger_on_ready = trigger_on_ready;
+AmplitudeEvent3D::TriggerOn AmplitudeEvent3D::get_trigger_on() const {
+	return _trigger_on;
+}
 
-	if (is_inside_tree() && trigger_on_ready) {
-		trigger();
+void AmplitudeEvent3D::set_cancel_on(CancelOn cancel_on) {
+	_cancel_on = cancel_on;
+}
+
+AmplitudeEvent3D::CancelOn AmplitudeEvent3D::get_cancel_on() const {
+	return _cancel_on;
+}
+
+void AmplitudeEvent3D::set_directivity(float directivity) {
+	_directivity = CLAMP(directivity, 0.0f, 1.0f);
+	_core.entity().set_directivity(_directivity, _sharpness);
+}
+
+float AmplitudeEvent3D::get_directivity() const {
+	return _directivity;
+}
+
+void AmplitudeEvent3D::set_directivity_sharpness(float sharpness) {
+	_sharpness = MAX(sharpness, 1.0f);
+	_core.entity().set_directivity(_directivity, _sharpness);
+}
+
+float AmplitudeEvent3D::get_directivity_sharpness() const {
+	return _sharpness;
+}
+
+Ref<AmplitudeEventHandle> AmplitudeEvent3D::trigger() {
+	if (Engine::get_singleton()->is_editor_hint()) {
+		return Ref<AmplitudeEventHandle>();
+	}
+	if (!is_inside_tree()) {
+		UtilityFunctions::push_error("[Amplitude] AmplitudeEvent3D.trigger() needs the node to be in the scene tree");
+		return Ref<AmplitudeEventHandle>();
+	}
+	if (_event.is_null()) {
+		UtilityFunctions::push_error("[Amplitude] AmplitudeEvent3D: no event is assigned");
+		return Ref<AmplitudeEventHandle>();
+	}
+	if (!AmplitudeService::get().is_running() || _engine_stopping) {
+		// Fires once all clients have started; the handle is bound then.
+		return _core.defer();
+	}
+	const uint64_t id = get_instance_id();
+	sync_private_entity();
+	const Ref<AmplitudeEventHandle> handle = _core.trigger_now(_event);
+	_core.release_idle_entity();
+	if (handle.is_valid()) {
+		emit_signal("triggered", handle);
+	}
+	// A handler may have freed this node.
+	if (ObjectDB::get_instance(id) != nullptr) {
+		update_process();
+	}
+	return handle;
+}
+
+void AmplitudeEvent3D::cancel_all() {
+	const uint64_t id = get_instance_id();
+	_core.cancel_all();
+	if (ObjectDB::get_instance(id) != nullptr) {
+		update_process();
 	}
 }
 
-bool AmplitudeEvent3D::is_trigger_on_ready() const {
-	return _trigger_on_ready;
+bool AmplitudeEvent3D::is_running() const {
+	return _core.is_running();
 }
