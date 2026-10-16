@@ -19,6 +19,7 @@ LEGACY_EXCLUDE = [
 # Each task appends its own entries.
 UNIT_TEST_SOURCES = [
     "src/runtime/main_thread_queue.cpp",
+    "src/runtime/bank_registry.cpp",
 ]
 
 # Maps a (godot platform, arch) pair to the SDK's lib/<dir> name.
