@@ -12,8 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-#ifndef AMPLITUDE_REGISTER_TYPES_H
-#define AMPLITUDE_REGISTER_TYPES_H
+#pragma once
 
 #include <godot_cpp/core/class_db.hpp>
 
@@ -21,5 +20,3 @@ using namespace godot;
 
 void initialize_amplitude_module(ModuleInitializationLevel p_level);
 void uninitialize_amplitude_module(ModuleInitializationLevel p_level);
-
-#endif // AMPLITUDE_REGISTER_TYPES_H

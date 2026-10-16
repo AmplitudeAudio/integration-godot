@@ -1,0 +1,15 @@
+[configuration]
+
+entry_symbol = "amplitude_init"
+compatibility_minimum = "4.3"
+reloadable = false
+
+[libraries]
+
+macos.debug.arm64 = "res://addons/AmplitudeAudio/bin/macos/libamplitudeaudio.macos.template_debug.arm64.framework"
+macos.editor.arm64 = "res://addons/AmplitudeAudio/bin/macos/libamplitudeaudio.macos.template_debug.arm64.framework"
+
+[dependencies]
+
+macos.debug.arm64 = { "res://addons/AmplitudeAudio/bin/macos/libAmplitude_d.dylib": "" }
+macos.editor.arm64 = { "res://addons/AmplitudeAudio/bin/macos/libAmplitude_d.dylib": "" }

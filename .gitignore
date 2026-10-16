@@ -64,3 +64,7 @@ demo/addons/AmplitudeAudio/bin/
 demo/amplitude/build/
 demo/amplitude/build.ampk
 .scons_cache/
+*.os
+*.o
+*.a
+.sconsign*.dblite

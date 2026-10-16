@@ -10,7 +10,7 @@ config_version=5
 
 [amplitude_audio]
 
-project_settings/path="res://addons/AmplitudeAudio/tests/amplitude_project/build"
+project_settings/path="res://amplitude/build"
 project_settings/init_bank="init.ambank"
 project_settings/engine_config="pc.config.amconfig"
 user_settings/suspend_on_focus_lost=false
@@ -24,8 +24,6 @@ run/max_fps=60
 
 [autoload]
 
-AmplitudeRuntimeManager="res://addons/AmplitudeAudio/scripts/amplitude_audio_runtime_manager.gd"
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/AmplitudeAudio/plugin.cfg")
