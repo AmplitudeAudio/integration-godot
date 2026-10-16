@@ -80,6 +80,8 @@ TEST_CASE("unload decrements; sdk unload only at zero") {
 	BankRegistry reg(fake.callbacks());
 	reg.load("a.ambank");
 	reg.load("a.ambank");
+	fake.finalize_result = true;
+	reg.update(); // no batch in flight any more, so the unload below is immediate
 
 	reg.unload("a.ambank");
 	CHECK(reg.ref_count("a.ambank") == 1);
@@ -168,17 +170,20 @@ TEST_CASE("unload_all unloads every bank once regardless of ref_count") {
 	reg.load("a.ambank", [&fired](const std::string &) { ++fired; });
 	reg.load("a.ambank");
 	reg.load("b.ambank");
+	fake.finalize_result = true;
+	reg.update(); // a Loaded, b sent in a second batch
+	reg.update(); // b Loaded
 
 	reg.unload_all();
 
-	CHECK(fake.unloaded.size() == 2);
+	REQUIRE(fake.unloaded.size() == 2);
 	std::vector<uint64_t> ids = fake.unloaded;
 	std::sort(ids.begin(), ids.end());
 	CHECK(ids == std::vector<uint64_t>{ 1, 2 });
 	CHECK(reg.ref_count("a.ambank") == 0);
 	CHECK(reg.ref_count("b.ambank") == 0);
 	CHECK_FALSE(reg.has_pending());
-	CHECK(fired == 0);
+	CHECK(fired == 1); // only the loaded one fired, from the updates above
 }
 
 TEST_CASE("loading a bank already Loaded fires on_loaded immediately") {
@@ -196,7 +201,7 @@ TEST_CASE("loading a bank already Loaded fires on_loaded immediately") {
 	CHECK(fake.start_calls == 1);
 }
 
-TEST_CASE("unloading a Pending bank unloads it once and never finalizes or fires its waiter") {
+TEST_CASE("unloading a Pending bank defers the sdk unload to the batch finalize and never fires its waiter") {
 	Fake fake;
 	BankRegistry reg(fake.callbacks());
 	int fired = 0;
@@ -204,16 +209,20 @@ TEST_CASE("unloading a Pending bank unloads it once and never finalizes or fires
 
 	reg.unload("a.ambank");
 
-	REQUIRE(fake.unloaded.size() == 1);
-	CHECK(fake.unloaded[0] == 1);
+	CHECK(fake.unloaded.empty());
 	CHECK(reg.ref_count("a.ambank") == 0);
+	CHECK_FALSE(reg.is_loaded("a.ambank"));
 	CHECK_FALSE(reg.has_pending());
 
 	fake.finalize_result = true;
 	reg.update();
 
-	CHECK(fake.finalize_calls == 0);
+	REQUIRE(fake.unloaded.size() == 1);
+	CHECK(fake.unloaded[0] == 1);
 	CHECK(fired == 0);
+	CHECK_FALSE(reg.is_batch_in_flight());
+
+	reg.update();
 	CHECK(fake.unloaded.size() == 1);
 }
 
@@ -278,4 +287,199 @@ TEST_CASE("a waiter may load another bank during update") {
 	CHECK(b_fired == 1);
 	CHECK(reg.is_loaded("b.ambank"));
 	CHECK_FALSE(reg.has_pending());
+}
+
+TEST_CASE("load during in-flight batch is queued, not sent to sdk") {
+	Fake fake;
+	BankRegistry reg(fake.callbacks());
+	int b_fired = 0;
+	reg.load("a.ambank");
+	REQUIRE(fake.start_calls == 1);
+
+	CHECK(reg.load("b.ambank", [&b_fired](const std::string &) { ++b_fired; }));
+	CHECK(fake.load_calls == 1);
+	CHECK(reg.ref_count("b.ambank") == 1);
+	CHECK(reg.has_pending());
+
+	fake.finalize_result = true;
+	reg.update();
+	CHECK(fake.load_calls == 2);
+	CHECK(fake.start_calls == 2);
+	CHECK(reg.is_loaded("a.ambank"));
+	CHECK_FALSE(reg.is_loaded("b.ambank"));
+	CHECK(reg.is_batch_in_flight());
+
+	reg.update();
+	CHECK(reg.is_loaded("b.ambank"));
+	CHECK(b_fired == 1);
+	CHECK(fake.start_calls == 2);
+	CHECK_FALSE(reg.is_batch_in_flight());
+}
+
+TEST_CASE("a queued bank whose sdk load fails is dropped without firing its waiter") {
+	Fake fake;
+	BankRegistry reg(fake.callbacks());
+	int fired = 0;
+	reg.load("a.ambank");
+	reg.load("b.ambank", [&fired](const std::string &) { ++fired; });
+	fake.load_succeeds = false;
+	fake.finalize_result = true;
+
+	reg.update();
+
+	CHECK(reg.ref_count("b.ambank") == 0);
+	CHECK(fake.start_calls == 1);
+	CHECK_FALSE(reg.is_batch_in_flight());
+	CHECK_FALSE(reg.has_pending());
+	CHECK(fired == 0);
+}
+
+TEST_CASE("two loads in one batch call start once") {
+	Fake fake;
+	BankRegistry reg(fake.callbacks());
+
+	reg.begin_batch();
+	reg.load("a.ambank");
+	reg.load("b.ambank");
+	CHECK(fake.load_calls == 2);
+	CHECK(fake.start_calls == 0);
+	reg.end_batch();
+
+	CHECK(fake.start_calls == 1);
+	CHECK(reg.is_batch_in_flight());
+	fake.finalize_result = true;
+	reg.update();
+	CHECK(reg.is_loaded("a.ambank"));
+	CHECK(reg.is_loaded("b.ambank"));
+	CHECK(fake.start_calls == 1);
+}
+
+TEST_CASE("an empty or fully failed batch does not call start") {
+	Fake fake;
+	BankRegistry reg(fake.callbacks());
+	reg.begin_batch();
+	reg.end_batch();
+	CHECK(fake.start_calls == 0);
+
+	fake.load_succeeds = false;
+	reg.begin_batch();
+	reg.load("a.ambank");
+	reg.end_batch();
+	CHECK(fake.start_calls == 0);
+	CHECK_FALSE(reg.is_batch_in_flight());
+}
+
+TEST_CASE("unload of Pending bank while batch in flight is deferred until finalize") {
+	Fake fake;
+	BankRegistry reg(fake.callbacks());
+	reg.load("a.ambank");
+	reg.load("b.ambank"); // queued
+
+	reg.unload("a.ambank");
+	CHECK(fake.unloaded.empty());
+	CHECK(reg.ref_count("a.ambank") == 0);
+	CHECK_FALSE(reg.is_loaded("a.ambank"));
+
+	fake.finalize_result = false;
+	reg.update();
+	CHECK(fake.unloaded.empty());
+	CHECK(reg.ref_count("a.ambank") == 0);
+	CHECK_FALSE(reg.is_loaded("a.ambank"));
+
+	fake.finalize_result = true;
+	reg.update();
+	REQUIRE(fake.unloaded.size() == 1);
+	CHECK(fake.unloaded[0] == 1);
+	CHECK(reg.ref_count("a.ambank") == 0);
+	CHECK_FALSE(reg.is_loaded("a.ambank"));
+}
+
+TEST_CASE("unload of a Loaded bank while another batch is in flight is deferred") {
+	Fake fake;
+	BankRegistry reg(fake.callbacks());
+	reg.load("a.ambank");
+	reg.load("b.ambank");
+	fake.finalize_result = true;
+	reg.update(); // a Loaded, b in flight
+	fake.finalize_result = false;
+
+	reg.unload("a.ambank");
+
+	CHECK(fake.unloaded.empty());
+	CHECK_FALSE(reg.is_loaded("a.ambank"));
+	fake.finalize_result = true;
+	reg.update();
+	REQUIRE(fake.unloaded.size() == 1);
+	CHECK(fake.unloaded[0] == 1);
+}
+
+TEST_CASE("unload of Queued bank never calls sdk") {
+	Fake fake;
+	BankRegistry reg(fake.callbacks());
+	reg.load("a.ambank");
+	reg.load("b.ambank");
+
+	reg.unload("b.ambank");
+	CHECK(reg.ref_count("b.ambank") == 0);
+
+	fake.finalize_result = true;
+	reg.update();
+
+	CHECK(fake.load_calls == 1);
+	CHECK(fake.start_calls == 1);
+	CHECK(fake.unloaded.empty());
+	CHECK_FALSE(reg.has_pending());
+}
+
+TEST_CASE("reload of a bank pending unload cancels the unload") {
+	Fake fake;
+	BankRegistry reg(fake.callbacks());
+	int fired = 0;
+	reg.load("a.ambank");
+	reg.unload("a.ambank");
+
+	CHECK(reg.load("a.ambank", [&fired](const std::string &) { ++fired; }));
+	CHECK(reg.ref_count("a.ambank") == 1);
+	CHECK(fake.load_calls == 1);
+
+	fake.finalize_result = true;
+	reg.update();
+
+	CHECK(fake.unloaded.empty());
+	CHECK(reg.is_loaded("a.ambank"));
+	CHECK(fired == 1);
+}
+
+TEST_CASE("is_batch_in_flight reflects start/finalize") {
+	Fake fake;
+	BankRegistry reg(fake.callbacks());
+	CHECK_FALSE(reg.is_batch_in_flight());
+
+	reg.load("a.ambank");
+	CHECK(reg.is_batch_in_flight());
+
+	reg.update();
+	CHECK(reg.is_batch_in_flight());
+
+	fake.finalize_result = true;
+	reg.update();
+	CHECK_FALSE(reg.is_batch_in_flight());
+}
+
+TEST_CASE("settle finalizes without starting queued banks or firing waiters") {
+	Fake fake;
+	BankRegistry reg(fake.callbacks());
+	int fired = 0;
+	reg.load("a.ambank", [&fired](const std::string &) { ++fired; });
+	reg.load("b.ambank"); // queued
+
+	CHECK_FALSE(reg.settle());
+	fake.finalize_result = true;
+	CHECK(reg.settle());
+	CHECK(fake.start_calls == 1);
+	CHECK(fired == 0);
+
+	reg.unload_all();
+	REQUIRE(fake.unloaded.size() == 1); // b was never sent to the sdk
+	CHECK(fake.unloaded[0] == 1);
 }
