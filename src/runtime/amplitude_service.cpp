@@ -177,6 +177,13 @@ void AmplitudeService::unload_bank(const std::string &file) {
 	// was never announced, so its removal is not either.
 	const bool was_loaded = m_banks.is_loaded(file);
 	m_banks.unload(file);
+	if (m_starting) {
+		// Init banks are announced after engine_started; one unloaded in the meantime is never announced.
+		if (m_banks.ref_count(file) == 0) {
+			m_deferred_loaded.erase(std::remove(m_deferred_loaded.begin(), m_deferred_loaded.end(), file), m_deferred_loaded.end());
+		}
+		return;
+	}
 	if (was_loaded && m_banks.ref_count(file) == 0 && m_on_bank_unloaded) {
 		m_on_bank_unloaded(file);
 	}
@@ -341,12 +348,23 @@ void AmplitudeService::tick(double delta_seconds) {
 	if (!m_running) {
 		return;
 	}
+	// Any sub-step may run user handlers (bank_loaded, posted callbacks) that stop the engine:
+	// bail out as soon as it is no longer running, since the SDK is gone.
 	m_banks.update();
+	if (!m_running) {
+		return;
+	}
 	// The SDK takes milliseconds.
 	amEngine->AdvanceFrame(static_cast<am::AmTime>(delta_seconds * 1000.0));
+	if (!m_running) {
+		return;
+	}
 	// Messages logged from the audio thread are queued until the next flush.
 	if (m_impl->logger) {
 		m_impl->logger->Flush();
+	}
+	if (!m_running) {
+		return;
 	}
 	m_queue.drain();
 }

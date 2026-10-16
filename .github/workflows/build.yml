@@ -30,7 +30,8 @@ jobs:
             platform: windows
             arch: x86_64
             sdk: x64-windows
-            desktop: true
+            build_editor: true
+            run_tests: true
             godot_zip: Godot_v4.3-stable_win64.exe.zip
             godot_bin: Godot_v4.3-stable_win64_console.exe
             flatc_zip: Windows.flatc.binary.zip
@@ -38,7 +39,8 @@ jobs:
             platform: linux
             arch: x86_64
             sdk: x86_64-linux
-            desktop: true
+            build_editor: true
+            run_tests: true
             godot_zip: Godot_v4.3-stable_linux.x86_64.zip
             godot_bin: Godot_v4.3-stable_linux.x86_64
             flatc_zip: Linux.flatc.binary.g++-13.zip
@@ -46,7 +48,8 @@ jobs:
             platform: macos
             arch: arm64
             sdk: arm64-macosx
-            desktop: true
+            build_editor: true
+            run_tests: true
             godot_zip: Godot_v4.3-stable_macos.universal.zip
             godot_bin: Godot.app/Contents/MacOS/Godot
             flatc_zip: Mac.flatc.binary.zip
@@ -58,22 +61,26 @@ jobs:
             platform: macos
             arch: x86_64
             sdk: x86_64-macosx
-            desktop: false
+            build_editor: true
+            run_tests: false
           - os: macos-14
             platform: ios
             arch: arm64
             sdk: arm64-iphoneos
-            desktop: false
+            build_editor: false
+            run_tests: false
           - os: ubuntu-22.04
             platform: android
             arch: arm64
             sdk: arm64-v8a-android
-            desktop: false
+            build_editor: false
+            run_tests: false
           - os: ubuntu-22.04
             platform: android
             arch: x86_64
             sdk: x86_64-android
-            desktop: false
+            build_editor: false
+            run_tests: false
     env:
       SDK_ROOT: ${{ github.workspace }}/sdk
       TOOLS_DIR: ${{ github.workspace }}/ci-tools
@@ -158,21 +165,21 @@ jobs:
         run: scons platform=${{ matrix.platform }} arch=${{ matrix.arch }} target=template_release -j4
 
       - name: Build editor
-        if: matrix.desktop
+        if: matrix.build_editor
         shell: bash
         env:
           AM_SDK_PATH: ${{ env.AM_SDK_DEBUG }}
         run: scons platform=${{ matrix.platform }} arch=${{ matrix.arch }} target=editor -j4
 
       - name: Unit tests
-        if: matrix.desktop
+        if: matrix.run_tests
         shell: bash
         env:
           AM_SDK_PATH: ${{ env.AM_SDK_DEBUG }}
         run: scons tests=yes platform=${{ matrix.platform }} arch=${{ matrix.arch }}
 
       - name: Cache Godot and flatc
-        if: matrix.desktop
+        if: matrix.run_tests
         id: tools-cache
         uses: actions/cache@v4
         with:
@@ -180,7 +187,7 @@ jobs:
           key: ci-tools-${{ matrix.os }}-${{ env.GODOT_VERSION }}-${{ env.FLATC_VERSION }}
 
       - name: Download Godot and flatc
-        if: matrix.desktop && steps.tools-cache.outputs.cache-hit != 'true'
+        if: matrix.run_tests && steps.tools-cache.outputs.cache-hit != 'true'
         shell: bash
         run: |
           mkdir -p "$TOOLS_DIR/godot" "$TOOLS_DIR/flatc" "$RUNNER_TEMP/dl"
@@ -192,7 +199,7 @@ jobs:
           python -I -m zipfile -e "$RUNNER_TEMP/dl/flatc.zip" "$TOOLS_DIR/flatc"
 
       - name: Make tools executable
-        if: matrix.desktop
+        if: matrix.run_tests
         shell: bash
         run: |
           chmod +x "$TOOLS_DIR/godot/${{ matrix.godot_bin }}" "$TOOLS_DIR"/flatc/flatc*
@@ -202,7 +209,7 @@ jobs:
           echo "GODOT=$TOOLS_DIR/godot/${{ matrix.godot_bin }}" >> "$GITHUB_ENV"
 
       - name: Integration tests (packaged build.ampk)
-        if: matrix.desktop
+        if: matrix.run_tests
         shell: bash
         env:
           AM_SDK_PATH: ${{ env.AM_SDK_DEBUG }}
@@ -213,7 +220,7 @@ jobs:
           bash tools/run_integration_tests.sh
 
       - name: Integration tests (loose files, no build.ampk)
-        if: matrix.desktop
+        if: matrix.run_tests
         shell: bash
         env:
           AM_SDK_PATH: ${{ env.AM_SDK_DEBUG }}

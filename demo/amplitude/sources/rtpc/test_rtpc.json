@@ -1,0 +1,1 @@
+{"id":2000000003,"name":"test_rtpc","min_value":0,"max_value":100,"default_value":50,"fade_settings":{"enabled":true,"fade_attack":{"duration":1000,"fader":"Linear"},"fade_release":{"duration":500,"fader":"Linear"}}}
