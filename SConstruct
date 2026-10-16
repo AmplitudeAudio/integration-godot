@@ -17,7 +17,9 @@ LEGACY_EXCLUDE = [
 
 # SDK-free / Godot-free sources compiled into the unit-test program (tests=yes).
 # Each task appends its own entries.
-UNIT_TEST_SOURCES = []
+UNIT_TEST_SOURCES = [
+    "src/runtime/main_thread_queue.cpp",
+]
 
 # Maps a (godot platform, arch) pair to the SDK's lib/<dir> name.
 SDK_PLATFORM_DIRS = {
@@ -107,8 +109,28 @@ else:
     lib_path = "{}/{}.{}".format(bin_dir, lib_stem, ext)
 
 if env["tests"] == "yes":
-    # Filled in by the test-harness task.
-    library = env.Program("bin/unit_tests", source=[Glob(s) for s in UNIT_TEST_SOURCES])
+    # Plain C++17 host program: it does not link godot-cpp or the SDK.
+    test_env = Environment(
+        CXXFLAGS=["-std=c++17"],
+        CPPPATH=["src", "tests/unit"],
+        LIBS=["pthread"] if platform == "linux" else [],
+    )
+    test_sources = Glob("tests/unit/*.cpp") + UNIT_TEST_SOURCES
+    test_program = test_env.Program("tests/unit/bin/unit_tests", source=test_sources)
+
+    def run_unit_tests(target, source, env):
+        import subprocess
+
+        result = subprocess.run([str(source[0])])
+        if result.returncode != 0:
+            print("Unit tests failed with exit code {}".format(result.returncode))
+        return result.returncode
+
+    run_tests = test_env.Command("tests/unit/bin/unit_tests.ran", test_program, run_unit_tests)
+    test_env.AlwaysBuild(run_tests)
+    # godot-cpp registers its library as a default target; drop it so only the tests build.
+    Default(None)
+    Default(run_tests)
 else:
     library = env.SharedLibrary(lib_path, source=sources)
 
@@ -124,5 +146,4 @@ else:
         return None
 
     AddPostAction(library, copy_sdk_libs)
-
-Default(library)
+    Default(library)

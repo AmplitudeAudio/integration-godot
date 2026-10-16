@@ -68,3 +68,6 @@ demo/amplitude/build.ampk
 *.o
 *.a
 .sconsign*.dblite
+
+# Unit-test harness output
+tests/unit/bin/
