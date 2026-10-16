@@ -1,0 +1,59 @@
+// Copyright (c) 2024-present Sparky Studios. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+#include "doctest.h"
+
+#include "runtime/coordinates.h"
+
+#include <SparkyStudios/Audio/Amplitude/Math/CartesianCoordinateSystem.h>
+
+using namespace SparkyStudios::Audio::Amplitude;
+using amplitude_godot::to_am_orientation;
+using amplitude_godot::to_am_position;
+
+namespace {
+void check_vec(const AmVector3 &actual, const AmVector3 &expected) {
+	for (int i = 0; i < 3; ++i) {
+		CHECK(actual[i] == doctest::Approx(expected[i]).epsilon(1e-5));
+	}
+}
+} // namespace
+
+TEST_CASE("godot up maps to sdk up") {
+	const CartesianCoordinateSystem sdk = CartesianCoordinateSystem::Default();
+	check_vec(to_am_position(0, 1, 0, 1), sdk.GetUpVector());
+}
+
+TEST_CASE("godot forward (-Z) maps to sdk forward") {
+	const CartesianCoordinateSystem sdk = CartesianCoordinateSystem::Default();
+	check_vec(to_am_position(0, 0, -1, 1), sdk.GetForwardVector());
+}
+
+TEST_CASE("godot right (+X) maps to sdk right") {
+	const CartesianCoordinateSystem sdk = CartesianCoordinateSystem::Default();
+	check_vec(to_am_position(1, 0, 0, 1), sdk.GetRightVector());
+}
+
+TEST_CASE("units_per_meter scales positions") {
+	check_vec(to_am_position(0, 2, 0, 2), to_am_position(0, 1, 0, 1));
+}
+
+TEST_CASE("orientation round-trips forward/up") {
+	const float forward[3] = { 0.0f, 0.0f, -1.0f };
+	const float up[3] = { 0.0f, 1.0f, 0.0f };
+	const Orientation o = to_am_orientation(forward, up);
+	const CartesianCoordinateSystem sdk = CartesianCoordinateSystem::Default();
+	check_vec(o.GetForward(), sdk.GetForwardVector());
+	check_vec(o.GetUp(), sdk.GetUpVector());
+}

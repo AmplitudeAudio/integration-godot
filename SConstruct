@@ -20,6 +20,7 @@ LEGACY_EXCLUDE = [
 UNIT_TEST_SOURCES = [
     "src/runtime/main_thread_queue.cpp",
     "src/runtime/bank_registry.cpp",
+    "src/runtime/coordinates.cpp",
 ]
 
 # Maps a (godot platform, arch) pair to the SDK's lib/<dir> name.
@@ -40,6 +41,30 @@ def sdk_platform_dir(platform, arch):
         return SDK_PLATFORM_DIRS[(platform, arch)]
     except KeyError:
         raise ValueError("Unsupported platform/arch combination: {}/{}".format(platform, arch))
+
+
+def sdk_config_defines(platform, arch, use_llvm=False):
+    """Platform/compiler/arch defines the SDK headers expect (mirrors the SDK's DetectPlatform.cmake)."""
+    apple = platform in ("macos", "ios")
+    flags = {
+        "AM_PLATFORM_WIN": platform == "windows",
+        "AM_PLATFORM_LINUX": platform == "linux",
+        "AM_PLATFORM_APPLE": apple,
+        "AM_PLATFORM_MACOS": platform == "macos",
+        "AM_PLATFORM_IOS": platform == "ios",
+        "AM_PLATFORM_ANDROID": platform == "android",
+        "AM_PLATFORM_UNIX": platform != "windows",
+        "AM_PLATFORM_EMSCRIPTEN": False,
+        "AM_COMPILER_CLANG": apple or platform == "android" or use_llvm,
+        "AM_COMPILER_GCC": platform == "linux" and not use_llvm,
+        "AM_COMPILER_MSVC": platform == "windows",
+        "AM_ARCH_X86_64": arch == "x86_64",
+        "AM_ARCH_X86": arch == "x86_32",
+        "AM_ARCH_ARM_64": arch == "arm64",
+        "AM_ARCH_ARM_V7": arch == "arm32",
+        "AM_ARCH_ARM": arch in ("arm64", "arm32"),
+    }
+    return [(name, 1 if value else 0) for name, value in flags.items()]
 
 
 env = SConscript("godot-cpp/SConstruct")
@@ -70,6 +95,7 @@ sdk_lib_name = "Amplitude" if target == "template_release" else "Amplitude_d"
 
 env.Append(CPPPATH=["src/", os.path.join(am_sdk_path, "include")])
 env.Append(CPPDEFINES=["AM_BUILDSYSTEM_SHARED"])
+env.Append(CPPDEFINES=sdk_config_defines(platform, arch, bool(env.get("use_llvm"))))
 if target == "template_release":
     env.Append(CPPDEFINES=["AM_NO_ASSERTS", "AM_NO_MEMORY_STATS"])
 env.Append(LIBPATH=[sdk_lib_dir])
@@ -110,12 +136,17 @@ else:
     lib_path = "{}/{}.{}".format(bin_dir, lib_stem, ext)
 
 if env["tests"] == "yes":
-    # Plain C++17 host program: it does not link godot-cpp or the SDK.
+    # Plain C++17 host program: it does not link godot-cpp, but it links the SDK
+    # (units such as coordinates.cpp call into it).
     test_env = Environment(
         CXXFLAGS=["-std=c++17"],
-        CPPPATH=["src", "tests/unit"],
-        LIBS=["pthread"] if platform == "linux" else [],
+        CPPPATH=["src", "tests/unit", os.path.join(am_sdk_path, "include")],
+        CPPDEFINES=["AM_BUILDSYSTEM_SHARED"] + sdk_config_defines(platform, arch),
+        LIBPATH=[sdk_lib_dir],
+        LIBS=["Amplitude_d"] + (["pthread"] if platform == "linux" else []),
     )
+    if platform in ("macos", "ios", "linux", "android"):
+        test_env.Append(LINKFLAGS=["-Wl,-rpath," + os.path.abspath(sdk_lib_dir)])
     test_sources = Glob("tests/unit/*.cpp") + UNIT_TEST_SOURCES
     test_program = test_env.Program("tests/unit/bin/unit_tests", source=test_sources)
 
