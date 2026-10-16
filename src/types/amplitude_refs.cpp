@@ -423,6 +423,19 @@ Bus resolve_bus(const AmplitudeBusRef &p_ref) {
 	return resolve_with<Bus>(p_ref, "bus", Bus(), lookup_bus, [](const Bus &p_bus) { return p_bus.Valid(); });
 }
 
+String resolve_bank_file(const Ref<AmplitudeSoundBankRef> &p_ref) {
+	const String file = p_ref.is_valid() ? p_ref->get_file() : String();
+	if (file.is_empty()) {
+		UtilityFunctions::push_error("[Amplitude] sound bank file name is empty");
+		return String();
+	}
+	if (file.begins_with("res://")) {
+		UtilityFunctions::push_error(String("[Amplitude] sound bank file must be relative to the build folder: ") + file);
+		return String();
+	}
+	return file;
+}
+
 } // namespace amplitude_refs
 
 } // namespace godot

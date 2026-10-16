@@ -21,6 +21,7 @@
 #include <godot_cpp/classes/ref.hpp>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/string.hpp>
+#include <godot_cpp/variant/variant.hpp>
 
 #include <set>
 #include <string>
@@ -43,9 +44,10 @@ public:
 	Error start();
 	void stop();
 
-	Error load_bank(const String &p_file);
-	void unload_bank(const String &p_file);
-	bool is_bank_loaded(const String &p_file) const;
+	/// Each bank argument is an AmplitudeSoundBankRef or a bank file name (String).
+	Error load_bank(const Variant &p_bank);
+	void unload_bank(const Variant &p_bank);
+	bool is_bank_loaded(const Variant &p_bank) const;
 
 	void set_master_gain(float p_gain);
 	float get_master_gain() const;

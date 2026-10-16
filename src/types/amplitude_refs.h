@@ -153,6 +153,10 @@ SparkyStudios::Audio::Amplitude::RtpcHandle resolve_rtpc(const AmplitudeRtpcRef 
 SparkyStudios::Audio::Amplitude::SwitchHandle resolve_switch(const AmplitudeSwitchRef &p_ref);
 SparkyStudios::Audio::Amplitude::Bus resolve_bus(const AmplitudeBusRef &p_ref);
 
+/// The bank file name ready for the bank API. An empty name or a res:// path gives one push_error
+/// and an empty string.
+String resolve_bank_file(const Ref<AmplitudeSoundBankRef> &p_ref);
+
 } // namespace amplitude_refs
 
 } // namespace godot

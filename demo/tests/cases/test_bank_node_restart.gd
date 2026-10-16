@@ -7,9 +7,11 @@ func run(tree) -> bool:
 	if Amplitude.start() != OK:
 		reason = "start() failed"
 		return false
-	var bank := AmplitudeBank.new()
-	bank.bank_path = "init.ambank"
-	bank.load_on_ready = true
+	var ref := AmplitudeSoundBankRef.new()
+	ref.file = "init.ambank"
+	var bank := AmplitudeSoundBank.new()
+	bank.bank = ref
+	bank.load_on = AmplitudeSoundBank.LOAD_ON_READY
 	tree.root.add_child(bank)
 	await tree.process_frame
 	Amplitude.stop()

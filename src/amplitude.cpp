@@ -19,6 +19,7 @@
 #include "io/string_utils.h"
 #include "runtime/amplitude_runtime.h"
 #include "scene/listener_core.h"
+#include "types/amplitude_refs.h"
 #include "types/amplitude_channel.h"
 
 #include <godot_cpp/classes/engine.hpp>
@@ -127,22 +128,34 @@ void Amplitude::stop() {
 	AmplitudeService::get().shutdown();
 }
 
-Error Amplitude::load_bank(const String &p_file) {
+Error Amplitude::load_bank(const Variant &p_bank) {
 	if (!require_running("load_bank")) {
 		return ERR_UNCONFIGURED;
 	}
-	return AmplitudeService::get().load_bank(to_std(p_file));
+	const Ref<AmplitudeSoundBankRef> bank = AmplitudeSoundBankRef::from_variant(p_bank);
+	const String file = amplitude_refs::resolve_bank_file(bank);
+	if (file.is_empty()) {
+		return ERR_INVALID_PARAMETER;
+	}
+	return AmplitudeService::get().load_bank(to_std(file));
 }
 
-void Amplitude::unload_bank(const String &p_file) {
+void Amplitude::unload_bank(const Variant &p_bank) {
 	if (!require_running("unload_bank")) {
 		return;
 	}
-	AmplitudeService::get().unload_bank(to_std(p_file));
+	const String file = amplitude_refs::resolve_bank_file(AmplitudeSoundBankRef::from_variant(p_bank));
+	if (!file.is_empty()) {
+		AmplitudeService::get().unload_bank(to_std(file));
+	}
 }
 
-bool Amplitude::is_bank_loaded(const String &p_file) const {
-	return AmplitudeService::get().is_running() && AmplitudeService::get().banks().is_loaded(to_std(p_file));
+bool Amplitude::is_bank_loaded(const Variant &p_bank) const {
+	if (!AmplitudeService::get().is_running()) {
+		return false;
+	}
+	const String file = amplitude_refs::resolve_bank_file(AmplitudeSoundBankRef::from_variant(p_bank));
+	return !file.is_empty() && AmplitudeService::get().banks().is_loaded(to_std(file));
 }
 
 void Amplitude::set_master_gain(float p_gain) {

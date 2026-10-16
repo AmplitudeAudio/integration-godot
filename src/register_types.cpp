@@ -18,7 +18,7 @@
 #include "core/amplitude_settings.h"
 #include "runtime/amplitude_runtime.h"
 #include "runtime/amplitude_service.h"
-#include "scene/amplitude_bank.h"
+#include "scene/amplitude_sound_bank.h"
 #include "scene/amplitude_entity_node.h"
 #include "scene/amplitude_emitter.h"
 #include "scene/amplitude_event.h"
@@ -53,7 +53,7 @@ void initialize_amplitude_module(ModuleInitializationLevel p_level) {
 	GDREGISTER_ABSTRACT_CLASS(AmplitudeChannel); // created natively only
 	GDREGISTER_ABSTRACT_CLASS(AmplitudeEventHandle);
 	GDREGISTER_CLASS(AmplitudeRuntimeNode);
-	GDREGISTER_CLASS(AmplitudeBank);
+	GDREGISTER_CLASS(AmplitudeSoundBank);
 	GDREGISTER_CLASS(AmplitudeEntity2D);
 	GDREGISTER_CLASS(AmplitudeEntity3D);
 	GDREGISTER_CLASS(AmplitudeEmitter2D);
