@@ -52,6 +52,9 @@ public:
 	bool is_paused() const;
 	void stop_all();
 
+	/// True when at least one AmplitudeListener node is in the scene while the engine runs.
+	bool has_listener() const;
+
 	String get_file_system_kind() const;
 
 	// AmplitudeService::Client

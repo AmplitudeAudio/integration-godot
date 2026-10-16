@@ -15,79 +15,67 @@
 #pragma once
 
 #include "runtime/amplitude_service.h"
+#include "scene/listener_core.h"
 
 #include <godot_cpp/classes/node2d.hpp>
 #include <godot_cpp/classes/node3d.hpp>
 
-#include <SparkyStudios/Audio/Amplitude/Amplitude.h>
-
 namespace godot {
 
+/// The SDK listener that follows its 2D node.
 class AmplitudeListener2D : public Node2D, public amplitude_godot::AmplitudeService::Client {
 	GDCLASS(AmplitudeListener2D, Node2D);
 
-private:
-	bool _is_default = false;
-	float _directivity = 1.0f;
+	ListenerCore _core;
+	float _directivity = 0.0f;
 	float _sharpness = 1.0f;
+	/// Height of the 2D plane, in Godot 2D units: scaled by units_per_meter exactly like x and y.
+	float _depth = 0.0f;
 	bool _registered = false;
-	SparkyStudios::Audio::Amplitude::Listener _listener;
-
-	void apply_default();
-	void clear_default();
 
 protected:
 	static void _bind_methods();
 
 public:
-	virtual void _enter_tree() override;
-	virtual void _exit_tree() override;
-	virtual void _process(double delta) override;
+	void _notification(int p_what);
 
 	void on_engine_started() override;
 	void on_engine_stopping() override;
 
 	void set_is_default(bool is_default);
 	bool is_default() const;
-
 	void set_directivity(float directivity);
 	float get_directivity() const;
-
-	void set_sharpness(float sharpness);
-	float get_sharpness() const;
+	void set_directivity_sharpness(float sharpness);
+	float get_directivity_sharpness() const;
+	void set_depth(float depth);
+	float get_depth() const;
 };
 
+/// The SDK listener that follows its 3D node.
 class AmplitudeListener3D : public Node3D, public amplitude_godot::AmplitudeService::Client {
 	GDCLASS(AmplitudeListener3D, Node3D);
 
-private:
-	bool _is_default = false;
-	float _directivity = 1.0f;
+	ListenerCore _core;
+	float _directivity = 0.0f;
 	float _sharpness = 1.0f;
 	bool _registered = false;
-	SparkyStudios::Audio::Amplitude::Listener _listener;
-
-	void apply_default();
-	void clear_default();
 
 protected:
 	static void _bind_methods();
 
 public:
-	virtual void _enter_tree() override;
-	virtual void _exit_tree() override;
-	virtual void _process(double delta) override;
+	void _notification(int p_what);
 
 	void on_engine_started() override;
 	void on_engine_stopping() override;
 
 	void set_is_default(bool is_default);
 	bool is_default() const;
-
 	void set_directivity(float directivity);
 	float get_directivity() const;
-
-	void set_sharpness(float sharpness);
-	float get_sharpness() const;
+	void set_directivity_sharpness(float sharpness);
+	float get_directivity_sharpness() const;
 };
+
 } // namespace godot

@@ -18,6 +18,7 @@
 #include "core/amplitude_settings.h"
 #include "io/string_utils.h"
 #include "runtime/amplitude_runtime.h"
+#include "scene/listener_core.h"
 
 #include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
@@ -76,6 +77,8 @@ void Amplitude::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("pause", "pause"), &Amplitude::pause);
 	ClassDB::bind_method(D_METHOD("is_paused"), &Amplitude::is_paused);
 	ClassDB::bind_method(D_METHOD("stop_all"), &Amplitude::stop_all);
+
+	ClassDB::bind_method(D_METHOD("has_listener"), &Amplitude::has_listener);
 
 	ClassDB::bind_method(D_METHOD("get_file_system_kind"), &Amplitude::get_file_system_kind);
 
@@ -174,11 +177,16 @@ void Amplitude::stop_all() {
 	}
 }
 
+bool Amplitude::has_listener() const {
+	return ListenerCore::any_registered();
+}
+
 String Amplitude::get_file_system_kind() const {
 	return String(AmplitudeService::get().file_system_kind());
 }
 
 void Amplitude::on_engine_started() {
+	ListenerCore::reset_warning();
 	emit_signal("engine_started");
 }
 

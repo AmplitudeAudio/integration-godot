@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the headless Godot integration tests. Fails on a non-zero Godot exit code, or on any
 # "ERROR:" / "SCRIPT ERROR:" line printed outside an EXPECT_ERRORS_BEGIN/END block,
-# or when a counted block ("EXPECT_ERRORS_BEGIN <n>") does not contain exactly n of them.
+# or when a block is never closed or nested, or when a counted block ("EXPECT_ERRORS_BEGIN <n>") does not contain exactly n of them.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -16,6 +16,9 @@ godot_status=${PIPESTATUS[0]}
 # "EXPECT_ERRORS_BEGIN <n>" additionally requires exactly n ERROR lines inside the block.
 unexpected=$(sed $'s/\x1b\\[[0-9;]*m//g' "$LOG" | awk '
 	/EXPECT_ERRORS_BEGIN/ {
+		if (skip) {
+			print "EXPECT_ERRORS_BEGIN inside an already open EXPECT_ERRORS block"
+		}
 		skip = 1; seen = 0; want = -1
 		if (match($0, /EXPECT_ERRORS_BEGIN +[0-9]+/)) {
 			split(substr($0, RSTART, RLENGTH), parts, " +")
@@ -32,6 +35,11 @@ unexpected=$(sed $'s/\x1b\\[[0-9;]*m//g' "$LOG" | awk '
 	}
 	skip && /^(SCRIPT )?ERROR:/ { seen++ }
 	!skip && /^(SCRIPT )?ERROR:/ { print }
+	END {
+		if (skip) {
+			print "EXPECT_ERRORS block was never closed (EOF inside a block)"
+		}
+	}
 ')
 
 status=0
@@ -40,7 +48,7 @@ if [[ $godot_status -ne 0 ]]; then
 	status=1
 fi
 if [[ -n "$unexpected" ]]; then
-	echo "FAILED: unexpected errors outside EXPECT_ERRORS blocks:" >&2
+	echo "FAILED: unexpected errors or malformed EXPECT_ERRORS blocks:" >&2
 	echo "$unexpected" >&2
 	status=1
 fi
