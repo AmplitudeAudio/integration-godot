@@ -137,6 +137,8 @@ void AmplitudeEvent2D::on_engine_started() {
 
 void AmplitudeEvent2D::on_engine_stopping() {
 	_engine_stopping = true;
+	// A posted deferred-trigger task is dropped with the queue on stop: allow the next start to post again.
+	_deferred_posted = false;
 	const uint64_t id = get_instance_id();
 	// Events do not trigger again by themselves after a restart: they are actions, not a state.
 	_core.engine_stopping();
@@ -364,6 +366,8 @@ void AmplitudeEvent3D::on_engine_started() {
 
 void AmplitudeEvent3D::on_engine_stopping() {
 	_engine_stopping = true;
+	// A posted deferred-trigger task is dropped with the queue on stop: allow the next start to post again.
+	_deferred_posted = false;
 	const uint64_t id = get_instance_id();
 	// Events do not trigger again by themselves after a restart: they are actions, not a state.
 	_core.engine_stopping();
