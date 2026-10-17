@@ -40,6 +40,8 @@ struct NodeEntityRegistry::Record {
 	int refs = 0;
 	/// The node is gone: the entity stays until its last ref, without following anything.
 	bool orphan = false;
+	/// The entity came from an exiting owner (hand_off): held by one ref until its channels are gone.
+	bool adopted = false;
 	EntityCore core{ nullptr };
 	std::vector<am::EventCanceler> events;
 	/// One state per tracked channel: (token, state). The SDK Stop callback only carries the token.
@@ -203,6 +205,43 @@ void NodeEntityRegistry::track_event(uint64_t p_entity_id, const am::EventCancel
 	}
 }
 
+bool NodeEntityRegistry::hand_off(EntityCore &p_core, bool p_deferred_release) {
+	if (!p_core.valid()) {
+		return false;
+	}
+	if (AmplitudeService::get().is_running() && p_core.sdk().GetActiveChannelCount() > 0) {
+		auto adopted = std::make_unique<Record>();
+		adopted->entity_id = kIdBase | (++_counter);
+		adopted->orphan = true;
+		adopted->adopted = true;
+		adopted->refs = 1;
+		if (p_core.move_entity_to(adopted->core)) {
+			_records.push_back(std::move(adopted));
+			return true;
+		}
+	}
+	if (p_deferred_release) {
+		p_core.release_deferred();
+	} else {
+		p_core.release();
+	}
+	return false;
+}
+
+void NodeEntityRegistry::reclaim(uint64_t p_sdk_entity_id) {
+	for (auto it = _records.begin(); it != _records.end(); ++it) {
+		Record &record = **it;
+		if (record.adopted && record.core.valid() && record.core.sdk().GetId() == static_cast<am::AmEntityID>(p_sdk_entity_id)) {
+			for (const auto &item : record.channel_states) {
+				AmplitudeService::get().callbacks().remove(item.first);
+			}
+			record.core.forget();
+			_records.erase(it);
+			return;
+		}
+	}
+}
+
 void NodeEntityRegistry::release(uint64_t p_entity_id) {
 	Record *record = find_by_entity(p_entity_id);
 	if (record != nullptr && --record->refs <= 0) {
@@ -245,6 +284,9 @@ void NodeEntityRegistry::tick() {
 												}),
 								 record->events.end());
 			record->refs -= static_cast<int>(before - record->events.size());
+		}
+		if (record->adopted && (!record->core.valid() || record->core.sdk().GetActiveChannelCount() == 0)) {
+			record->refs = 0;
 		}
 		if (record->refs <= 0) {
 			drop(record, false);

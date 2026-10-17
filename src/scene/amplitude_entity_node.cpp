@@ -14,6 +14,7 @@
 
 #include "scene/amplitude_entity_node.h"
 
+#include "runtime/node_entity_registry.h"
 #include "scene/scene_transforms.h"
 
 #include <godot_cpp/classes/engine.hpp>
@@ -61,7 +62,9 @@ void AmplitudeEntity2D::_notification(int p_what) {
 			}
 			_registered = false;
 			AmplitudeService::get().unregister_client(this);
-			on_engine_stopping();
+			// Voices still playing on the entity keep its slot (orphan record) until they are done.
+			cancel_entity_events(_core);
+			AmplitudeService::get().node_entities().hand_off(_core, false);
 		} break;
 		case NOTIFICATION_PROCESS: {
 			if (_core.valid()) {
@@ -136,7 +139,9 @@ void AmplitudeEntity3D::_notification(int p_what) {
 			}
 			_registered = false;
 			AmplitudeService::get().unregister_client(this);
-			on_engine_stopping();
+			// Voices still playing on the entity keep its slot (orphan record) until they are done.
+			cancel_entity_events(_core);
+			AmplitudeService::get().node_entities().hand_off(_core, false);
 		} break;
 		case NOTIFICATION_PROCESS: {
 			if (_core.valid()) {

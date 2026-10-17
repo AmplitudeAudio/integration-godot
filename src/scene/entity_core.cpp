@@ -16,6 +16,7 @@
 
 #include "runtime/amplitude_service.h"
 #include "runtime/coordinates_godot.h"
+#include "runtime/node_entity_registry.h"
 #include "scene/amplitude_entity_node.h"
 #include "scene/scene_transforms.h"
 
@@ -39,6 +40,9 @@ void EntityCore::create(uint64_t id) {
 	if (amEngine == nullptr) {
 		return;
 	}
+	// The same node may re-enter the tree while an orphaned entity of its previous stay still plays: take that
+	// one over (AddEntity returns it for the same id) so the orphan record never removes the new owner's entity.
+	amplitude_godot::AmplitudeService::get().node_entities().reclaim(id);
 	m_entity = amEngine->AddEntity(static_cast<AmEntityID>(id));
 	if (!m_entity.Valid()) {
 		UtilityFunctions::push_error("[Amplitude] Cannot create the entity: the entity pool is exhausted (increase game.entities in the engine config).");
@@ -86,6 +90,20 @@ void EntityCore::release() {
 		}
 		m_entity.Clear();
 	}
+}
+
+bool EntityCore::move_entity_to(EntityCore &dest) {
+	flush_deferred();
+	if (!m_entity.Valid() || dest.m_entity.Valid()) {
+		return false;
+	}
+	dest.m_entity = m_entity;
+	m_entity.Clear();
+	return true;
+}
+
+void EntityCore::forget() {
+	m_entity.Clear();
 }
 
 bool EntityCore::valid() const {

@@ -16,6 +16,7 @@
 
 #include "runtime/amplitude_service.h"
 #include "runtime/coordinates_godot.h"
+#include "runtime/node_entity_registry.h"
 #include "scene/amplitude_entity_node.h"
 #include "scene/listener_core.h"
 
@@ -221,8 +222,9 @@ void EmitterCore::exit_tree(bool stop, double fade_seconds, const Vector3 &posit
 	}
 	// A channel bound to the private entity would lose its location when the entity goes away. The SDK ignores
 	// Channel::SetLocation while the entity is alive, so the channel is re-pointed after the release.
-	const bool repoint = _on_private_entity && _channel.is_valid() && _channel->is_valid();
-	_entity.release();
+	// Voices still playing on the private entity keep it (orphan record, frozen at its last transform).
+	const bool handed_off = AmplitudeService::get().node_entities().hand_off(_entity, false);
+	const bool repoint = !handed_off && _on_private_entity && _channel.is_valid() && _channel->is_valid();
 	_private_failed = false;
 	if (repoint) {
 		_channel->set_position(position);

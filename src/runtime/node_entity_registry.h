@@ -76,6 +76,17 @@ public:
 	/// Releases the reference of an event once it is over (polled by tick()).
 	void track_event(uint64_t entity_id, const SparkyStudios::Audio::Amplitude::EventCanceler &canceler);
 
+	/// An owner's exit path (entity node, emitter or event node leaving the tree): while voices still play on the
+	/// entity (fading, detached, or started by play_on), the SDK entity moves into an orphan record that keeps it,
+	/// frozen at its last transform, until no channel plays on it any more (polled by tick()); otherwise it is
+	/// released (deferred or immediate). The slot would be recycled under live voices otherwise. Returns true when
+	/// the entity was handed over. Does nothing for an invalid core.
+	bool hand_off(EntityCore &core, bool deferred_release);
+
+	/// A node re-creates the entity with the SDK id of an orphan record: the record is dropped without removing
+	/// the SDK entity, which the node takes over.
+	void reclaim(uint64_t sdk_entity_id);
+
 	/// Drops one reference. At zero the entity is released (deferred, so a voice that was just stopped does not see
 	/// its slot recycled). Unknown ids are ignored.
 	void release(uint64_t entity_id);

@@ -46,6 +46,12 @@ public:
 	/// or release() in between completes the removal first.
 	void release_deferred();
 
+	/// Moves the live SDK entity into dest (which must be empty), leaving this core invalid. False when there is
+	/// nothing to move. Used to hand an entity over to the NodeEntityRegistry.
+	bool move_entity_to(EntityCore &dest);
+	/// Forgets the SDK entity without removing it: someone else took it over (see NodeEntityRegistry::reclaim()).
+	void forget();
+
 	bool valid() const;
 	SparkyStudios::Audio::Amplitude::Entity &sdk();
 	const SparkyStudios::Audio::Amplitude::Entity &sdk() const;

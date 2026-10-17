@@ -15,6 +15,7 @@
 #include "scene/event_core.h"
 
 #include "runtime/amplitude_service.h"
+#include "runtime/node_entity_registry.h"
 #include "scene/emitter_core.h"
 #include "scene/listener_core.h"
 
@@ -194,7 +195,7 @@ void EventCore::exit_tree(bool cancel) {
 		}
 	}
 	// The stopped voices' tails must not see their entity recycled right away.
-	_entity.release_deferred();
+	AmplitudeService::get().node_entities().hand_off(_entity, true);
 	_private_failed = false;
 }
 
