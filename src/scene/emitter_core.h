@@ -105,6 +105,8 @@ private:
 	/// A channel was started and its Stop has not been delivered yet. Unlike the channel handle it survives
 	/// the engine stopping (the handle is invalid by then).
 	bool _active = false;
+	/// The channel reported its Stop while the engine was stopping (see on_event / engine_stopping).
+	bool _stop_reported_by_engine = false;
 	bool _private_failed = false;
 };
 

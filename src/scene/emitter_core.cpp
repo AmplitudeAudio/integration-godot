@@ -119,6 +119,7 @@ bool EmitterCore::play(const EmitterSettings &settings, const Vector3 &position)
 	}
 	_on_private_entity = false;
 	_active = false;
+	_stop_reported_by_engine = false;
 
 	if (settings.sound.is_null()) {
 		UtilityFunctions::push_error("[Amplitude] AmplitudeEmitter: no sound is assigned");
@@ -238,19 +239,29 @@ void EmitterCore::exit_tree(bool stop, double fade_seconds, const Vector3 &posit
 
 bool EmitterCore::engine_stopping() {
 	const bool was_playing = _active;
+	// The channel already reported its stop while the engine was stopping (it is notified first): do not repeat it.
+	const bool stop_reported = _stop_reported_by_engine;
+	_stop_reported_by_engine = false;
 	_active = false;
 	disconnect_channel();
 	_channel.unref();
 	_on_private_entity = false;
 	_entity.release();
 	_private_failed = false;
-	if (was_playing) {
+	if (was_playing && !stop_reported) {
 		_owner->emit_signal("stopped");
 	}
 	return was_playing;
 }
 
 void EmitterCore::on_event(int code) {
+	if (code == AmplitudeChannel::EVENT_STOP && AmplitudeService::get().is_shutting_down()) {
+		// The engine stops under the channel: engine_stopping() follows and still needs to know the emitter was
+		// playing (it plays again after a restart), so _active is left alone.
+		_stop_reported_by_engine = true;
+		_owner->emit_signal("stopped");
+		return;
+	}
 	if (code == AmplitudeChannel::EVENT_STOP) {
 		_active = false;
 	}

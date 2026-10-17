@@ -65,6 +65,8 @@ public:
 	void shutdown();
 
 	bool is_running() const;
+	/// True while shutdown() notifies the clients (is_running() is already false then).
+	bool is_shutting_down() const { return m_shutting_down; }
 	BankRegistry &banks();
 	void post(std::function<void()> fn);
 

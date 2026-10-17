@@ -1,6 +1,7 @@
 extends RefCounted
 
 var reason := ""
+var _stopped := 0
 
 
 func run(tree) -> bool:
@@ -17,7 +18,11 @@ func run(tree) -> bool:
 		return false
 	for i in 5:
 		await tree.process_frame
+	ch.stopped.connect(func(): _stopped += 1)
 	Amplitude.stop()
+	if _stopped != 1:
+		reason = "channel emitted 'stopped' %d times at engine stop (expected 1)" % _stopped
+		return false
 	if ch.is_valid():
 		reason = "channel still valid after Amplitude.stop()"
 		return false
@@ -35,5 +40,8 @@ func run(tree) -> bool:
 		reason = "get_state on an invalid channel should be STOPPED"
 		return false
 	await tree.process_frame
+	if _stopped != 1:
+		reason = "channel emitted 'stopped' %d times after the stop (expected 1)" % _stopped
+		return false
 	listener.free()
 	return true

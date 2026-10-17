@@ -14,6 +14,7 @@
 
 #pragma once
 
+#include "runtime/amplitude_service.h"
 #include "types/callback_state.h"
 
 #include <godot_cpp/classes/ref.hpp>
@@ -30,8 +31,9 @@ namespace godot {
 
 /// Script handle to one playing sound. Becomes invalid when the sound ends or the engine stops.
 /// Signals are emitted on the main thread; the natural end fires "ended" then "stopped", an
-/// explicit stop fires only "stopped".
-class AmplitudeChannel : public RefCounted {
+/// explicit stop fires only "stopped". When the engine stops under a still-playing channel, "stopped" fires once
+/// (its sound is gone).
+class AmplitudeChannel : public RefCounted, public amplitude_godot::AmplitudeService::Client {
 	GDCLASS(AmplitudeChannel, RefCounted);
 
 public:
@@ -73,6 +75,7 @@ protected:
 	static void _bind_methods();
 
 public:
+	AmplitudeChannel();
 	~AmplitudeChannel() override;
 
 	/// Wraps an SDK channel and registers its events. Returns null for an invalid channel.
@@ -87,6 +90,10 @@ public:
 	float get_gain() const;
 	void set_position(const Vector3 &position);
 	void set_playback_position(double seconds);
+
+	// AmplitudeService::Client
+	void on_engine_started() override {}
+	void on_engine_stopping() override;
 
 private:
 	void on_event(int code);

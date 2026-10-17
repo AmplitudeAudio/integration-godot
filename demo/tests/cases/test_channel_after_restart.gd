@@ -2,6 +2,7 @@ extends RefCounted
 
 var reason := ""
 var _signals := 0
+var _stopped := 0
 
 
 func run(tree) -> bool:
@@ -16,12 +17,17 @@ func run(tree) -> bool:
 	if ch == null:
 		reason = "play returned null"
 		return false
-	for sig in ["began", "ended", "stopped", "paused", "resumed", "looped"]:
+	for sig in ["began", "ended", "paused", "resumed", "looped"]:
 		ch.connect(sig, func(): _signals += 1)
+	ch.stopped.connect(func(): _stopped += 1)
 	for i in 5:
 		await tree.process_frame
 	_signals = 0
+	_stopped = 0
 	Amplitude.stop()
+	if _stopped != 1:
+		reason = "channel emitted 'stopped' %d times at engine stop (expected 1)" % _stopped
+		return false
 	if Amplitude.start() != OK:
 		reason = "restart failed"
 		return false
@@ -31,8 +37,8 @@ func run(tree) -> bool:
 	ch.stop()
 	for i in 10:
 		await tree.process_frame
-	if _signals != 0:
-		reason = "old channel emitted %d signals after restart" % _signals
+	if _signals != 0 or _stopped != 1:
+		reason = "old channel emitted %d signals / %d stopped after restart" % [_signals, _stopped]
 		return false
 	Amplitude.stop()
 	await tree.process_frame

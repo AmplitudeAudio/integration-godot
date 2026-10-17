@@ -69,7 +69,13 @@ void AmplitudeChannel::_bind_methods() {
 	}
 }
 
+AmplitudeChannel::AmplitudeChannel() {
+	// The SDK channel dies with the engine and its Stop callback never arrives: on_engine_stopping() reports it.
+	AmplitudeService::get().register_client(this);
+}
+
 AmplitudeChannel::~AmplitudeChannel() {
+	AmplitudeService::get().unregister_client(this);
 	if (_state != nullptr) {
 		_state->detach();
 		AmplitudeService::get().callbacks().remove(_token);
@@ -113,6 +119,17 @@ void AmplitudeChannel::on_event(int code) {
 			return;
 		}
 	}
+}
+
+void AmplitudeChannel::on_engine_stopping() {
+	if (_ended || _state == nullptr) {
+		return;
+	}
+	// Registered after the emitter that owns it, so it is notified first (reverse order): the emitter forwards
+	// this single "stopped" and does not emit its own.
+	const Ref<AmplitudeChannel> self(this);
+	_ended = true;
+	emit_signal("stopped");
 }
 
 bool AmplitudeChannel::is_valid() const {
