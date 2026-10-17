@@ -52,6 +52,9 @@ public:
 
 	/// True once per instance when the reference is resolved by name only.
 	bool should_warn_name_fallback_once() const;
+	/// Marks the name fallback as already announced: a reference built from a String argument is not a stored
+	/// reference to fix, so it never nudges.
+	void suppress_name_fallback_warning() const { name_fallback_warned = true; }
 };
 
 class AmplitudeSoundObjectRef : public AmplitudeRef {

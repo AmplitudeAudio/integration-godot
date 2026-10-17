@@ -80,6 +80,7 @@ public:
 
 	void on_engine_started() override;
 	void on_engine_stopping() override;
+	PackedStringArray _get_configuration_warnings() const override;
 
 	void set_sound(const Ref<AmplitudeSoundObjectRef> &sound);
 	Ref<AmplitudeSoundObjectRef> get_sound() const;
@@ -171,6 +172,7 @@ public:
 
 	void on_engine_started() override;
 	void on_engine_stopping() override;
+	PackedStringArray _get_configuration_warnings() const override;
 
 	void set_sound(const Ref<AmplitudeSoundObjectRef> &sound);
 	Ref<AmplitudeSoundObjectRef> get_sound() const;

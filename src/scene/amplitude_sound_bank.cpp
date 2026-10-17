@@ -16,6 +16,7 @@
 
 #include "amplitude.h"
 #include "runtime/amplitude_service.h"
+#include "scene/configuration_warnings.h"
 
 #include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/variant/callable.hpp>
@@ -85,6 +86,11 @@ void AmplitudeSoundBank::on_engine_started() {
 void AmplitudeSoundBank::on_engine_stopping() {
 	// The registry drops every reference on shutdown. The stale reference is forgotten on the next start.
 	disconnect_bank_loaded();
+	// The bank goes away with the engine: tell the script it is no longer loaded (the restart announces "loaded" again).
+	if (_loaded_announced) {
+		_loaded_announced = false;
+		emit_signal("unloaded");
+	}
 }
 
 void AmplitudeSoundBank::load() {
@@ -191,7 +197,19 @@ bool AmplitudeSoundBank::is_loaded() const {
 }
 
 void AmplitudeSoundBank::set_bank(const Ref<AmplitudeSoundBankRef> &p_bank) {
-	_bank = p_bank;
+	assign_ref_and_watch(this, _bank, p_bank);
+}
+
+PackedStringArray AmplitudeSoundBank::_get_configuration_warnings() const {
+	PackedStringArray warnings;
+	if (_bank.is_null()) {
+		warnings.push_back("No bank is assigned: the node has nothing to load.");
+	} else if (_bank->get_file().is_empty()) {
+		warnings.push_back("The bank file name is empty.");
+	} else if (_bank->get_file().begins_with("res://")) {
+		warnings.push_back("The bank file must be a file name relative to the Amplitude build path (for example init.ambank), not a res:// path.");
+	}
+	return warnings;
 }
 
 Ref<AmplitudeSoundBankRef> AmplitudeSoundBank::get_bank() const {
@@ -224,6 +242,7 @@ void AmplitudeSoundBank::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("load"), &AmplitudeSoundBank::load);
 	ClassDB::bind_method(D_METHOD("unload"), &AmplitudeSoundBank::unload);
 	ClassDB::bind_method(D_METHOD("is_loaded"), &AmplitudeSoundBank::is_loaded);
+	ClassDB::bind_method(D_METHOD("_get_configuration_warnings_for_tests"), &AmplitudeSoundBank::_get_configuration_warnings);
 	ClassDB::bind_method(D_METHOD("_on_bank_loaded", "file"), &AmplitudeSoundBank::_on_bank_loaded);
 
 	ClassDB::bind_method(D_METHOD("set_bank", "bank"), &AmplitudeSoundBank::set_bank);

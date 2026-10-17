@@ -64,6 +64,7 @@ public:
 
 	void on_engine_started() override;
 	void on_engine_stopping() override;
+	PackedStringArray _get_configuration_warnings() const override;
 
 	void set_event(const Ref<AmplitudeEventRef> &event);
 	Ref<AmplitudeEventRef> get_event() const;
@@ -129,6 +130,7 @@ public:
 
 	void on_engine_started() override;
 	void on_engine_stopping() override;
+	PackedStringArray _get_configuration_warnings() const override;
 
 	void set_event(const Ref<AmplitudeEventRef> &event);
 	Ref<AmplitudeEventRef> get_event() const;

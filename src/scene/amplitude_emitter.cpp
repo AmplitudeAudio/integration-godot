@@ -14,6 +14,7 @@
 
 #include "scene/amplitude_emitter.h"
 
+#include "scene/configuration_warnings.h"
 #include "scene/scene_transforms.h"
 
 #include <godot_cpp/classes/engine.hpp>
@@ -70,7 +71,8 @@ void AmplitudeEmitter2D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("resume", "fade"), &AmplitudeEmitter2D::resume, DEFVAL(0.0));
 	ClassDB::bind_method(D_METHOD("is_playing"), &AmplitudeEmitter2D::is_playing);
 	ClassDB::bind_method(D_METHOD("get_channel"), &AmplitudeEmitter2D::get_channel);
-	ClassDB::bind_method(D_METHOD("get_entity_owner_for_tests"), &AmplitudeEmitter2D::get_entity_owner_for_tests);
+	ClassDB::bind_method(D_METHOD("_get_entity_owner_for_tests"), &AmplitudeEmitter2D::get_entity_owner_for_tests);
+	ClassDB::bind_method(D_METHOD("_get_configuration_warnings_for_tests"), &AmplitudeEmitter2D::_get_configuration_warnings);
 	ClassDB::bind_method(D_METHOD("_on_channel_event", "code"), &AmplitudeEmitter2D::_on_channel_event);
 
 	BIND_ENUM_CONSTANT(PLAY_ON_NONE);
@@ -202,7 +204,11 @@ void AmplitudeEmitter2D::run_deferred_play() {
 }
 
 void AmplitudeEmitter2D::set_sound(const Ref<AmplitudeSoundObjectRef> &sound) {
-	_sound = sound;
+	assign_ref_and_watch(this, _sound, sound);
+}
+
+PackedStringArray AmplitudeEmitter2D::_get_configuration_warnings() const {
+	return asset_ref_warnings(_sound, "sound");
 }
 
 Ref<AmplitudeSoundObjectRef> AmplitudeEmitter2D::get_sound() const {
@@ -373,7 +379,8 @@ void AmplitudeEmitter3D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("resume", "fade"), &AmplitudeEmitter3D::resume, DEFVAL(0.0));
 	ClassDB::bind_method(D_METHOD("is_playing"), &AmplitudeEmitter3D::is_playing);
 	ClassDB::bind_method(D_METHOD("get_channel"), &AmplitudeEmitter3D::get_channel);
-	ClassDB::bind_method(D_METHOD("get_entity_owner_for_tests"), &AmplitudeEmitter3D::get_entity_owner_for_tests);
+	ClassDB::bind_method(D_METHOD("_get_entity_owner_for_tests"), &AmplitudeEmitter3D::get_entity_owner_for_tests);
+	ClassDB::bind_method(D_METHOD("_get_configuration_warnings_for_tests"), &AmplitudeEmitter3D::_get_configuration_warnings);
 	ClassDB::bind_method(D_METHOD("_on_channel_event", "code"), &AmplitudeEmitter3D::_on_channel_event);
 
 	BIND_ENUM_CONSTANT(PLAY_ON_NONE);
@@ -504,7 +511,11 @@ void AmplitudeEmitter3D::run_deferred_play() {
 }
 
 void AmplitudeEmitter3D::set_sound(const Ref<AmplitudeSoundObjectRef> &sound) {
-	_sound = sound;
+	assign_ref_and_watch(this, _sound, sound);
+}
+
+PackedStringArray AmplitudeEmitter3D::_get_configuration_warnings() const {
+	return asset_ref_warnings(_sound, "sound");
 }
 
 Ref<AmplitudeSoundObjectRef> AmplitudeEmitter3D::get_sound() const {

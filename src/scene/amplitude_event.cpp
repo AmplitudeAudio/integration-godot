@@ -14,6 +14,7 @@
 
 #include "scene/amplitude_event.h"
 
+#include "scene/configuration_warnings.h"
 #include "scene/scene_transforms.h"
 
 #include <godot_cpp/classes/engine.hpp>
@@ -51,7 +52,8 @@ void AmplitudeEvent2D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("trigger"), &AmplitudeEvent2D::trigger);
 	ClassDB::bind_method(D_METHOD("cancel_all"), &AmplitudeEvent2D::cancel_all);
 	ClassDB::bind_method(D_METHOD("is_running"), &AmplitudeEvent2D::is_running);
-	ClassDB::bind_method(D_METHOD("get_entity_owner_for_tests"), &AmplitudeEvent2D::get_entity_owner_for_tests);
+	ClassDB::bind_method(D_METHOD("_get_entity_owner_for_tests"), &AmplitudeEvent2D::get_entity_owner_for_tests);
+	ClassDB::bind_method(D_METHOD("_get_configuration_warnings_for_tests"), &AmplitudeEvent2D::_get_configuration_warnings);
 	ClassDB::bind_method(D_METHOD("_on_handle_finished", "aborted", "handle_id"), &AmplitudeEvent2D::_on_handle_finished);
 
 	BIND_ENUM_CONSTANT(TRIGGER_ON_NONE);
@@ -161,7 +163,11 @@ void AmplitudeEvent2D::run_deferred_triggers() {
 }
 
 void AmplitudeEvent2D::set_event(const Ref<AmplitudeEventRef> &event) {
-	_event = event;
+	assign_ref_and_watch(this, _event, event);
+}
+
+PackedStringArray AmplitudeEvent2D::_get_configuration_warnings() const {
+	return asset_ref_warnings(_event, "event");
 }
 
 Ref<AmplitudeEventRef> AmplitudeEvent2D::get_event() const {
@@ -280,7 +286,8 @@ void AmplitudeEvent3D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("trigger"), &AmplitudeEvent3D::trigger);
 	ClassDB::bind_method(D_METHOD("cancel_all"), &AmplitudeEvent3D::cancel_all);
 	ClassDB::bind_method(D_METHOD("is_running"), &AmplitudeEvent3D::is_running);
-	ClassDB::bind_method(D_METHOD("get_entity_owner_for_tests"), &AmplitudeEvent3D::get_entity_owner_for_tests);
+	ClassDB::bind_method(D_METHOD("_get_entity_owner_for_tests"), &AmplitudeEvent3D::get_entity_owner_for_tests);
+	ClassDB::bind_method(D_METHOD("_get_configuration_warnings_for_tests"), &AmplitudeEvent3D::_get_configuration_warnings);
 	ClassDB::bind_method(D_METHOD("_on_handle_finished", "aborted", "handle_id"), &AmplitudeEvent3D::_on_handle_finished);
 
 	BIND_ENUM_CONSTANT(TRIGGER_ON_NONE);
@@ -390,7 +397,11 @@ void AmplitudeEvent3D::run_deferred_triggers() {
 }
 
 void AmplitudeEvent3D::set_event(const Ref<AmplitudeEventRef> &event) {
-	_event = event;
+	assign_ref_and_watch(this, _event, event);
+}
+
+PackedStringArray AmplitudeEvent3D::_get_configuration_warnings() const {
+	return asset_ref_warnings(_event, "event");
 }
 
 Ref<AmplitudeEventRef> AmplitudeEvent3D::get_event() const {

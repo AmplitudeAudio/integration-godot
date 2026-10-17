@@ -54,6 +54,8 @@ Ref<T> make_ref_from_variant(const Variant &p_value, const char *p_kind) {
 			Ref<T> ref;
 			ref.instantiate();
 			ref->set_name(String(p_value));
+			// A name passed to the singleton is the intended way to call it: no per-call nudge.
+			ref->suppress_name_fallback_warning();
 			return ref;
 		}
 		case Variant::INT: {
@@ -211,6 +213,7 @@ void AmplitudeRef::_bind_methods() {
 void AmplitudeRef::set_id(int64_t p_id) {
 	id = p_id;
 	name_fallback_warned = false;
+	emit_changed();
 }
 
 int64_t AmplitudeRef::get_id() const {
@@ -220,6 +223,7 @@ int64_t AmplitudeRef::get_id() const {
 void AmplitudeRef::set_name(const String &p_name) {
 	name = p_name;
 	name_fallback_warned = false;
+	emit_changed();
 }
 
 String AmplitudeRef::get_name() const {
@@ -372,6 +376,7 @@ void AmplitudeSoundBankRef::_validate_property(PropertyInfo &p_property) const {
 
 void AmplitudeSoundBankRef::set_file(const String &p_file) {
 	file = p_file;
+	emit_changed();
 }
 
 String AmplitudeSoundBankRef::get_file() const {

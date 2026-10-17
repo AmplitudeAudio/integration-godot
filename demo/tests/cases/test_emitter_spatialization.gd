@@ -46,7 +46,7 @@ func run(tree) -> bool:
 			reason = "mode %d: 3D=%s 2D=%s playing" % [mode, e3.is_playing(), e2.is_playing()]
 			return false
 		var expects_private: bool = mode == AmplitudeEmitter3D.SPATIALIZATION_AUTO or mode == AmplitudeEmitter3D.SPATIALIZATION_ENTITY
-		var owner3: Node = e3.get_entity_owner_for_tests()
+		var owner3: Node = e3._get_entity_owner_for_tests()
 		if expects_private and owner3 != e3:
 			reason = "mode %d: expected the private entity (self), got %s" % [mode, owner3]
 			return false
@@ -66,8 +66,8 @@ func run(tree) -> bool:
 	entity.add_child(child)
 	tree.root.add_child(entity)
 	await _frames(tree, 5)
-	if child.get_entity_owner_for_tests() != entity:
-		reason = "emitter under an entity does not use the ancestor: %s" % [child.get_entity_owner_for_tests()]
+	if child._get_entity_owner_for_tests() != entity:
+		reason = "emitter under an entity does not use the ancestor: %s" % [child._get_entity_owner_for_tests()]
 		return false
 	if not child.is_playing():
 		reason = "emitter under an entity is not playing"
@@ -78,7 +78,7 @@ func run(tree) -> bool:
 	entity2d.add_child(child2d)
 	tree.root.add_child(entity2d)
 	await _frames(tree, 5)
-	if child2d.get_entity_owner_for_tests() != entity2d:
+	if child2d._get_entity_owner_for_tests() != entity2d:
 		reason = "2D emitter under an entity does not use the ancestor"
 		return false
 	entity.free()

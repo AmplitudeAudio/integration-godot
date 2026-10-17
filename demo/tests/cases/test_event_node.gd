@@ -192,14 +192,14 @@ func run(tree) -> bool:
 	flat.finished.connect(_on_finished)
 	flat.trigger_on = AmplitudeEvent2D.TRIGGER_ON_ENTER_TREE
 	tree.root.add_child(flat)
-	if flat.get_entity_owner_for_tests() != flat:
+	if flat._get_entity_owner_for_tests() != flat:
 		reason = "2D: the running event does not use the node's private entity"
 		return false
 	await _wait_finished(tree, 2.0)
 	if _triggered != 1 or _finished != 1 or _aborted != 0:
 		reason = "2D: triggered=%d finished=%d aborted=%d" % [_triggered, _finished, _aborted]
 		return false
-	if flat.get_entity_owner_for_tests() != null:
+	if flat._get_entity_owner_for_tests() != null:
 		reason = "2D: the private entity was not released after the event finished"
 		return false
 	var entity_2d := AmplitudeEntity2D.new()
@@ -208,7 +208,7 @@ func run(tree) -> bool:
 	entity_2d.add_child(child_2d)
 	tree.root.add_child(entity_2d)
 	var under_entity: AmplitudeEventHandle = child_2d.trigger()
-	if child_2d.get_entity_owner_for_tests() != entity_2d:
+	if child_2d._get_entity_owner_for_tests() != entity_2d:
 		reason = "2D: the event does not use the ancestor entity"
 		return false
 	under_entity.cancel()

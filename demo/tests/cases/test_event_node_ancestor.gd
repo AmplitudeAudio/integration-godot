@@ -50,7 +50,7 @@ func run(tree) -> bool:
 	if handle == null or not handle.is_running():
 		reason = "NONE: play_bg is not running"
 		return false
-	if event.get_entity_owner_for_tests() != entity:
+	if event._get_entity_owner_for_tests() != entity:
 		reason = "NONE: the event does not use the ancestor entity"
 		return false
 	entity.remove_child(event)

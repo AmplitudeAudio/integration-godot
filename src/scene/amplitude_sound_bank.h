@@ -78,6 +78,7 @@ public:
 
 	void on_engine_started() override;
 	void on_engine_stopping() override;
+	PackedStringArray _get_configuration_warnings() const override;
 
 	/// Receives Amplitude.bank_loaded while this node waits for its bank.
 	void _on_bank_loaded(const String &p_file);

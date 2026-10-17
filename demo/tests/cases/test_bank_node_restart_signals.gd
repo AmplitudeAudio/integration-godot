@@ -1,10 +1,12 @@
 extends RefCounted
-## The node's "loaded" fires once per load cycle, including the reload after an engine restart.
+## The node's "loaded" fires once per load cycle, including the reload after an engine restart, and "unloaded" fires
+## when the engine stops under a loaded bank node: loaded, unloaded, loaded.
 ## The engine's own signals keep their order on restart: engine_started, then bank_loaded.
 
 var reason := ""
 var _events: Array[String] = []
 var _node_loaded := 0
+var _node_events: Array[String] = []
 
 
 func _on_started() -> void:
@@ -17,6 +19,11 @@ func _on_bank_loaded(file: String) -> void:
 
 func _on_node_loaded() -> void:
 	_node_loaded += 1
+	_node_events.append("loaded")
+
+
+func _on_node_unloaded() -> void:
+	_node_events.append("unloaded")
 
 
 func run(tree) -> bool:
@@ -29,6 +36,7 @@ func run(tree) -> bool:
 	bank.bank = ref
 	bank.load_on = AmplitudeSoundBank.LOAD_ON_READY
 	bank.loaded.connect(_on_node_loaded)
+	bank.unloaded.connect(_on_node_unloaded)
 	tree.root.add_child(bank)
 	await tree.process_frame
 	for i in 3:
@@ -45,6 +53,7 @@ func run(tree) -> bool:
 		await tree.process_frame
 	Amplitude.engine_started.disconnect(_on_started)
 	Amplitude.bank_loaded.disconnect(_on_bank_loaded)
+	var node_events := _node_events.duplicate()  # before free(): UNLOAD_ON_EXIT_TREE adds its own "unloaded"
 	bank.free()
 	if err != OK:
 		reason = "restart failed"
@@ -55,5 +64,9 @@ func run(tree) -> bool:
 		return false
 	if _node_loaded != 2:
 		reason = "node loaded fired %d time(s) in total (expected 2: one per load cycle)" % _node_loaded
+		return false
+	var expected_node := ["loaded", "unloaded", "loaded"]
+	if node_events != expected_node:
+		reason = "node signals: %s (expected %s)" % [node_events, expected_node]
 		return false
 	return true
