@@ -308,6 +308,11 @@ Ref<AmplitudeChannel> Amplitude::play(const Variant &p_sound, const Variant &p_p
 	// too; it is released when the channel delivers Stop.
 	NodeEntityRegistry::Lease lease;
 	const am::Entity &entity = position.spatial ? service.node_entities().acquire_at(position.point, &lease) : service.global_entity();
+	if (position.spatial && lease.id == 0) {
+		// The hidden-entity pool is exhausted (error already logged): play at the position with World-scope
+		// behaviour rather than at the origin of the global entity.
+		return finish_play(amEngine->Play(id, amplitude_godot::to_am_position(position.point, service.config().units_per_meter), p_gain), 0, "play");
+	}
 	return finish_play(amEngine->Play(id, entity, p_gain), lease.id, "play");
 }
 
@@ -516,6 +521,8 @@ String Amplitude::get_file_system_kind() const {
 
 void Amplitude::on_engine_started() {
 	ListenerCore::reset_warning();
+	// A new session warns again about calls made while it is stopped.
+	_warned.clear();
 	emit_signal("engine_started");
 }
 

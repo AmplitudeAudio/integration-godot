@@ -167,7 +167,8 @@ void AmplitudeChannel::resume(double fade) {
 }
 
 AmplitudeChannel::State AmplitudeChannel::get_state() const {
-	if (!check()) {
+	// A pure query: quiet on an ended channel (only mutators warn).
+	if (!is_valid()) {
 		return STOPPED;
 	}
 	return static_cast<State>(static_cast<int>(_channel.GetPlaybackState()));
@@ -180,12 +181,26 @@ void AmplitudeChannel::set_gain(float gain) {
 }
 
 float AmplitudeChannel::get_gain() const {
-	return check() ? _channel.GetGain() : 0.0f;
+	return is_valid() ? _channel.GetGain() : 0.0f;
 }
 
-void AmplitudeChannel::set_position(const Vector3 &position) {
+void AmplitudeChannel::set_position(const Variant &position) {
+	Vector3 point;
+	switch (position.get_type()) {
+		case Variant::VECTOR2: {
+			// 2D maps Vector2(x, y) to Vector3(x, depth, y) with depth 0.
+			const Vector2 p = position;
+			point = Vector3(p.x, 0.0f, p.y);
+		} break;
+		case Variant::VECTOR3:
+			point = position;
+			break;
+		default:
+			UtilityFunctions::push_error(String("[Amplitude] AmplitudeChannel.set_position() expects a Vector2 or a Vector3, got: ") + Variant::get_type_name(position.get_type()));
+			return;
+	}
 	if (check()) {
-		_channel.SetLocation(amplitude_godot::to_am_position(position, AmplitudeService::get().config().units_per_meter));
+		_channel.SetLocation(amplitude_godot::to_am_position(point, AmplitudeService::get().config().units_per_meter));
 	}
 }
 

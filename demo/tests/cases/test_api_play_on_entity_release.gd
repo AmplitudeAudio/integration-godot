@@ -9,6 +9,15 @@ var reason := ""
 const BEEP := 2000000001
 const BEEP_ENTITY := 2000000005
 const PLAY_BEEP := 2000000002
+const PLAY_BEEP_ENTITY := 2000000006
+
+var _finished := 0
+var _aborted := false
+
+
+func _on_finished(aborted: bool) -> void:
+	_finished += 1
+	_aborted = aborted
 
 
 func _settle(tree, frames := 3) -> void:
@@ -72,6 +81,14 @@ func run(tree) -> bool:
 		reason = "play_on(beep_entity) returned null"
 		return false
 	doomed.free()
+	await tree.process_frame
+	# The orphaned entity still holds the only slot while the Entity-scope beep plays: one pool error.
+	var blocker := Node3D.new()
+	tree.root.add_child(blocker)
+	print("EXPECT_ERRORS_BEGIN 1")
+	Amplitude.play_on(BEEP_ENTITY, blocker)
+	print("EXPECT_ERRORS_END")
+	blocker.free()
 	await _wait_seconds(tree, 0.8)
 	var after := Node3D.new()
 	tree.root.add_child(after)
@@ -80,6 +97,28 @@ func run(tree) -> bool:
 		return false
 	await _wait_seconds(tree, 0.8)
 	after.free()
+
+	# 3b. An Entity-scope event on a node: finished(false), and the registry entity goes back to the pool.
+	var evt_node := Node3D.new()
+	tree.root.add_child(evt_node)
+	var handle: AmplitudeEventHandle = Amplitude.trigger_event(PLAY_BEEP_ENTITY, evt_node)
+	if handle == null:
+		reason = "trigger_event(play_beep_entity) returned null"
+		return false
+	handle.finished.connect(_on_finished)
+	await _wait_seconds(tree, 1.0)
+	if _finished != 1 or _aborted:
+		reason = "play_beep_entity finished %d time(s), aborted=%s (expected once, false)" % [_finished, _aborted]
+		return false
+	evt_node.free()
+	await _wait_seconds(tree, 0.3)
+	var after_event := Node3D.new()
+	tree.root.add_child(after_event)
+	if Amplitude.play_on(BEEP_ENTITY, after_event) == null:
+		reason = "play_on after the entity event returned null"
+		return false
+	await _wait_seconds(tree, 0.8)
+	after_event.free()
 
 	# 4. Positioned plays use a temporary entity that also goes back.
 	for i in 3:

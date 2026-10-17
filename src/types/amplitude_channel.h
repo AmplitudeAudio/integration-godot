@@ -20,6 +20,8 @@
 #include <godot_cpp/classes/ref.hpp>
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/core/binder_common.hpp>
+#include <godot_cpp/variant/variant.hpp>
+#include <godot_cpp/variant/vector2.hpp>
 #include <godot_cpp/variant/vector3.hpp>
 
 #include <SparkyStudios/Audio/Amplitude/Amplitude.h>
@@ -88,7 +90,8 @@ public:
 	State get_state() const;
 	void set_gain(float gain);
 	float get_gain() const;
-	void set_position(const Vector3 &position);
+	/// A Vector2 (mapped to Vector3(x, 0, y)) or a Vector3 in Godot space.
+	void set_position(const Variant &position);
 	void set_playback_position(double seconds);
 
 	// AmplitudeService::Client

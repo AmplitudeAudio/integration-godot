@@ -44,8 +44,15 @@ struct NodeEntityRegistry::Record {
 	bool adopted = false;
 	EntityCore core{ nullptr };
 	std::vector<am::EventCanceler> events;
-	/// One state per tracked channel: (token, state). The SDK Stop callback only carries the token.
-	std::vector<std::pair<uint64_t, std::shared_ptr<CallbackState>>> channel_states;
+	/// One watch per tracked channel. The SDK Stop callback only carries the token.
+	struct ChannelWatch {
+		uint64_t token = 0;
+		std::shared_ptr<CallbackState> state;
+		am::Channel channel;
+		/// Ticks since tracking started: a channel that has only just been played may not report a state yet.
+		int age = 0;
+	};
+	std::vector<ChannelWatch> channel_states;
 };
 
 namespace {
@@ -175,7 +182,7 @@ void NodeEntityRegistry::track_channel(uint64_t p_entity_id, const am::Channel &
 	const auto state = std::make_shared<CallbackState>(service.session());
 	const uint64_t token = service.callbacks().add(state);
 	state->attach([this, p_entity_id, token](int) { finish_channel(p_entity_id, token); });
-	record->channel_states.emplace_back(token, state);
+	record->channel_states.push_back(Record::ChannelWatch{ token, state, p_channel, 0 });
 	// Like every SDK callback, it carries only the token: it is dropped when the state or the session is gone.
 	p_channel.On(am::eChannelEvent_Stop, [token](am::ChannelEventInfo) {
 		AmplitudeService::get().post_callback(token, 0);
@@ -188,12 +195,12 @@ void NodeEntityRegistry::finish_channel(uint64_t p_entity_id, uint64_t p_token) 
 		return;
 	}
 	auto &states = record->channel_states;
-	const auto it = std::find_if(states.begin(), states.end(), [p_token](const auto &p_item) { return p_item.first == p_token; });
+	const auto it = std::find_if(states.begin(), states.end(), [p_token](const auto &p_item) { return p_item.token == p_token; });
 	if (it == states.end()) {
 		return;
 	}
 	// The state is running this very callback: keep it alive until the callback returns.
-	const std::shared_ptr<CallbackState> keep = it->second;
+	const std::shared_ptr<CallbackState> keep = it->state;
 	states.erase(it);
 	AmplitudeService::get().callbacks().remove(p_token);
 	release(p_entity_id);
@@ -233,7 +240,7 @@ void NodeEntityRegistry::reclaim(uint64_t p_sdk_entity_id) {
 		Record &record = **it;
 		if (record.adopted && record.core.valid() && record.core.sdk().GetId() == static_cast<am::AmEntityID>(p_sdk_entity_id)) {
 			for (const auto &item : record.channel_states) {
-				AmplitudeService::get().callbacks().remove(item.first);
+				AmplitudeService::get().callbacks().remove(item.token);
 			}
 			record.core.forget();
 			_records.erase(it);
@@ -251,7 +258,7 @@ void NodeEntityRegistry::release(uint64_t p_entity_id) {
 
 void NodeEntityRegistry::drop(Record *p_record, bool p_immediate) {
 	for (const auto &item : p_record->channel_states) {
-		AmplitudeService::get().callbacks().remove(item.first);
+		AmplitudeService::get().callbacks().remove(item.token);
 	}
 	if (p_immediate) {
 		p_record->core.release();
@@ -271,6 +278,27 @@ void NodeEntityRegistry::tick() {
 				record->orphan = true;
 			} else {
 				push_transform(node, record->core);
+			}
+		}
+		// Defensive fallback for an SDK bug: ChannelInternalState::On returns early for virtual channels, so their
+		// Stop callback never fires and the ref would leak. Poll the tracked channels and release the ones the SDK no
+		// longer considers playing (invalid or Stopped), after a few ticks so a fresh channel is not mistaken for one.
+		{
+			std::vector<uint64_t> finished;
+			for (Record::ChannelWatch &watch : record->channel_states) {
+				if (++watch.age >= 3 && (!watch.channel.Valid() || watch.channel.GetPlaybackState() == am::eChannelPlaybackState_Stopped)) {
+					finished.push_back(watch.token);
+				}
+			}
+			if (!finished.empty()) {
+				const uint64_t entity_id = record->entity_id;
+				for (const uint64_t token : finished) {
+					finish_channel(entity_id, token);
+				}
+				// finish_channel may have dropped the record.
+				if (find_by_entity(entity_id) == nullptr) {
+					continue;
+				}
 			}
 		}
 		// An event's ref goes once it is over and nothing plays on the entity any more: the sounds it started
