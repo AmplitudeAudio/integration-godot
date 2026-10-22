@@ -77,6 +77,24 @@ TEST_CASE("a target gets the room it stands in") {
 	CHECK(t.room == 5);
 }
 
+TEST_CASE("an invalidated room is applied again with the same world") {
+	SpatialProcessor p;
+	FakeTarget t;
+	p.add_target(&t);
+	p.set_world({ room(7, Vec3(), 100) }, {});
+	p.update(true, true);
+	CHECK(t.room_writes == 1);
+	p.update(true, true);
+	CHECK(t.room_writes == 1);
+	p.invalidate_room(8);
+	p.update(true, true);
+	CHECK(t.room_writes == 1);
+	p.invalidate_room(7);
+	p.update(true, true);
+	CHECK(t.room == 7);
+	CHECK(t.room_writes == 2);
+}
+
 TEST_CASE("leaving a room clears it") {
 	SpatialProcessor p;
 	FakeTarget t;

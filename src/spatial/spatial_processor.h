@@ -53,6 +53,9 @@ public:
 	// Bumps the world version.
 	void set_world(std::vector<RoomCandidate> p_rooms, std::vector<EnvironmentCandidate> p_envs);
 	void update(bool p_apply_rooms, bool p_apply_envs);
+	// The room is going away: its SDK object may come back as another state, so targets that have it applied are
+	// re-applied on the next update even when the same id is picked again.
+	void invalidate_room(uint64_t p_room_id);
 
 	size_t last_updated_count() const { return m_last_updated_count; }
 	size_t target_count() const;

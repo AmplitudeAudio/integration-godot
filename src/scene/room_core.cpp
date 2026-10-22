@@ -54,7 +54,10 @@ void RoomCore::stop() {
 	}
 	const uint64_t id = m_id;
 	m_id = 0;
-	amplitude_godot::AmplitudeService::get().spatial().world().remove_room(id);
+	SpatialRuntime &spatial = amplitude_godot::AmplitudeService::get().spatial();
+	spatial.world().remove_room(id);
+	// Entities that were in this room must re-apply it if the same id comes back as another SDK room state.
+	spatial.targets().invalidate_room(id);
 	if (amEngine != nullptr) {
 		amEngine->RemoveRoom(static_cast<AmRoomID>(id));
 	}

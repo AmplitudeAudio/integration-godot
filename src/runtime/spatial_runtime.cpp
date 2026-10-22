@@ -64,7 +64,7 @@ void SpatialRuntime::warn_rooms_untracked_once() {
 		return;
 	}
 	_rooms_warned = true;
-	UtilityFunctions::push_warning("[Amplitude] the engine config has track_rooms = false: AmplitudeRoom nodes will not assign rooms to entities (the SDK will pick the largest containing room per sound instance instead). Set \"track_rooms\": true in the config's \"game\" section.");
+	UtilityFunctions::push_warning("[Amplitude] the engine config has track_rooms = false: AmplitudeRoom nodes will not assign rooms to entities (the SDK will pick the largest containing room per sound instead). Set \"track_rooms\": true in the config's \"game\" section.");
 }
 
 void SpatialRuntime::warn_environments_untracked_once() {

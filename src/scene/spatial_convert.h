@@ -42,7 +42,9 @@ inline amplitude_godot::spatial::Vec3 to_spatial_2d(const Vector2 &p_global_pos,
 
 /// Columns are orthonormalised, so a scaled node still gives a rotation.
 inline amplitude_godot::spatial::Mat3 basis_to_spatial(const Basis &p_basis) {
-	const Basis b = p_basis.orthonormalized();
+	// A zero-scale basis cannot be orthonormalised (NaN axes): use the identity, like the 2D case falls back to +X.
+	const bool degenerate = p_basis.get_column(0).length_squared() == 0.0f || p_basis.get_column(1).length_squared() == 0.0f || p_basis.get_column(2).length_squared() == 0.0f;
+	const Basis b = degenerate ? Basis() : p_basis.orthonormalized();
 	const auto column = [&b](int p_i) {
 		const Vector3 c = b.get_column(p_i);
 		return amplitude_godot::spatial::Vec3(c.x, c.y, c.z);

@@ -48,6 +48,15 @@ void SpatialProcessor::remove_target(SpatialTarget *p_target) {
 	}
 }
 
+void SpatialProcessor::invalidate_room(uint64_t p_room_id) {
+	for (auto &state : m_targets) {
+		if (state->target && state->room_computed && state->applied_room == p_room_id) {
+			state->room_computed = false;
+			state->room_dirty = true;
+		}
+	}
+}
+
 void SpatialProcessor::compact() {
 	m_targets.erase(std::remove_if(m_targets.begin(), m_targets.end(),
 							[](const std::unique_ptr<TargetState> &p_state) { return p_state->target == nullptr; }),
