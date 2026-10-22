@@ -76,7 +76,7 @@ private:
 	};
 
 	void update_rooms(TargetState &p_state, const Vec3 &p_location);
-	void update_envs(TargetState &p_state, const Vec3 &p_location);
+	void update_envs(TargetState &p_state, const Vec3 &p_location, const std::vector<EnvironmentCandidate> &p_envs);
 	void compact();
 
 	// Stable addresses so states survive additions made from inside callbacks.

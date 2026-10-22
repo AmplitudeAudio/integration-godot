@@ -291,3 +291,36 @@ TEST_CASE("world remove marks dirty and rebuild clears it") {
 	w.rebuild(p);
 	CHECK_FALSE(w.dirty());
 }
+
+TEST_CASE("an idle target costs nothing with rooms disabled") {
+	SpatialProcessor p;
+	FakeTarget t;
+	p.add_target(&t);
+	p.set_world({ room(5, Vec3(), 100) }, { sphere_env(9, 100, 0) });
+	p.update(false, true);
+	CHECK(p.last_updated_count() == 1);
+	CHECK(t.factors[9] == Approx(1.0f));
+	CHECK(t.room_writes == 0);
+	p.update(false, true);
+	CHECK(p.last_updated_count() == 0);
+
+	// The disabled part still applies once it is enabled.
+	p.update(true, true);
+	CHECK(t.room == 5);
+}
+
+TEST_CASE("an idle target costs nothing with environments disabled") {
+	SpatialProcessor p;
+	FakeTarget t;
+	p.add_target(&t);
+	p.set_world({ room(5, Vec3(), 100) }, { sphere_env(9, 100, 0) });
+	p.update(true, false);
+	CHECK(p.last_updated_count() == 1);
+	CHECK(t.room == 5);
+	CHECK(t.factor_writes == 0);
+	p.update(true, false);
+	CHECK(p.last_updated_count() == 0);
+
+	p.update(true, true);
+	CHECK(t.factors[9] == Approx(1.0f));
+}

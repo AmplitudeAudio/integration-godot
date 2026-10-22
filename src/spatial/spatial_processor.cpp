@@ -99,9 +99,7 @@ void SpatialProcessor::update_rooms(TargetState &p_state, const Vec3 &p_location
 	p_state.room_version = m_world_version;
 }
 
-void SpatialProcessor::update_envs(TargetState &p_state, const Vec3 &p_location) {
-	// Snapshot: a callback may replace the world through the owner.
-	const std::vector<EnvironmentCandidate> envs = m_envs;
+void SpatialProcessor::update_envs(TargetState &p_state, const Vec3 &p_location, const std::vector<EnvironmentCandidate> &envs) {
 	std::unordered_set<uint64_t> present;
 	present.reserve(envs.size());
 
@@ -144,6 +142,12 @@ void SpatialProcessor::update(bool p_apply_rooms, bool p_apply_envs) {
 	}
 	m_updating = true;
 
+	// One snapshot for the whole update: a callback may replace the world through the owner.
+	std::vector<EnvironmentCandidate> envs;
+	if (p_apply_envs) {
+		envs = m_envs;
+	}
+
 	// Targets added from a callback join the next update.
 	const size_t count = m_targets.size();
 	for (size_t i = 0; i < count; i++) {
@@ -165,11 +169,13 @@ void SpatialProcessor::update(bool p_apply_rooms, bool p_apply_envs) {
 			updated = true;
 		}
 		if (state.target && p_apply_envs && (state.env_dirty || state.env_version != m_world_version)) {
-			update_envs(state, location);
+			update_envs(state, location, envs);
 			updated = true;
 		}
 
-		if (!state.room_dirty && !state.env_dirty) {
+		// A disabled part keeps its dirty flag (it applies when enabled later) and must not stop the location from being
+		// stored, or every target would be recomputed on every update.
+		if ((!p_apply_rooms || !state.room_dirty) && (!p_apply_envs || !state.env_dirty)) {
 			state.last_location = location;
 			state.has_location = true;
 		}
