@@ -22,6 +22,8 @@ UNIT_TEST_SOURCES = [
     "src/spatial/polyline_sampling.cpp",
     "src/spatial/spatial_processor.cpp",
     "src/spatial/spatial_world.cpp",
+    "src/spatial/obstruction_math.cpp",
+    "src/spatial/obstruction_surfaces.cpp",
 ]
 
 # Maps a (godot platform, arch) pair to the SDK's lib/<dir> name.
