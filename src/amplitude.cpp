@@ -19,6 +19,7 @@
 #include "runtime/amplitude_runtime.h"
 #include "runtime/coordinates_godot.h"
 #include "runtime/node_entity_registry.h"
+#include "runtime/spatial_runtime.h"
 #include "runtime/sdk_time.h"
 #include "scene/listener_core.h"
 #include "types/amplitude_channel.h"
@@ -71,6 +72,7 @@ Amplitude::~Amplitude() {
 
 void Amplitude::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("is_running"), &Amplitude::is_running);
+	ClassDB::bind_method(D_METHOD("_get_spatial_stats_for_tests"), &Amplitude::get_spatial_stats_for_tests);
 	ClassDB::bind_method(D_METHOD("start"), &Amplitude::start);
 	ClassDB::bind_method(D_METHOD("stop"), &Amplitude::stop);
 
@@ -125,6 +127,10 @@ bool Amplitude::require_running(const char *p_method) const {
 
 bool Amplitude::is_running() const {
 	return AmplitudeService::get().is_running();
+}
+
+Dictionary Amplitude::get_spatial_stats_for_tests() const {
+	return AmplitudeService::get().spatial().stats();
 }
 
 Error Amplitude::start() {

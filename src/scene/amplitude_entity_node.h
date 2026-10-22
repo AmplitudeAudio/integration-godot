@@ -50,6 +50,7 @@ public:
 	float get_depth() const;
 
 	EntityCore *get_entity_core() { return &_core; }
+	Dictionary get_spatial_state_for_tests() const { return _core.spatial_state(); }
 };
 
 /// A standalone SDK entity that follows its 3D node. Emitters and events below it share its core.
@@ -76,6 +77,7 @@ public:
 	float get_directivity_sharpness() const;
 
 	EntityCore *get_entity_core() { return &_core; }
+	Dictionary get_spatial_state_for_tests() const { return _core.spatial_state(); }
 };
 
 } // namespace godot

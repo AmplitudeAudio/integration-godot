@@ -33,6 +33,7 @@ void cancel_entity_events(const EntityCore &p_core) {
 using amplitude_godot::AmplitudeService;
 
 void AmplitudeEntity2D::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("_get_spatial_state_for_tests"), &AmplitudeEntity2D::get_spatial_state_for_tests);
 	ClassDB::bind_method(D_METHOD("set_directivity", "directivity"), &AmplitudeEntity2D::set_directivity);
 	ClassDB::bind_method(D_METHOD("get_directivity"), &AmplitudeEntity2D::get_directivity);
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "directivity", PROPERTY_HINT_RANGE, "0,1,0.01"), "set_directivity", "get_directivity");
@@ -114,6 +115,7 @@ float AmplitudeEntity2D::get_depth() const {
 }
 
 void AmplitudeEntity3D::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("_get_spatial_state_for_tests"), &AmplitudeEntity3D::get_spatial_state_for_tests);
 	ClassDB::bind_method(D_METHOD("set_directivity", "directivity"), &AmplitudeEntity3D::set_directivity);
 	ClassDB::bind_method(D_METHOD("get_directivity"), &AmplitudeEntity3D::get_directivity);
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "directivity", PROPERTY_HINT_RANGE, "0,1,0.01"), "set_directivity", "get_directivity");

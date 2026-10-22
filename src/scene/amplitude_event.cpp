@@ -53,6 +53,7 @@ void AmplitudeEvent2D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("cancel_all"), &AmplitudeEvent2D::cancel_all);
 	ClassDB::bind_method(D_METHOD("is_running"), &AmplitudeEvent2D::is_running);
 	ClassDB::bind_method(D_METHOD("_get_entity_owner_for_tests"), &AmplitudeEvent2D::get_entity_owner_for_tests);
+	ClassDB::bind_method(D_METHOD("_get_spatial_state_for_tests"), &AmplitudeEvent2D::get_spatial_state_for_tests);
 	ClassDB::bind_method(D_METHOD("_get_configuration_warnings_for_tests"), &AmplitudeEvent2D::_get_configuration_warnings);
 	ClassDB::bind_method(D_METHOD("_on_handle_finished", "aborted", "handle_id"), &AmplitudeEvent2D::_on_handle_finished);
 
@@ -262,6 +263,10 @@ Node *AmplitudeEvent2D::get_entity_owner_for_tests() const {
 	return _core.entity_owner();
 }
 
+Dictionary AmplitudeEvent2D::get_spatial_state_for_tests() const {
+	return _core.spatial_state();
+}
+
 void AmplitudeEvent3D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_event", "event"), &AmplitudeEvent3D::set_event);
 	ClassDB::bind_method(D_METHOD("get_event"), &AmplitudeEvent3D::get_event);
@@ -287,6 +292,7 @@ void AmplitudeEvent3D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("cancel_all"), &AmplitudeEvent3D::cancel_all);
 	ClassDB::bind_method(D_METHOD("is_running"), &AmplitudeEvent3D::is_running);
 	ClassDB::bind_method(D_METHOD("_get_entity_owner_for_tests"), &AmplitudeEvent3D::get_entity_owner_for_tests);
+	ClassDB::bind_method(D_METHOD("_get_spatial_state_for_tests"), &AmplitudeEvent3D::get_spatial_state_for_tests);
 	ClassDB::bind_method(D_METHOD("_get_configuration_warnings_for_tests"), &AmplitudeEvent3D::_get_configuration_warnings);
 	ClassDB::bind_method(D_METHOD("_on_handle_finished", "aborted", "handle_id"), &AmplitudeEvent3D::_on_handle_finished);
 
@@ -486,4 +492,8 @@ bool AmplitudeEvent3D::is_running() const {
 
 Node *AmplitudeEvent3D::get_entity_owner_for_tests() const {
 	return _core.entity_owner();
+}
+
+Dictionary AmplitudeEvent3D::get_spatial_state_for_tests() const {
+	return _core.spatial_state();
 }

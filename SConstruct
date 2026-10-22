@@ -204,7 +204,7 @@ elif platform in ("linux", "android"):
 
 
 def collect_sources():
-    globs = ["src/*.cpp", "src/core/*.cpp", "src/io/*.cpp", "src/runtime/*.cpp", "src/scene/*.cpp", "src/types/*.cpp"]
+    globs = ["src/*.cpp", "src/core/*.cpp", "src/io/*.cpp", "src/runtime/*.cpp", "src/scene/*.cpp", "src/spatial/*.cpp", "src/types/*.cpp"]
     excluded = {os.path.normpath(p) for p in LEGACY_EXCLUDE}
     found = []
     for pattern in globs:

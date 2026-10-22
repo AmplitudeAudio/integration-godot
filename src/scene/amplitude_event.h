@@ -85,6 +85,7 @@ public:
 
 	/// The node whose entity the events use (the ancestor entity, itself for its private entity), or null.
 	Node *get_entity_owner_for_tests() const;
+	Dictionary get_spatial_state_for_tests() const;
 	/// Fires the triggers that were requested before the engine ran.
 	void run_deferred_triggers();
 };
@@ -149,6 +150,7 @@ public:
 
 	/// The node whose entity the events use (the ancestor entity, itself for its private entity), or null.
 	Node *get_entity_owner_for_tests() const;
+	Dictionary get_spatial_state_for_tests() const;
 	/// Fires the triggers that were requested before the engine ran.
 	void run_deferred_triggers();
 };

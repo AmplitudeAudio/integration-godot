@@ -112,6 +112,7 @@ public:
 
 	/// The node whose entity this emitter uses (the ancestor entity, itself for its private entity), or null.
 	Node *get_entity_owner_for_tests() const;
+	Dictionary get_spatial_state_for_tests() const;
 	void run_deferred_play();
 };
 
@@ -202,6 +203,7 @@ public:
 
 	/// The node whose entity this emitter uses (the ancestor entity, itself for its private entity), or null.
 	Node *get_entity_owner_for_tests() const;
+	Dictionary get_spatial_state_for_tests() const;
 	void run_deferred_play();
 };
 

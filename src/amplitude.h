@@ -19,6 +19,7 @@
 #include <godot_cpp/classes/object.hpp>
 #include <godot_cpp/classes/ref.hpp>
 #include <godot_cpp/core/class_db.hpp>
+#include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/variant.hpp>
 
@@ -44,6 +45,8 @@ public:
 	~Amplitude() override;
 
 	bool is_running() const;
+	/// {rays_last_tick, targets_updated_last_tick, targets, sources, rooms, environments}.
+	Dictionary get_spatial_stats_for_tests() const;
 	Error start();
 	void stop();
 

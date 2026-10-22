@@ -17,8 +17,10 @@
 #include "runtime/amplitude_service.h"
 #include "runtime/coordinates_godot.h"
 #include "runtime/node_entity_registry.h"
+#include "runtime/spatial_runtime.h"
 #include "scene/amplitude_entity_node.h"
 #include "scene/scene_transforms.h"
+#include "scene/spatial_convert.h"
 
 #include <godot_cpp/variant/utility_functions.hpp>
 
@@ -30,6 +32,44 @@ using namespace SparkyStudios::Audio::Amplitude;
 
 // The owner is only needed by borrowers; kept in the signature for the shared node interface.
 EntityCore::EntityCore(Node *) {}
+
+EntityCore::~EntityCore() {
+	unregister_target();
+}
+
+void EntityCore::register_target() {
+	using amplitude_godot::AmplitudeService;
+	if (m_targets != nullptr || !m_entity.Valid()) {
+		return;
+	}
+	// The global entity and nothing else stays out: it has no place in the world.
+	if (m_entity.GetId() == static_cast<AmEntityID>(AmplitudeService::kGlobalEntityId)) {
+		return;
+	}
+	m_targets = &AmplitudeService::get().spatial().targets();
+	m_targets->add_target(&m_target);
+}
+
+void EntityCore::unregister_target() {
+	if (m_targets != nullptr) {
+		m_targets->remove_target(&m_target);
+		m_targets = nullptr;
+	}
+}
+
+void EntityCore::Target::apply_room(uint64_t room_id) {
+	if (!m_core.m_entity.Valid() || amEngine == nullptr) {
+		return;
+	}
+	m_core.m_entity.SetRoom(room_id != 0 ? amEngine->GetRoom(static_cast<AmRoomID>(room_id)) : Room());
+}
+
+void EntityCore::Target::apply_environment_factor(uint64_t env_id, float factor) {
+	if (!m_core.m_entity.Valid()) {
+		return;
+	}
+	m_core.m_entity.SetEnvironmentFactor(static_cast<AmEnvironmentID>(env_id), factor);
+}
 
 void EntityCore::create(uint64_t id) {
 	// AddEntity returns an entity that still exists for the same id: finish its removal first.
@@ -54,6 +94,7 @@ void EntityCore::create(uint64_t id) {
 		return;
 	}
 	m_entity.SetDirectivity(m_directivity, m_sharpness);
+	register_target();
 }
 
 void EntityCore::remove_deferred(Deferred &deferred) {
@@ -79,6 +120,7 @@ void EntityCore::release_deferred() {
 	if (!m_entity.Valid()) {
 		return;
 	}
+	unregister_target();
 	m_deferred = std::make_shared<Deferred>();
 	m_deferred->entity = m_entity;
 	m_deferred->session = amplitude_godot::AmplitudeService::get().session();
@@ -89,6 +131,7 @@ void EntityCore::release_deferred() {
 
 void EntityCore::release() {
 	flush_deferred();
+	unregister_target();
 	if (m_entity.Valid()) {
 		if (amEngine != nullptr) {
 			amEngine->RemoveEntity(m_entity.GetId());
@@ -102,12 +145,17 @@ bool EntityCore::move_entity_to(EntityCore &dest) {
 	if (!m_entity.Valid() || dest.m_entity.Valid()) {
 		return false;
 	}
+	unregister_target();
 	dest.m_entity = m_entity;
 	m_entity.Clear();
+	// The destination keeps the entity where it was last seen.
+	dest.m_target.set_location(m_target.spatial_location());
+	dest.register_target();
 	return true;
 }
 
 void EntityCore::forget() {
+	unregister_target();
 	m_entity.Clear();
 }
 
@@ -124,6 +172,7 @@ const Entity &EntityCore::sdk() const {
 }
 
 void EntityCore::push_transform_3d(const Transform3D &xform, float units_per_meter) {
+	m_target.set_location(to_spatial(xform.origin, units_per_meter));
 	if (!m_entity.Valid()) {
 		return;
 	}
@@ -132,6 +181,7 @@ void EntityCore::push_transform_3d(const Transform3D &xform, float units_per_met
 }
 
 void EntityCore::push_transform_2d(const Transform2D &xform, float depth, float units_per_meter) {
+	m_target.set_location(to_spatial_2d(xform.columns[2], depth, units_per_meter));
 	if (!m_entity.Valid()) {
 		return;
 	}
@@ -145,6 +195,27 @@ void EntityCore::set_directivity(float directivity, float sharpness) {
 	if (m_entity.Valid()) {
 		m_entity.SetDirectivity(m_directivity, m_sharpness);
 	}
+}
+
+Dictionary EntityCore::spatial_state() const {
+	Dictionary state;
+	const bool live = m_entity.Valid() && amplitude_godot::AmplitudeService::get().is_running();
+	state["valid"] = live;
+	state["room_id"] = static_cast<int64_t>(0);
+	state["obstruction"] = 0.0;
+	state["occlusion"] = 0.0;
+	Dictionary factors;
+	if (live) {
+		const Room room = m_entity.GetRoom();
+		state["room_id"] = static_cast<int64_t>(room.Valid() ? room.GetId() : 0);
+		state["obstruction"] = static_cast<double>(m_entity.GetObstruction());
+		state["occlusion"] = static_cast<double>(m_entity.GetOcclusion());
+		for (const auto &[env_id, factor] : m_entity.GetEnvironments()) {
+			factors[static_cast<int64_t>(env_id)] = static_cast<double>(factor);
+		}
+	}
+	state["env_factors"] = factors;
+	return state;
 }
 
 EntityCore *find_ancestor_entity(Node *from) {

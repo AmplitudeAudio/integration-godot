@@ -72,6 +72,7 @@ void AmplitudeEmitter2D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("is_playing"), &AmplitudeEmitter2D::is_playing);
 	ClassDB::bind_method(D_METHOD("get_channel"), &AmplitudeEmitter2D::get_channel);
 	ClassDB::bind_method(D_METHOD("_get_entity_owner_for_tests"), &AmplitudeEmitter2D::get_entity_owner_for_tests);
+	ClassDB::bind_method(D_METHOD("_get_spatial_state_for_tests"), &AmplitudeEmitter2D::get_spatial_state_for_tests);
 	ClassDB::bind_method(D_METHOD("_get_configuration_warnings_for_tests"), &AmplitudeEmitter2D::_get_configuration_warnings);
 	ClassDB::bind_method(D_METHOD("_on_channel_event", "code"), &AmplitudeEmitter2D::_on_channel_event);
 
@@ -336,6 +337,10 @@ Node *AmplitudeEmitter2D::get_entity_owner_for_tests() const {
 	return _core.entity_owner(static_cast<EmitterSpatialization>(static_cast<int>(_spatialization)));
 }
 
+Dictionary AmplitudeEmitter2D::get_spatial_state_for_tests() const {
+	return _core.spatial_state();
+}
+
 void AmplitudeEmitter3D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_sound", "sound"), &AmplitudeEmitter3D::set_sound);
 	ClassDB::bind_method(D_METHOD("get_sound"), &AmplitudeEmitter3D::get_sound);
@@ -380,6 +385,7 @@ void AmplitudeEmitter3D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("is_playing"), &AmplitudeEmitter3D::is_playing);
 	ClassDB::bind_method(D_METHOD("get_channel"), &AmplitudeEmitter3D::get_channel);
 	ClassDB::bind_method(D_METHOD("_get_entity_owner_for_tests"), &AmplitudeEmitter3D::get_entity_owner_for_tests);
+	ClassDB::bind_method(D_METHOD("_get_spatial_state_for_tests"), &AmplitudeEmitter3D::get_spatial_state_for_tests);
 	ClassDB::bind_method(D_METHOD("_get_configuration_warnings_for_tests"), &AmplitudeEmitter3D::_get_configuration_warnings);
 	ClassDB::bind_method(D_METHOD("_on_channel_event", "code"), &AmplitudeEmitter3D::_on_channel_event);
 
@@ -633,4 +639,8 @@ Ref<AmplitudeChannel> AmplitudeEmitter3D::get_channel() const {
 
 Node *AmplitudeEmitter3D::get_entity_owner_for_tests() const {
 	return _core.entity_owner(static_cast<EmitterSpatialization>(static_cast<int>(_spatialization)));
+}
+
+Dictionary AmplitudeEmitter3D::get_spatial_state_for_tests() const {
+	return _core.spatial_state();
 }

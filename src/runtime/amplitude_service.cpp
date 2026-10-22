@@ -19,6 +19,7 @@
 #include "io/godot_file_system.h"
 #include "io/string_utils.h"
 #include "runtime/node_entity_registry.h"
+#include "runtime/spatial_runtime.h"
 
 #include <godot_cpp/classes/dir_access.hpp>
 #include <godot_cpp/classes/engine.hpp>
@@ -54,6 +55,9 @@ struct AmplitudeService::Impl {
 	std::unique_ptr<godot::GodotLogger> logger;
 	std::shared_ptr<am::FileSystem> file_system;
 	am::Entity global_entity;
+	// Declared before node_entities: the registry's entity cores unregister from the spatial processor when they die,
+	// so it must be destroyed after them.
+	godot::SpatialRuntime spatial;
 	godot::NodeEntityRegistry node_entities;
 };
 
@@ -113,6 +117,10 @@ const am::Entity &AmplitudeService::global_entity() const {
 
 godot::NodeEntityRegistry &AmplitudeService::node_entities() {
 	return m_impl->node_entities;
+}
+
+godot::SpatialRuntime &AmplitudeService::spatial() {
+	return m_impl->spatial;
 }
 
 bool AmplitudeService::is_running() const {
@@ -364,6 +372,8 @@ godot::Error AmplitudeService::startup(const AmplitudeConfig &cfg) {
 	// m_starting stays true during the client loop so completions are buffered and flushed in order.
 	m_session.fetch_add(1);
 	m_running = true;
+	// Before the clients: their entities and rooms register with it as they start.
+	m_impl->spatial.on_engine_started(m_config);
 	const std::vector<Client *> clients = m_clients;
 	for (Client *client : clients) {
 		// A handler may have freed (and unregistered) a client later in the snapshot.
@@ -401,6 +411,11 @@ void AmplitudeService::tick(double delta_seconds) {
 	if (!m_running) {
 		return;
 	}
+	// Rooms and environments are applied to the entities before the SDK advances.
+	m_impl->spatial.tick(delta_seconds);
+	if (!m_running) {
+		return;
+	}
 	// The SDK takes milliseconds.
 	amEngine->AdvanceFrame(static_cast<am::AmTime>(delta_seconds * 1000.0));
 	if (!m_running) {
@@ -427,6 +442,8 @@ void AmplitudeService::shutdown() {
 
 	if (m_running) {
 		m_running = false;
+		// Nothing of the spatial runtime may reach the SDK from here on.
+		m_impl->spatial.on_engine_stopping();
 		remove_global_entity();
 		// Reverse registration order: children stop before the ancestors they borrow entities from.
 		std::vector<Client *> clients = m_clients;
@@ -453,6 +470,7 @@ void AmplitudeService::remove_global_entity() {
 
 void AmplitudeService::shutdown_partial(Stage stage) {
 	m_running = false;
+	m_impl->spatial.on_engine_stopping();
 	remove_global_entity();
 	m_starting = false;
 	m_deferred_loaded.clear();

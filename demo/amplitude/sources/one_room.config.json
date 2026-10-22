@@ -1,0 +1,90 @@
+{
+  "driver": "null",
+  "output": {
+    "frequency": 48000,
+    "buffer_size": 4096,
+    "format": "Float32"
+  },
+  "mixer": {
+    "panning_mode": "Stereo",
+    "active_channels": 50,
+    "virtual_channels": 100,
+    "pipeline": "default.ampipeline"
+  },
+  "game": {
+    "listener_fetch_mode": "Default",
+    "track_environments": true,
+    "track_rooms": true,
+    "listeners": 100,
+    "entities": 4096,
+    "environments": 512,
+    "rooms": 1,
+    "doppler_factor": 1.0,
+    "sound_speed": 343,
+    "obstruction": {
+      "lpf_curve": {
+        "parts": [
+          {
+            "start": {
+              "x": 0,
+              "y": 0
+            },
+            "end": {
+              "x": 1,
+              "y": 1
+            },
+            "fader": "Linear"
+          }
+        ]
+      },
+      "gain_curve": {
+        "parts": [
+          {
+            "start": {
+              "x": 0,
+              "y": 1
+            },
+            "end": {
+              "x": 1,
+              "y": 1
+            },
+            "fader": "Linear"
+          }
+        ]
+      }
+    },
+    "occlusion": {
+      "lpf_curve": {
+        "parts": [
+          {
+            "start": {
+              "x": 0,
+              "y": 0
+            },
+            "end": {
+              "x": 1,
+              "y": 1
+            },
+            "fader": "Linear"
+          }
+        ]
+      },
+      "gain_curve": {
+        "parts": [
+          {
+            "start": {
+              "x": 0,
+              "y": 1
+            },
+            "end": {
+              "x": 1,
+              "y": 0
+            },
+            "fader": "Linear"
+          }
+        ]
+      }
+    }
+  },
+  "buses_file": "pc.buses.ambus"
+}

@@ -79,6 +79,8 @@ public:
 	/// The node whose entity the next play would use (the ancestor entity node, the owner for its private
 	/// entity), or nullptr.
 	Node *entity_owner(EmitterSpatialization spatialization) const;
+	/// The spatial state of the entity this emitter resolves (ancestor entity, else its private one).
+	Dictionary spatial_state() const;
 
 	/// The owner leaves the tree. stop = true stops the channel (with fade) and keeps listening to it;
 	/// otherwise the channel is detached and keeps playing. A channel bound to the private entity is moved

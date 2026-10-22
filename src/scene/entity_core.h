@@ -14,7 +14,10 @@
 
 #pragma once
 
+#include "spatial/spatial_processor.h"
+
 #include <godot_cpp/classes/node.hpp>
+#include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/transform2d.hpp>
 #include <godot_cpp/variant/transform3d.hpp>
 
@@ -33,7 +36,7 @@ namespace godot {
 class EntityCore {
 public:
 	explicit EntityCore(Node *owner);
-	~EntityCore() = default;
+	~EntityCore();
 	EntityCore(const EntityCore &) = delete;
 	EntityCore &operator=(const EntityCore &) = delete;
 
@@ -63,7 +66,30 @@ public:
 	/// Applied right away when the entity is live; stored and applied by create() otherwise.
 	void set_directivity(float directivity, float sharpness);
 
+	/// {valid, room_id, obstruction, occlusion, env_factors: {env_id: factor}}, read back from the SDK entity.
+	Dictionary spatial_state() const;
+
 private:
+	/// Makes the entity a target of the spatial processor. The location is stored by the transform pushes.
+	class Target final : public amplitude_godot::spatial::SpatialTarget {
+	public:
+		explicit Target(EntityCore &core) :
+				m_core(core) {}
+		amplitude_godot::spatial::Vec3 spatial_location() const override { return m_location; }
+		void apply_room(uint64_t room_id) override;
+		void apply_environment_factor(uint64_t env_id, float factor) override;
+		void set_location(const amplitude_godot::spatial::Vec3 &location) { m_location = location; }
+
+	private:
+		EntityCore &m_core;
+		amplitude_godot::spatial::Vec3 m_location;
+	};
+
+	/// Registers the live entity with the spatial processor (never the global entity). Idempotent.
+	void register_target();
+	/// Safe at any time, including after the processor was cleared by an engine stop.
+	void unregister_target();
+
 	struct Deferred {
 		SparkyStudios::Audio::Amplitude::Entity entity;
 		uint64_t session = 0;
@@ -77,6 +103,9 @@ private:
 	std::shared_ptr<Deferred> m_deferred;
 	float m_directivity = 0.0f;
 	float m_sharpness = 1.0f;
+	Target m_target{ *this };
+	/// The processor the target was added to, so unregistering never needs the service (it may be gone at exit).
+	amplitude_godot::spatial::SpatialProcessor *m_targets = nullptr;
 };
 
 /// The core of the nearest AmplitudeEntity2D/3D ancestor of from (from itself is not considered),

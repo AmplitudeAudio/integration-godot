@@ -228,6 +228,13 @@ Node *EventCore::entity_owner() const {
 	return _entity.valid() ? _owner : nullptr;
 }
 
+Dictionary EventCore::spatial_state() const {
+	if (EntityCore *ancestor = find_ancestor_entity(_owner)) {
+		return ancestor->spatial_state();
+	}
+	return _entity.spatial_state();
+}
+
 void EventCore::on_handle_finished(bool aborted, int64_t handle_id) {
 	Ref<AmplitudeEventHandle> handle;
 	for (const Ref<AmplitudeEventHandle> &item : _handles) {

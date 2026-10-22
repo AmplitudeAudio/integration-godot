@@ -1,9 +1,10 @@
 extends RefCounted
 
 # tiny_pool.config.json leaves exactly one entity slot for nodes. An entity node that leaves the tree while a voice
-# plays on it keeps its SDK entity in an orphan record. When another node takes the only free slot and the first node
-# re-enters the tree, it must take the orphan's live entity over (no AddEntity, so no pool-exhausted error) and the
-# slot must not leak once everything is gone. No EXPECT_ERRORS block: any ERROR fails the case.
+# plays on it keeps its SDK entity in an orphan record. The orphan keeps the only free slot, so the pool is full. When
+# the node re-enters the tree, it must take the orphan's live entity over (no AddEntity, so no pool-exhausted error),
+# and the slot must not leak once everything is gone: a new node C then gets a live entity.
+# No EXPECT_ERRORS block: any ERROR fails the case.
 
 var reason := ""
 
@@ -59,8 +60,8 @@ func run(tree) -> bool:
 	var c := AmplitudeEntity3D.new()
 	tree.root.add_child(c)
 	await _frames(tree, 2)
-	if not is_instance_valid(c):
-		reason = "C is not valid"
+	if not c._get_spatial_state_for_tests().valid:
+		reason = "C did not get a live SDK entity: the slot leaked"
 		return false
 	c.free()
 	listener.free()

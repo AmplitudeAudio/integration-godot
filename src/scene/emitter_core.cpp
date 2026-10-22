@@ -215,6 +215,13 @@ Node *EmitterCore::entity_owner(EmitterSpatialization spatialization) const {
 	return _entity.valid() ? _owner : nullptr;
 }
 
+Dictionary EmitterCore::spatial_state() const {
+	if (EntityCore *ancestor = find_ancestor_entity(_owner)) {
+		return ancestor->spatial_state();
+	}
+	return _entity.spatial_state();
+}
+
 void EmitterCore::exit_tree(bool stop, double fade_seconds, const Vector3 &position) {
 	if (stop) {
 		this->stop(fade_seconds);

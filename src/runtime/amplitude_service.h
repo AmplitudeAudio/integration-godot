@@ -34,6 +34,7 @@ class Entity;
 
 namespace godot {
 class NodeEntityRegistry;
+class SpatialRuntime;
 }
 
 namespace amplitude_godot {
@@ -102,6 +103,10 @@ public:
 	/// Hidden per-node entities for Amplitude.play_on (see NodeEntityRegistry). Ticked with the service and emptied
 	/// when the engine stops.
 	godot::NodeEntityRegistry &node_entities();
+
+	/// Rooms, environments and the targets they are applied to. Ticked with the service and emptied when the engine
+	/// stops. Always safe to call; its registries are empty while the engine is not running.
+	godot::SpatialRuntime &spatial();
 
 	/// Id of the global entity. 0 is the SDK's invalid object id, so the maximum value is free for it.
 	static constexpr uint64_t kGlobalEntityId = UINT64_MAX;

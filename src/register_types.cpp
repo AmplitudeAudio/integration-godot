@@ -23,6 +23,7 @@
 #include "scene/amplitude_emitter.h"
 #include "scene/amplitude_event.h"
 #include "scene/amplitude_listener.h"
+#include "scene/amplitude_room.h"
 #include "types/amplitude_channel.h"
 #include "types/amplitude_event_handle.h"
 #include "types/amplitude_refs.h"
@@ -63,6 +64,8 @@ void initialize_amplitude_module(ModuleInitializationLevel p_level) {
 	GDREGISTER_CLASS(AmplitudeEvent3D);
 	GDREGISTER_CLASS(AmplitudeListener2D);
 	GDREGISTER_CLASS(AmplitudeListener3D);
+	GDREGISTER_CLASS(AmplitudeRoom2D);
+	GDREGISTER_CLASS(AmplitudeRoom3D);
 
 	// Settings exist in both the editor and the game; the engine itself is never started here.
 	AmplitudeSettings::register_settings();

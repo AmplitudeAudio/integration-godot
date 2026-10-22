@@ -71,6 +71,8 @@ public:
 
 	/// The node whose entity the events use (the ancestor entity node, the owner for its private entity), or nullptr.
 	Node *entity_owner() const;
+	/// The spatial state of the entity this event resolves (ancestor entity, else its private one).
+	Dictionary spatial_state() const;
 
 	/// A handle reported its end.
 	void on_handle_finished(bool aborted, int64_t handle_id);
