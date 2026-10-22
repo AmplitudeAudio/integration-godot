@@ -68,6 +68,7 @@ func _reset_settings() -> void:
 	ProjectSettings.set_setting("amplitude_audio/engine/config_file", TEST_CONFIG)
 	ProjectSettings.set_setting("amplitude_audio/engine/units_per_meter", 1.0)
 	ProjectSettings.set_setting("amplitude_audio/obstruction/attack_time", 0.05)
+	ProjectSettings.set_setting("amplitude_audio/obstruction/debug_draw", false)
 	ProjectSettings.set_setting("amplitude_audio/obstruction/release_time", 0.25)
 	ProjectSettings.set_setting("amplitude_audio/obstruction/ray_budget_per_frame", 16)
 	ProjectSettings.set_setting("amplitude_audio/obstruction/material_amounts", {})

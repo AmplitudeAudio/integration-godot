@@ -17,7 +17,9 @@
 #include "scene/listener_core.h"
 #include "scene/physics_caster.h"
 
+#include <godot_cpp/classes/node2d.hpp>
 #include <godot_cpp/classes/project_settings.hpp>
+#include <godot_cpp/classes/viewport.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 
 #include <SparkyStudios/Audio/Amplitude/Amplitude.h>
@@ -40,6 +42,12 @@ void SpatialRuntime::on_engine_started(const amplitude_godot::AmplitudeConfig &p
 	_sources.clear();
 	_rooms_warned = false;
 	_environments_warned = false;
+	_debug_draw.reset();
+	_sources.set_observer(nullptr);
+	if (p_config.obstruction.debug_draw) {
+		_debug_draw = std::make_unique<ObstructionDebugDraw>();
+		_sources.set_observer([this](const amplitude_godot::spatial::RayCast &p_ray) { _debug_draw->add(p_ray); });
+	}
 	_tracking_rooms = amEngine != nullptr && amEngine->IsGameTrackingRooms();
 	_tracking_environments = amEngine != nullptr && amEngine->IsGameTrackingEnvironmentAmounts();
 
@@ -51,6 +59,8 @@ void SpatialRuntime::on_engine_started(const amplitude_godot::AmplitudeConfig &p
 }
 
 void SpatialRuntime::on_engine_stopping() {
+	_sources.set_observer(nullptr);
+	_debug_draw.reset();
 	_targets.clear();
 	_sources.clear();
 	_world.clear();
@@ -70,11 +80,18 @@ void SpatialRuntime::tick(double p_dt) {
 	const bool has_listener = listener_node != nullptr && listener_node->is_inside_tree();
 	const amplitude_godot::spatial::Vec3 listener_location = has_listener ? listener->spatial_location() : amplitude_godot::spatial::Vec3();
 	const PhysicsCaster caster;
+	if (_debug_draw) {
+		_debug_draw->begin_frame();
+	}
 	_sources.update(has_listener ? &listener_location : nullptr, static_cast<float>(p_dt), _obstruction.occlusion,
 			[&](amplitude_godot::spatial::OcclusionSource &p_source, const amplitude_godot::spatial::Vec3 &p_from, const amplitude_godot::spatial::Vec3 &p_to) {
 				// Only entity cores register as sources, and they are all NodeOcclusionSources.
 				return caster.cast(static_cast<NodeOcclusionSource &>(p_source), p_from, p_to, listener_node, _obstruction, _surfaces, _units_per_meter);
 			});
+	if (_debug_draw) {
+		Viewport *viewport = has_listener ? listener_node->get_viewport() : nullptr;
+		_debug_draw->end_frame(viewport, Object::cast_to<Node2D>(listener_node) != nullptr, _units_per_meter);
+	}
 }
 
 void SpatialRuntime::warn_rooms_untracked_once() {

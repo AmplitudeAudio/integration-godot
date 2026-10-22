@@ -1,0 +1,80 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://spatial.gd" id="1_script"]
+
+[sub_resource type="AmplitudeSoundBankRef" id="Bank_init"]
+file = "init.ambank"
+
+[sub_resource type="AmplitudeSoundObjectRef" id="Sound_loop_entity"]
+id = 2000000007
+
+[sub_resource type="AmplitudeSoundObjectRef" id="Sound_forest"]
+id = 1659849577
+
+[sub_resource type="AmplitudeEffectRef" id="Effect_lpf"]
+id = 2000000010
+
+[sub_resource type="BoxShape3D" id="Box_wall"]
+size = Vector3(6, 4, 0.5)
+
+[sub_resource type="Curve3D" id="Curve_path"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -3, 1, -4, 0, 0, 0, 0, 0, 0, 0, 1, -10, 0, 0, 0, 0, 0, 0, 3, 1, -18),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
+
+[node name="Spatial" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="AmplitudeSoundBank" type="AmplitudeSoundBank" parent="."]
+bank = SubResource("Bank_init")
+load_on = 1
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 8)
+
+[node name="AmplitudeListener3D" type="AmplitudeListener3D" parent="Camera3D"]
+is_default = true
+
+[node name="Room" type="AmplitudeRoom3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -9)
+size = Vector3(8, 4, 40)
+left_wall = 5
+right_wall = 5
+floor = 5
+ceiling = 5
+front_wall = 5
+back_wall = 5
+
+[node name="Environment" type="AmplitudeEnvironment3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, -22)
+shape = 1
+radius = 5.0
+blend_distance = 3.0
+effect = SubResource("Effect_lpf")
+
+[node name="Wall" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -8)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Wall"]
+shape = SubResource("Box_wall")
+
+[node name="ObstructedEmitter" type="AmplitudeEmitter3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, -14)
+obstruction_mode = 2
+sound = SubResource("Sound_loop_entity")
+play_on = 2
+
+[node name="ForestEmitter" type="AmplitudeEmitter3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, -2)
+sound = SubResource("Sound_forest")
+play_on = 2
+instance_mode = 1
+
+[node name="Path3D" type="Path3D" parent="."]
+curve = SubResource("Curve_path")
+
+[node name="AmplitudePathInstanceGenerator3D" type="AmplitudePathInstanceGenerator3D" parent="Path3D"]
+emitter = NodePath("../../ForestEmitter")
+spacing = 4.0

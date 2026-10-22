@@ -15,12 +15,15 @@
 #pragma once
 
 #include "core/amplitude_config.h"
+#include "runtime/obstruction_debug_draw.h"
 #include "spatial/obstruction_surfaces.h"
 #include "spatial/occlusion_processor.h"
 #include "spatial/spatial_processor.h"
 #include "spatial/spatial_world.h"
 
 #include <godot_cpp/variant/dictionary.hpp>
+
+#include <memory>
 
 namespace godot {
 
@@ -57,6 +60,7 @@ private:
 	amplitude_godot::spatial::OcclusionProcessor _sources;
 	amplitude_godot::ObstructionConfig _obstruction;
 	amplitude_godot::spatial::ObstructionSurfaces _surfaces;
+	std::unique_ptr<ObstructionDebugDraw> _debug_draw; // only while obstruction/debug_draw is on
 	float _units_per_meter = 1.0f;
 	bool _tracking_rooms = false;
 	bool _tracking_environments = false;
