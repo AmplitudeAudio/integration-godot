@@ -20,6 +20,8 @@
 #include <godot_cpp/core/object.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 
+#include <SparkyStudios/Audio/Amplitude/Core/Common/Constants.h>
+
 namespace godot {
 
 namespace {
@@ -76,6 +78,7 @@ String InstanceGeneratorCore::emitter_warning(const NodePath &path) const {
 
 Node *InstanceGeneratorCore::begin_generation(const NodePath &path) {
 	clear();
+	m_cap_warned = false;
 	Node *emitter = find_emitter(path);
 	if (emitter == nullptr) {
 		const String warning = emitter_warning(path);
@@ -87,6 +90,14 @@ Node *InstanceGeneratorCore::begin_generation(const NodePath &path) {
 }
 
 void InstanceGeneratorCore::spawn(Node *emitter, const Vector3 &position, float weight) {
+	// A channel holds at most kAmMaxChannelInstances instances: spawning more would only be refused by the engine.
+	if (m_ids.size() >= static_cast<size_t>(SparkyStudios::Audio::Amplitude::kAmMaxChannelInstances)) {
+		if (!m_cap_warned) {
+			m_cap_warned = true;
+			UtilityFunctions::push_warning("[Amplitude] Instance generator: a channel holds at most 1024 instances, the remaining instances are not generated (increase the spacing or shorten the path).");
+		}
+		return;
+	}
 	Node *instance = nullptr;
 	if (m_is_3d) {
 		auto *i3 = memnew(AmplitudeSoundInstance3D);

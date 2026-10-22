@@ -39,6 +39,7 @@ public:
 	/// Removes the previous instances, then logs one error and returns null when the emitter is unusable.
 	Node *begin_generation(const NodePath &path);
 	/// Adds one instance child at the local position (3D: p_position; 2D: its x and y) and binds it to the emitter.
+	/// Past kAmMaxChannelInstances instances of one generation nothing is spawned, and one warning is logged.
 	void spawn(Node *emitter, const Vector3 &position, float weight);
 	/// Takes the instances out of the emitter and frees them. on_exit: the owner is leaving the tree, so its children
 	/// are already out of it and only need freeing.
@@ -50,6 +51,7 @@ private:
 	bool m_is_3d;
 	uint64_t m_emitter_id = 0;
 	std::vector<uint64_t> m_ids;
+	bool m_cap_warned = false;
 };
 
 } // namespace godot

@@ -85,7 +85,7 @@ void SpatialRuntime::tick(double p_dt) {
 	}
 	_sources.update(has_listener ? &listener_location : nullptr, static_cast<float>(p_dt), _obstruction.occlusion,
 			[&](amplitude_godot::spatial::OcclusionSource &p_source, const amplitude_godot::spatial::Vec3 &p_from, const amplitude_godot::spatial::Vec3 &p_to) {
-				// Only entity cores register as sources, and they are all NodeOcclusionSources.
+				// Entity cores and sound instance cores register as sources, and they are all NodeOcclusionSources.
 				return caster.cast(static_cast<NodeOcclusionSource &>(p_source), p_from, p_to, listener_node, _obstruction, _surfaces, _units_per_meter);
 			});
 	if (_debug_draw) {
