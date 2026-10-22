@@ -20,6 +20,8 @@ UNIT_TEST_SOURCES = [
     "src/types/callback_state.cpp",
     "src/spatial/spatial_math.cpp",
     "src/spatial/polyline_sampling.cpp",
+    "src/spatial/spatial_processor.cpp",
+    "src/spatial/spatial_world.cpp",
 ]
 
 # Maps a (godot platform, arch) pair to the SDK's lib/<dir> name.
