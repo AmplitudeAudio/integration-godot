@@ -16,6 +16,7 @@
 
 #include "runtime/amplitude_service.h"
 #include "scene/scene_transforms.h"
+#include "scene/spatial_convert.h"
 
 #include <godot_cpp/variant/utility_functions.hpp>
 
@@ -135,6 +136,7 @@ void ListenerCore::set_directivity(float directivity, float sharpness) {
 }
 
 void ListenerCore::push_transform_3d(const Transform3D &xform, float units_per_meter) {
+	m_location = to_spatial(xform.origin, units_per_meter);
 	if (!m_listener.Valid()) {
 		return;
 	}
@@ -143,11 +145,21 @@ void ListenerCore::push_transform_3d(const Transform3D &xform, float units_per_m
 }
 
 void ListenerCore::push_transform_2d(const Transform2D &xform, float depth, float units_per_meter) {
+	m_location = to_spatial_2d(xform.columns[2], depth, units_per_meter);
 	if (!m_listener.Valid()) {
 		return;
 	}
 	m_listener.SetLocation(amplitude_godot::scene_position(xform, depth, units_per_meter));
 	m_listener.SetOrientation(amplitude_godot::scene_orientation(xform));
+}
+
+ListenerCore *ListenerCore::default_core() {
+	for (ListenerCore *core : registry()) {
+		if (core->m_is_default) {
+			return core;
+		}
+	}
+	return nullptr;
 }
 
 bool ListenerCore::any_registered() {

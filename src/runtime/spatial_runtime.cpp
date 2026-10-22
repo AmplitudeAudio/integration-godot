@@ -14,6 +14,9 @@
 
 #include "runtime/spatial_runtime.h"
 
+#include "scene/listener_core.h"
+#include "scene/physics_caster.h"
+
 #include <godot_cpp/classes/project_settings.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 
@@ -28,7 +31,10 @@ bool setting_enabled(const char *p_name) {
 }
 } // namespace
 
-void SpatialRuntime::on_engine_started(const amplitude_godot::AmplitudeConfig &) {
+void SpatialRuntime::on_engine_started(const amplitude_godot::AmplitudeConfig &p_config) {
+	_obstruction = p_config.obstruction;
+	_units_per_meter = p_config.units_per_meter;
+	_surfaces.build(_obstruction.default_amount, _obstruction.material_amounts, _obstruction.group_amounts);
 	_world.clear();
 	_targets.clear();
 	_sources.clear();
@@ -52,11 +58,23 @@ void SpatialRuntime::on_engine_stopping() {
 	_tracking_environments = false;
 }
 
-void SpatialRuntime::tick(double) {
+void SpatialRuntime::tick(double p_dt) {
 	if (_world.dirty()) {
 		_world.rebuild(_targets);
 	}
 	_targets.update(_tracking_rooms, _tracking_environments);
+
+	// With no sources this only resets the ray count of the stats.
+	const ListenerCore *listener = ListenerCore::default_core();
+	Node *listener_node = listener != nullptr ? listener->owner() : nullptr;
+	const bool has_listener = listener_node != nullptr && listener_node->is_inside_tree();
+	const amplitude_godot::spatial::Vec3 listener_location = has_listener ? listener->spatial_location() : amplitude_godot::spatial::Vec3();
+	const PhysicsCaster caster;
+	_sources.update(has_listener ? &listener_location : nullptr, static_cast<float>(p_dt), _obstruction.occlusion,
+			[&](amplitude_godot::spatial::OcclusionSource &p_source, const amplitude_godot::spatial::Vec3 &p_from, const amplitude_godot::spatial::Vec3 &p_to) {
+				// Only entity cores register as sources, and they are all NodeOcclusionSources.
+				return caster.cast(static_cast<NodeOcclusionSource &>(p_source), p_from, p_to, listener_node, _obstruction, _surfaces, _units_per_meter);
+			});
 }
 
 void SpatialRuntime::warn_rooms_untracked_once() {

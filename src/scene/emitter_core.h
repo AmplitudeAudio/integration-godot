@@ -113,6 +113,6 @@ private:
 };
 
 /// The nearest AmplitudeEntity2D/3D ancestor node of from, or nullptr.
-Node *find_ancestor_entity_node(Node *from);
+Node *find_ancestor_entity_node(const Node *from);
 
 } // namespace godot

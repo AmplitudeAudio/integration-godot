@@ -14,6 +14,8 @@
 
 #pragma once
 
+#include "scene/node_occlusion_source.h"
+#include "spatial/occlusion_processor.h"
 #include "spatial/spatial_processor.h"
 
 #include <godot_cpp/classes/node.hpp>
@@ -66,6 +68,11 @@ public:
 	/// Applied right away when the entity is live; stored and applied by create() otherwise.
 	void set_directivity(float directivity, float sharpness);
 
+	/// The obstruction mode and mask the entity is cast with. The entity is an occlusion source while it is valid, has
+	/// an owner node and the mode is not None. Setting None (or releasing the entity) unregisters it and writes
+	/// obstruction 0 / occlusion 0 when the entity is still live.
+	void set_obstruction(amplitude_godot::spatial::ObstructionMode mode, uint32_t mask);
+
 	/// {valid, room_id, obstruction, occlusion, env_factors: {env_id: factor}}, read back from the SDK entity.
 	Dictionary spatial_state() const;
 
@@ -84,6 +91,28 @@ private:
 		EntityCore &m_core;
 		amplitude_godot::spatial::Vec3 m_location;
 	};
+
+	/// Lets the physics caster cast for the entity. The location is shared with the target.
+	class OcclusionAdapter final : public NodeOcclusionSource {
+	public:
+		explicit OcclusionAdapter(EntityCore &core) :
+				m_core(core) {}
+		amplitude_godot::spatial::Vec3 occlusion_location() const override { return m_core.m_target.spatial_location(); }
+		amplitude_godot::spatial::ObstructionMode obstruction_mode() const override { return m_core.m_mode; }
+		bool is_occlusion_active() const override;
+		void apply_occlusion(float obstruction, float occlusion) override;
+		Node *occlusion_node() const override { return m_core.m_owner; }
+		uint32_t obstruction_mask() const override { return m_core.m_mask; }
+
+	private:
+		EntityCore &m_core;
+	};
+
+	/// Registers the entity as an occlusion source when it is live, owned by a node and the mode is not None.
+	void register_source();
+	/// Safe at any time, including after the processor was cleared by an engine stop. write_zero resets the values
+	/// of a live entity (only while the engine runs: nothing reaches the SDK once stopping began).
+	void unregister_source(bool write_zero);
 
 	/// Registers the live entity with the spatial processor (never the global entity). Idempotent.
 	void register_target();
@@ -104,6 +133,12 @@ private:
 	float m_directivity = 0.0f;
 	float m_sharpness = 1.0f;
 	Target m_target{ *this };
+	Node *m_owner = nullptr;
+	amplitude_godot::spatial::ObstructionMode m_mode = amplitude_godot::spatial::ObstructionMode::None;
+	uint32_t m_mask = 0xFFFFFFFF;
+	OcclusionAdapter m_occlusion{ *this };
+	/// The processor the source was added to (same reasoning as m_targets).
+	amplitude_godot::spatial::OcclusionProcessor *m_sources = nullptr;
 	/// The processor the target was added to, so unregistering never needs the service (it may be gone at exit).
 	amplitude_godot::spatial::SpatialProcessor *m_targets = nullptr;
 };

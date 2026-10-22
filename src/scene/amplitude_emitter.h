@@ -16,6 +16,7 @@
 
 #include "runtime/amplitude_service.h"
 #include "scene/emitter_core.h"
+#include "scene/obstruction_property.h"
 
 #include <godot_cpp/classes/node2d.hpp>
 #include <godot_cpp/classes/node3d.hpp>
@@ -26,6 +27,8 @@ class AmplitudeEmitter2D : public Node2D, public amplitude_godot::AmplitudeServi
 	GDCLASS(AmplitudeEmitter2D, Node2D);
 
 public:
+	AMPLITUDE_OBSTRUCTION_ENUM
+
 	enum PlayOn {
 		PLAY_ON_NONE,
 		PLAY_ON_ENTER_TREE,
@@ -45,6 +48,7 @@ public:
 	};
 
 private:
+	AMPLITUDE_OBSTRUCTION_MEMBERS
 	EmitterCore _core{ this };
 	Ref<AmplitudeSoundObjectRef> _sound;
 	PlayOn _play_on = PLAY_ON_READY;
@@ -103,6 +107,8 @@ public:
 	void set_depth(float depth);
 	float get_depth() const;
 
+	AMPLITUDE_OBSTRUCTION_ACCESSORS
+
 	void play();
 	void stop(double fade = -1.0);
 	void pause(double fade = 0.0);
@@ -120,6 +126,8 @@ class AmplitudeEmitter3D : public Node3D, public amplitude_godot::AmplitudeServi
 	GDCLASS(AmplitudeEmitter3D, Node3D);
 
 public:
+	AMPLITUDE_OBSTRUCTION_ENUM
+
 	enum PlayOn {
 		PLAY_ON_NONE,
 		PLAY_ON_ENTER_TREE,
@@ -139,6 +147,7 @@ public:
 	};
 
 private:
+	AMPLITUDE_OBSTRUCTION_MEMBERS
 	EmitterCore _core{ this };
 	Ref<AmplitudeSoundObjectRef> _sound;
 	PlayOn _play_on = PLAY_ON_READY;
@@ -194,6 +203,8 @@ public:
 	void set_directivity_sharpness(float sharpness);
 	float get_directivity_sharpness() const;
 
+	AMPLITUDE_OBSTRUCTION_ACCESSORS
+
 	void play();
 	void stop(double fade = -1.0);
 	void pause(double fade = 0.0);
@@ -215,3 +226,5 @@ VARIANT_ENUM_CAST(godot::AmplitudeEmitter2D::Spatialization);
 VARIANT_ENUM_CAST(godot::AmplitudeEmitter3D::PlayOn);
 VARIANT_ENUM_CAST(godot::AmplitudeEmitter3D::StopOn);
 VARIANT_ENUM_CAST(godot::AmplitudeEmitter3D::Spatialization);
+VARIANT_ENUM_CAST(godot::AmplitudeEmitter2D::ObstructionMode);
+VARIANT_ENUM_CAST(godot::AmplitudeEmitter3D::ObstructionMode);

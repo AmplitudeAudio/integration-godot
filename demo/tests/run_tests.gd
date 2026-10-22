@@ -22,12 +22,21 @@ func _on_watchdog() -> void:
 
 func _run_all() -> void:
 	var failures := 0
+	# The root is not inside the tree before the first frame.
+	await process_frame
+	# "--only=<substring>" (after "--") runs just the matching cases.
+	var only := ""
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--only="):
+			only = arg.substr(7)
 	var files := DirAccess.get_files_at(CASES_DIR)
 	files.sort()
 	for file in files:
 		if not (file.begins_with("test_") and file.ends_with(".gd")):
 			continue
 		var name := file.get_basename()
+		if not only.is_empty() and not name.contains(only):
+			continue
 		_reset_settings()
 		var script: GDScript = load("%s/%s" % [CASES_DIR, file])
 		if script == null or not script.can_instantiate():
@@ -35,8 +44,13 @@ func _run_all() -> void:
 			print("FAIL %s: script failed to load" % name)
 			continue
 		var case = script.new()
+		# A failing case may leave its nodes behind: they must not leak into the next one.
+		var before := root.get_children()
 		var ok: bool = await case.run(self)
 		Amplitude.stop()
+		for child in root.get_children():
+			if not before.has(child):
+				child.free()
 		if "skipped" in case and case.skipped:
 			print("SKIP ", name)
 		elif ok:
@@ -52,4 +66,10 @@ func _reset_settings() -> void:
 	Amplitude.stop()
 	ProjectSettings.set_setting("amplitude_audio/project/build_path", "res://amplitude/build")
 	ProjectSettings.set_setting("amplitude_audio/engine/config_file", TEST_CONFIG)
+	ProjectSettings.set_setting("amplitude_audio/engine/units_per_meter", 1.0)
+	ProjectSettings.set_setting("amplitude_audio/obstruction/attack_time", 0.05)
+	ProjectSettings.set_setting("amplitude_audio/obstruction/release_time", 0.25)
+	ProjectSettings.set_setting("amplitude_audio/obstruction/ray_budget_per_frame", 16)
+	ProjectSettings.set_setting("amplitude_audio/obstruction/material_amounts", {})
+	ProjectSettings.set_setting("amplitude_audio/obstruction/group_amounts", {})
 	ProjectSettings.set_setting("amplitude_audio/engine/init_banks", PackedStringArray(["init.ambank"]))

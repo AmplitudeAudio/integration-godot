@@ -31,10 +31,60 @@ using AmEngine = SparkyStudios::Audio::Amplitude::Engine;
 using namespace SparkyStudios::Audio::Amplitude;
 
 // The owner is only needed by borrowers; kept in the signature for the shared node interface.
-EntityCore::EntityCore(Node *) {}
+EntityCore::EntityCore(Node *owner) :
+		m_owner(owner) {}
 
 EntityCore::~EntityCore() {
+	unregister_source(false);
 	unregister_target();
+}
+
+bool EntityCore::OcclusionAdapter::is_occlusion_active() const {
+	return m_core.m_entity.Valid() && amplitude_godot::AmplitudeService::get().is_running() && m_core.m_entity.GetActiveChannelCount() > 0;
+}
+
+void EntityCore::OcclusionAdapter::apply_occlusion(float obstruction, float occlusion) {
+	if (!m_core.m_entity.Valid() || !amplitude_godot::AmplitudeService::get().is_running()) {
+		return;
+	}
+	m_core.m_entity.SetObstruction(obstruction);
+	m_core.m_entity.SetOcclusion(occlusion);
+}
+
+void EntityCore::register_source() {
+	using amplitude_godot::AmplitudeService;
+	if (m_sources != nullptr || !m_entity.Valid() || m_owner == nullptr || m_mode == amplitude_godot::spatial::ObstructionMode::None) {
+		return;
+	}
+	if (m_entity.GetId() == static_cast<AmEntityID>(AmplitudeService::kGlobalEntityId)) {
+		return;
+	}
+	m_sources = &AmplitudeService::get().spatial().sources();
+	m_sources->add_source(&m_occlusion);
+}
+
+void EntityCore::unregister_source(bool write_zero) {
+	if (m_sources == nullptr) {
+		return;
+	}
+	m_sources->remove_source(&m_occlusion);
+	m_sources = nullptr;
+	if (write_zero) {
+		m_occlusion.apply_occlusion(0.0f, 0.0f);
+	}
+}
+
+void EntityCore::set_obstruction(amplitude_godot::spatial::ObstructionMode mode, uint32_t mask) {
+	m_mask = mask;
+	if (mode == m_mode) {
+		return;
+	}
+	m_mode = mode;
+	if (mode == amplitude_godot::spatial::ObstructionMode::None) {
+		unregister_source(true);
+	} else {
+		register_source();
+	}
 }
 
 void EntityCore::register_target() {
@@ -95,6 +145,7 @@ void EntityCore::create(uint64_t id) {
 	}
 	m_entity.SetDirectivity(m_directivity, m_sharpness);
 	register_target();
+	register_source();
 }
 
 void EntityCore::remove_deferred(Deferred &deferred) {
@@ -120,6 +171,7 @@ void EntityCore::release_deferred() {
 	if (!m_entity.Valid()) {
 		return;
 	}
+	unregister_source(true);
 	unregister_target();
 	m_deferred = std::make_shared<Deferred>();
 	m_deferred->entity = m_entity;
@@ -131,6 +183,7 @@ void EntityCore::release_deferred() {
 
 void EntityCore::release() {
 	flush_deferred();
+	unregister_source(true);
 	unregister_target();
 	if (m_entity.Valid()) {
 		if (amEngine != nullptr) {
@@ -145,6 +198,7 @@ bool EntityCore::move_entity_to(EntityCore &dest) {
 	if (!m_entity.Valid() || dest.m_entity.Valid()) {
 		return false;
 	}
+	unregister_source(true);
 	unregister_target();
 	dest.m_entity = m_entity;
 	m_entity.Clear();
@@ -155,6 +209,7 @@ bool EntityCore::move_entity_to(EntityCore &dest) {
 }
 
 void EntityCore::forget() {
+	unregister_source(false);
 	unregister_target();
 	m_entity.Clear();
 }

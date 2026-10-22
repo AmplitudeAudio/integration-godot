@@ -24,7 +24,16 @@
 using namespace godot;
 using amplitude_godot::AmplitudeService;
 
+AMPLITUDE_OBSTRUCTION_DEFINE(AmplitudeEmitter2D)
+
+void AmplitudeEmitter2D::apply_obstruction() {
+	_core.entity().set_obstruction(static_cast<amplitude_godot::spatial::ObstructionMode>(static_cast<int>(_obstruction_mode)), _obstruction_mask);
+	update_configuration_warnings();
+}
+
 void AmplitudeEmitter2D::_bind_methods() {
+	AMPLITUDE_OBSTRUCTION_BIND(AmplitudeEmitter2D, PROPERTY_HINT_LAYERS_2D_PHYSICS)
+
 	ClassDB::bind_method(D_METHOD("set_sound", "sound"), &AmplitudeEmitter2D::set_sound);
 	ClassDB::bind_method(D_METHOD("get_sound"), &AmplitudeEmitter2D::get_sound);
 	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "sound", PROPERTY_HINT_RESOURCE_TYPE, "AmplitudeSoundObjectRef"), "set_sound", "get_sound");
@@ -209,7 +218,11 @@ void AmplitudeEmitter2D::set_sound(const Ref<AmplitudeSoundObjectRef> &sound) {
 }
 
 PackedStringArray AmplitudeEmitter2D::_get_configuration_warnings() const {
-	return asset_ref_warnings(_sound, "sound");
+	PackedStringArray warnings = asset_ref_warnings(_sound, "sound");
+	if (_obstruction_mode != OBSTRUCTION_MODE_NONE && (_spatialization == SPATIALIZATION_AUTO || _spatialization == SPATIALIZATION_ENTITY) && find_ancestor_entity_node(this) != nullptr) {
+		warnings.push_back(amplitude_godot::kObstructionAncestorWarning);
+	}
+	return warnings;
 }
 
 Ref<AmplitudeSoundObjectRef> AmplitudeEmitter2D::get_sound() const {
@@ -341,7 +354,16 @@ Dictionary AmplitudeEmitter2D::get_spatial_state_for_tests() const {
 	return _core.spatial_state();
 }
 
+AMPLITUDE_OBSTRUCTION_DEFINE(AmplitudeEmitter3D)
+
+void AmplitudeEmitter3D::apply_obstruction() {
+	_core.entity().set_obstruction(static_cast<amplitude_godot::spatial::ObstructionMode>(static_cast<int>(_obstruction_mode)), _obstruction_mask);
+	update_configuration_warnings();
+}
+
 void AmplitudeEmitter3D::_bind_methods() {
+	AMPLITUDE_OBSTRUCTION_BIND(AmplitudeEmitter3D, PROPERTY_HINT_LAYERS_3D_PHYSICS)
+
 	ClassDB::bind_method(D_METHOD("set_sound", "sound"), &AmplitudeEmitter3D::set_sound);
 	ClassDB::bind_method(D_METHOD("get_sound"), &AmplitudeEmitter3D::get_sound);
 	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "sound", PROPERTY_HINT_RESOURCE_TYPE, "AmplitudeSoundObjectRef"), "set_sound", "get_sound");
@@ -521,7 +543,11 @@ void AmplitudeEmitter3D::set_sound(const Ref<AmplitudeSoundObjectRef> &sound) {
 }
 
 PackedStringArray AmplitudeEmitter3D::_get_configuration_warnings() const {
-	return asset_ref_warnings(_sound, "sound");
+	PackedStringArray warnings = asset_ref_warnings(_sound, "sound");
+	if (_obstruction_mode != OBSTRUCTION_MODE_NONE && (_spatialization == SPATIALIZATION_AUTO || _spatialization == SPATIALIZATION_ENTITY) && find_ancestor_entity_node(this) != nullptr) {
+		warnings.push_back(amplitude_godot::kObstructionAncestorWarning);
+	}
+	return warnings;
 }
 
 Ref<AmplitudeSoundObjectRef> AmplitudeEmitter3D::get_sound() const {

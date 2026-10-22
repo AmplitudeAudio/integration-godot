@@ -32,7 +32,15 @@ void cancel_entity_events(const EntityCore &p_core) {
 } // namespace
 using amplitude_godot::AmplitudeService;
 
+AMPLITUDE_OBSTRUCTION_DEFINE(AmplitudeEntity2D)
+
+void AmplitudeEntity2D::apply_obstruction() {
+	_core.set_obstruction(static_cast<amplitude_godot::spatial::ObstructionMode>(static_cast<int>(_obstruction_mode)), _obstruction_mask);
+}
+
 void AmplitudeEntity2D::_bind_methods() {
+	AMPLITUDE_OBSTRUCTION_BIND(AmplitudeEntity2D, PROPERTY_HINT_LAYERS_2D_PHYSICS)
+
 	ClassDB::bind_method(D_METHOD("_get_spatial_state_for_tests"), &AmplitudeEntity2D::get_spatial_state_for_tests);
 	ClassDB::bind_method(D_METHOD("set_directivity", "directivity"), &AmplitudeEntity2D::set_directivity);
 	ClassDB::bind_method(D_METHOD("get_directivity"), &AmplitudeEntity2D::get_directivity);
@@ -114,7 +122,15 @@ float AmplitudeEntity2D::get_depth() const {
 	return _depth;
 }
 
+AMPLITUDE_OBSTRUCTION_DEFINE(AmplitudeEntity3D)
+
+void AmplitudeEntity3D::apply_obstruction() {
+	_core.set_obstruction(static_cast<amplitude_godot::spatial::ObstructionMode>(static_cast<int>(_obstruction_mode)), _obstruction_mask);
+}
+
 void AmplitudeEntity3D::_bind_methods() {
+	AMPLITUDE_OBSTRUCTION_BIND(AmplitudeEntity3D, PROPERTY_HINT_LAYERS_3D_PHYSICS)
+
 	ClassDB::bind_method(D_METHOD("_get_spatial_state_for_tests"), &AmplitudeEntity3D::get_spatial_state_for_tests);
 	ClassDB::bind_method(D_METHOD("set_directivity", "directivity"), &AmplitudeEntity3D::set_directivity);
 	ClassDB::bind_method(D_METHOD("get_directivity"), &AmplitudeEntity3D::get_directivity);

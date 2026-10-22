@@ -15,6 +15,7 @@
 #include "scene/amplitude_event.h"
 
 #include "scene/configuration_warnings.h"
+#include "scene/emitter_core.h"
 #include "scene/scene_transforms.h"
 
 #include <godot_cpp/classes/engine.hpp>
@@ -24,7 +25,16 @@
 using namespace godot;
 using amplitude_godot::AmplitudeService;
 
+AMPLITUDE_OBSTRUCTION_DEFINE(AmplitudeEvent2D)
+
+void AmplitudeEvent2D::apply_obstruction() {
+	_core.entity().set_obstruction(static_cast<amplitude_godot::spatial::ObstructionMode>(static_cast<int>(_obstruction_mode)), _obstruction_mask);
+	update_configuration_warnings();
+}
+
 void AmplitudeEvent2D::_bind_methods() {
+	AMPLITUDE_OBSTRUCTION_BIND(AmplitudeEvent2D, PROPERTY_HINT_LAYERS_2D_PHYSICS)
+
 	ClassDB::bind_method(D_METHOD("set_event", "event"), &AmplitudeEvent2D::set_event);
 	ClassDB::bind_method(D_METHOD("get_event"), &AmplitudeEvent2D::get_event);
 	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "event", PROPERTY_HINT_RESOURCE_TYPE, "AmplitudeEventRef"), "set_event", "get_event");
@@ -168,7 +178,11 @@ void AmplitudeEvent2D::set_event(const Ref<AmplitudeEventRef> &event) {
 }
 
 PackedStringArray AmplitudeEvent2D::_get_configuration_warnings() const {
-	return asset_ref_warnings(_event, "event");
+	PackedStringArray warnings = asset_ref_warnings(_event, "event");
+	if (_obstruction_mode != OBSTRUCTION_MODE_NONE && find_ancestor_entity_node(this) != nullptr) {
+		warnings.push_back(amplitude_godot::kObstructionAncestorWarning);
+	}
+	return warnings;
 }
 
 Ref<AmplitudeEventRef> AmplitudeEvent2D::get_event() const {
@@ -267,7 +281,16 @@ Dictionary AmplitudeEvent2D::get_spatial_state_for_tests() const {
 	return _core.spatial_state();
 }
 
+AMPLITUDE_OBSTRUCTION_DEFINE(AmplitudeEvent3D)
+
+void AmplitudeEvent3D::apply_obstruction() {
+	_core.entity().set_obstruction(static_cast<amplitude_godot::spatial::ObstructionMode>(static_cast<int>(_obstruction_mode)), _obstruction_mask);
+	update_configuration_warnings();
+}
+
 void AmplitudeEvent3D::_bind_methods() {
+	AMPLITUDE_OBSTRUCTION_BIND(AmplitudeEvent3D, PROPERTY_HINT_LAYERS_3D_PHYSICS)
+
 	ClassDB::bind_method(D_METHOD("set_event", "event"), &AmplitudeEvent3D::set_event);
 	ClassDB::bind_method(D_METHOD("get_event"), &AmplitudeEvent3D::get_event);
 	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, "event", PROPERTY_HINT_RESOURCE_TYPE, "AmplitudeEventRef"), "set_event", "get_event");
@@ -407,7 +430,11 @@ void AmplitudeEvent3D::set_event(const Ref<AmplitudeEventRef> &event) {
 }
 
 PackedStringArray AmplitudeEvent3D::_get_configuration_warnings() const {
-	return asset_ref_warnings(_event, "event");
+	PackedStringArray warnings = asset_ref_warnings(_event, "event");
+	if (_obstruction_mode != OBSTRUCTION_MODE_NONE && find_ancestor_entity_node(this) != nullptr) {
+		warnings.push_back(amplitude_godot::kObstructionAncestorWarning);
+	}
+	return warnings;
 }
 
 Ref<AmplitudeEventRef> AmplitudeEvent3D::get_event() const {

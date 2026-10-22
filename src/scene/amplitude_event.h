@@ -16,6 +16,7 @@
 
 #include "runtime/amplitude_service.h"
 #include "scene/event_core.h"
+#include "scene/obstruction_property.h"
 
 #include <godot_cpp/classes/node2d.hpp>
 #include <godot_cpp/classes/node3d.hpp>
@@ -26,6 +27,8 @@ class AmplitudeEvent2D : public Node2D, public amplitude_godot::AmplitudeService
 	GDCLASS(AmplitudeEvent2D, Node2D);
 
 public:
+	AMPLITUDE_OBSTRUCTION_ENUM
+
 	enum TriggerOn {
 		TRIGGER_ON_NONE,
 		TRIGGER_ON_ENTER_TREE,
@@ -38,6 +41,7 @@ public:
 	};
 
 private:
+	AMPLITUDE_OBSTRUCTION_MEMBERS
 	EventCore _core{ this };
 	Ref<AmplitudeEventRef> _event;
 	TriggerOn _trigger_on = TRIGGER_ON_NONE;
@@ -79,6 +83,8 @@ public:
 	void set_depth(float depth);
 	float get_depth() const;
 
+	AMPLITUDE_OBSTRUCTION_ACCESSORS
+
 	Ref<AmplitudeEventHandle> trigger();
 	void cancel_all();
 	bool is_running() const;
@@ -94,6 +100,8 @@ class AmplitudeEvent3D : public Node3D, public amplitude_godot::AmplitudeService
 	GDCLASS(AmplitudeEvent3D, Node3D);
 
 public:
+	AMPLITUDE_OBSTRUCTION_ENUM
+
 	enum TriggerOn {
 		TRIGGER_ON_NONE,
 		TRIGGER_ON_ENTER_TREE,
@@ -106,6 +114,7 @@ public:
 	};
 
 private:
+	AMPLITUDE_OBSTRUCTION_MEMBERS
 	EventCore _core{ this };
 	Ref<AmplitudeEventRef> _event;
 	TriggerOn _trigger_on = TRIGGER_ON_NONE;
@@ -144,6 +153,8 @@ public:
 	void set_directivity_sharpness(float sharpness);
 	float get_directivity_sharpness() const;
 
+	AMPLITUDE_OBSTRUCTION_ACCESSORS
+
 	Ref<AmplitudeEventHandle> trigger();
 	void cancel_all();
 	bool is_running() const;
@@ -161,3 +172,5 @@ VARIANT_ENUM_CAST(godot::AmplitudeEvent2D::TriggerOn);
 VARIANT_ENUM_CAST(godot::AmplitudeEvent2D::CancelOn);
 VARIANT_ENUM_CAST(godot::AmplitudeEvent3D::TriggerOn);
 VARIANT_ENUM_CAST(godot::AmplitudeEvent3D::CancelOn);
+VARIANT_ENUM_CAST(godot::AmplitudeEvent2D::ObstructionMode);
+VARIANT_ENUM_CAST(godot::AmplitudeEvent3D::ObstructionMode);

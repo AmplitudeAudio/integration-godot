@@ -15,6 +15,7 @@
 #pragma once
 
 #include "core/amplitude_config.h"
+#include "spatial/obstruction_surfaces.h"
 #include "spatial/occlusion_processor.h"
 #include "spatial/spatial_processor.h"
 #include "spatial/spatial_world.h"
@@ -33,7 +34,8 @@ public:
 	/// Forgets every target, room, environment and source.
 	void on_engine_stopping();
 
-	/// Rebuilds the world when it is dirty, then updates the targets (the occlusion update joins in Task 9).
+	/// Rebuilds the world when it is dirty, updates the targets, then runs the occlusion update (rays are cast only
+	/// while a default listener exists; without one every source smooths back to 0).
 	void tick(double p_dt);
 
 	amplitude_godot::spatial::SpatialWorld &world() { return _world; }
@@ -53,6 +55,9 @@ private:
 	amplitude_godot::spatial::SpatialWorld _world;
 	amplitude_godot::spatial::SpatialProcessor _targets;
 	amplitude_godot::spatial::OcclusionProcessor _sources;
+	amplitude_godot::ObstructionConfig _obstruction;
+	amplitude_godot::spatial::ObstructionSurfaces _surfaces;
+	float _units_per_meter = 1.0f;
 	bool _tracking_rooms = false;
 	bool _tracking_environments = false;
 	bool _rooms_warned = false;

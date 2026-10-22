@@ -14,6 +14,9 @@
 
 #pragma once
 
+#include "spatial/spatial_types.h"
+
+#include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/variant/transform2d.hpp>
 #include <godot_cpp/variant/transform3d.hpp>
 
@@ -48,6 +51,14 @@ public:
 
 	void set_directivity(float directivity, float sharpness);
 
+	/// The node this core belongs to (set by the listener nodes), or nullptr.
+	void set_owner(Node *owner) { m_owner = owner; }
+	Node *owner() const { return m_owner; }
+	/// Where the node was last seen, in spatial space (metres).
+	const amplitude_godot::spatial::Vec3 &spatial_location() const { return m_location; }
+	/// The registered core whose is_default() is true, or nullptr.
+	static ListenerCore *default_core();
+
 	void push_transform_3d(const Transform3D &xform, float units_per_meter);
 	/// depth is the height of the 2D plane: Vector2(x, y) maps to Vector3(x, depth, y).
 	void push_transform_2d(const Transform2D &xform, float depth, float units_per_meter);
@@ -66,6 +77,8 @@ private:
 	SparkyStudios::Audio::Amplitude::Listener m_listener;
 	bool m_is_default = false;
 	bool m_registered = false;
+	Node *m_owner = nullptr;
+	amplitude_godot::spatial::Vec3 m_location;
 	float m_directivity = 0.0f;
 	float m_sharpness = 1.0f;
 };

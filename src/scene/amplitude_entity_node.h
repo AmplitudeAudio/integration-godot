@@ -16,6 +16,7 @@
 
 #include "runtime/amplitude_service.h"
 #include "scene/entity_core.h"
+#include "scene/obstruction_property.h"
 
 #include <godot_cpp/classes/node2d.hpp>
 #include <godot_cpp/classes/node3d.hpp>
@@ -25,6 +26,12 @@ namespace godot {
 /// A standalone SDK entity that follows its 2D node. Emitters and events below it share its core.
 class AmplitudeEntity2D : public Node2D, public amplitude_godot::AmplitudeService::Client {
 	GDCLASS(AmplitudeEntity2D, Node2D);
+
+public:
+	AMPLITUDE_OBSTRUCTION_ENUM
+
+private:
+	AMPLITUDE_OBSTRUCTION_MEMBERS
 
 	EntityCore _core{ this };
 	float _directivity = 0.0f;
@@ -49,6 +56,8 @@ public:
 	void set_depth(float depth);
 	float get_depth() const;
 
+	AMPLITUDE_OBSTRUCTION_ACCESSORS
+
 	EntityCore *get_entity_core() { return &_core; }
 	Dictionary get_spatial_state_for_tests() const { return _core.spatial_state(); }
 };
@@ -56,6 +65,12 @@ public:
 /// A standalone SDK entity that follows its 3D node. Emitters and events below it share its core.
 class AmplitudeEntity3D : public Node3D, public amplitude_godot::AmplitudeService::Client {
 	GDCLASS(AmplitudeEntity3D, Node3D);
+
+public:
+	AMPLITUDE_OBSTRUCTION_ENUM
+
+private:
+	AMPLITUDE_OBSTRUCTION_MEMBERS
 
 	EntityCore _core{ this };
 	float _directivity = 0.0f;
@@ -76,8 +91,13 @@ public:
 	void set_directivity_sharpness(float sharpness);
 	float get_directivity_sharpness() const;
 
+	AMPLITUDE_OBSTRUCTION_ACCESSORS
+
 	EntityCore *get_entity_core() { return &_core; }
 	Dictionary get_spatial_state_for_tests() const { return _core.spatial_state(); }
 };
 
 } // namespace godot
+
+VARIANT_ENUM_CAST(godot::AmplitudeEntity2D::ObstructionMode);
+VARIANT_ENUM_CAST(godot::AmplitudeEntity3D::ObstructionMode);

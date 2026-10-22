@@ -54,7 +54,7 @@ bool needs_entity(EmitterSpatialization spatialization) {
 }
 } // namespace
 
-Node *find_ancestor_entity_node(Node *from) {
+Node *find_ancestor_entity_node(const Node *from) {
 	if (from == nullptr) {
 		return nullptr;
 	}

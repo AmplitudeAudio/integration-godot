@@ -47,6 +47,7 @@ void AmplitudeListener2D::_notification(int p_what) {
 			}
 			_registered = true;
 			set_process(true);
+			_core.set_owner(this);
 			_core.register_node();
 			AmplitudeService::get().register_client(this);
 		} break;
@@ -58,6 +59,7 @@ void AmplitudeListener2D::_notification(int p_what) {
 			AmplitudeService::get().unregister_client(this);
 			on_engine_stopping();
 			_core.unregister_node();
+			_core.set_owner(nullptr);
 		} break;
 		case NOTIFICATION_PROCESS: {
 			if (_core.valid()) {
@@ -135,6 +137,7 @@ void AmplitudeListener3D::_notification(int p_what) {
 			}
 			_registered = true;
 			set_process(true);
+			_core.set_owner(this);
 			_core.register_node();
 			AmplitudeService::get().register_client(this);
 		} break;
@@ -146,6 +149,7 @@ void AmplitudeListener3D::_notification(int p_what) {
 			AmplitudeService::get().unregister_client(this);
 			on_engine_stopping();
 			_core.unregister_node();
+			_core.set_owner(nullptr);
 		} break;
 		case NOTIFICATION_PROCESS: {
 			if (_core.valid()) {

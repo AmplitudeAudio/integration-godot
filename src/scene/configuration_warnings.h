@@ -22,6 +22,13 @@
 #include <godot_cpp/variant/packed_string_array.hpp>
 #include <godot_cpp/variant/string.hpp>
 
+namespace amplitude_godot {
+
+/// An emitter or event on an ancestor AmplitudeEntity uses that entity's obstruction settings.
+inline constexpr const char *kObstructionAncestorWarning = "obstruction_mode is ignored: this node plays on its ancestor AmplitudeEntity; set it there";
+
+} // namespace amplitude_godot
+
 namespace godot {
 
 /// A reference with neither an id nor a name cannot resolve to anything.
