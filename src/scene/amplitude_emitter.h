@@ -47,6 +47,12 @@ public:
 		SPATIALIZATION_NONE,
 	};
 
+	enum InstanceMode {
+		INSTANCE_MODE_NONE,
+		INSTANCE_MODE_BLENDED,
+		INSTANCE_MODE_SEPARATE,
+	};
+
 private:
 	AMPLITUDE_OBSTRUCTION_MEMBERS
 	EmitterCore _core{ this };
@@ -66,6 +72,10 @@ private:
 	bool _engine_stopping = false;
 	/// play() was called before the engine started; it fires once all clients have started.
 	bool _play_pending = false;
+	InstanceMode _instance_mode = INSTANCE_MODE_NONE;
+	Array _instances;
+	/// An instance-mode change stopped the sound: it plays again when the channel reports its stop.
+	bool _restart_pending = false;
 
 	EmitterSettings settings() const;
 	/// The node position in Godot space: Vector3(x, depth, y).
@@ -98,6 +108,13 @@ public:
 	float get_gain() const;
 	void set_spatialization(Spatialization spatialization);
 	Spatialization get_spatialization() const;
+	void set_instance_mode(InstanceMode mode);
+	InstanceMode get_instance_mode() const;
+	void set_instances(const Array &paths);
+	Array get_instances() const;
+	void add_instance(Node *node);
+	void remove_instance(Node *node);
+	int get_bound_instance_count() const;
 	void set_attached(bool attached);
 	bool is_attached() const;
 	void set_directivity(float directivity);
@@ -146,6 +163,12 @@ public:
 		SPATIALIZATION_NONE,
 	};
 
+	enum InstanceMode {
+		INSTANCE_MODE_NONE,
+		INSTANCE_MODE_BLENDED,
+		INSTANCE_MODE_SEPARATE,
+	};
+
 private:
 	AMPLITUDE_OBSTRUCTION_MEMBERS
 	EmitterCore _core{ this };
@@ -164,6 +187,10 @@ private:
 	bool _engine_stopping = false;
 	/// play() was called before the engine started; it fires once all clients have started.
 	bool _play_pending = false;
+	InstanceMode _instance_mode = INSTANCE_MODE_NONE;
+	Array _instances;
+	/// An instance-mode change stopped the sound: it plays again when the channel reports its stop.
+	bool _restart_pending = false;
 
 	EmitterSettings settings() const;
 	/// The node position in Godot space: the global origin.
@@ -196,6 +223,13 @@ public:
 	float get_gain() const;
 	void set_spatialization(Spatialization spatialization);
 	Spatialization get_spatialization() const;
+	void set_instance_mode(InstanceMode mode);
+	InstanceMode get_instance_mode() const;
+	void set_instances(const Array &paths);
+	Array get_instances() const;
+	void add_instance(Node *node);
+	void remove_instance(Node *node);
+	int get_bound_instance_count() const;
 	void set_attached(bool attached);
 	bool is_attached() const;
 	void set_directivity(float directivity);
@@ -226,5 +260,7 @@ VARIANT_ENUM_CAST(godot::AmplitudeEmitter2D::Spatialization);
 VARIANT_ENUM_CAST(godot::AmplitudeEmitter3D::PlayOn);
 VARIANT_ENUM_CAST(godot::AmplitudeEmitter3D::StopOn);
 VARIANT_ENUM_CAST(godot::AmplitudeEmitter3D::Spatialization);
+VARIANT_ENUM_CAST(godot::AmplitudeEmitter2D::InstanceMode);
+VARIANT_ENUM_CAST(godot::AmplitudeEmitter3D::InstanceMode);
 VARIANT_ENUM_CAST(godot::AmplitudeEmitter2D::ObstructionMode);
 VARIANT_ENUM_CAST(godot::AmplitudeEmitter3D::ObstructionMode);

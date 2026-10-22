@@ -58,6 +58,18 @@ void AmplitudeEmitter2D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_spatialization"), &AmplitudeEmitter2D::get_spatialization);
 	ADD_PROPERTY(PropertyInfo(Variant::INT, "spatialization", PROPERTY_HINT_ENUM, "Auto,Entity,Position,None"), "set_spatialization", "get_spatialization");
 
+	ClassDB::bind_method(D_METHOD("set_instance_mode", "mode"), &AmplitudeEmitter2D::set_instance_mode);
+	ClassDB::bind_method(D_METHOD("get_instance_mode"), &AmplitudeEmitter2D::get_instance_mode);
+	ADD_PROPERTY(PropertyInfo(Variant::INT, "instance_mode", PROPERTY_HINT_ENUM, "None,Blended,Separate"), "set_instance_mode", "get_instance_mode");
+
+	ClassDB::bind_method(D_METHOD("set_instances", "paths"), &AmplitudeEmitter2D::set_instances);
+	ClassDB::bind_method(D_METHOD("get_instances"), &AmplitudeEmitter2D::get_instances);
+	ADD_PROPERTY(PropertyInfo(Variant::ARRAY, "instances", PROPERTY_HINT_TYPE_STRING, String::num_int64(Variant::NODE_PATH) + "/" + String::num_int64(PROPERTY_HINT_NODE_PATH_VALID_TYPES) + ":AmplitudeSoundInstance2D"), "set_instances", "get_instances");
+
+	ClassDB::bind_method(D_METHOD("add_instance", "instance"), &AmplitudeEmitter2D::add_instance);
+	ClassDB::bind_method(D_METHOD("remove_instance", "instance"), &AmplitudeEmitter2D::remove_instance);
+	ClassDB::bind_method(D_METHOD("get_bound_instance_count"), &AmplitudeEmitter2D::get_bound_instance_count);
+
 	ClassDB::bind_method(D_METHOD("set_attached", "attached"), &AmplitudeEmitter2D::set_attached);
 	ClassDB::bind_method(D_METHOD("is_attached"), &AmplitudeEmitter2D::is_attached);
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "attached"), "set_attached", "is_attached");
@@ -94,6 +106,9 @@ void AmplitudeEmitter2D::_bind_methods() {
 	BIND_ENUM_CONSTANT(SPATIALIZATION_ENTITY);
 	BIND_ENUM_CONSTANT(SPATIALIZATION_POSITION);
 	BIND_ENUM_CONSTANT(SPATIALIZATION_NONE);
+	BIND_ENUM_CONSTANT(INSTANCE_MODE_NONE);
+	BIND_ENUM_CONSTANT(INSTANCE_MODE_BLENDED);
+	BIND_ENUM_CONSTANT(INSTANCE_MODE_SEPARATE);
 
 	ADD_SIGNAL(MethodInfo("started"));
 	ADD_SIGNAL(MethodInfo("finished"));
@@ -136,6 +151,9 @@ void AmplitudeEmitter2D::_notification(int p_what) {
 			if (_spatialization == SPATIALIZATION_POSITION && _attached) {
 				_core.follow(world_position());
 			}
+			if (_instance_mode != INSTANCE_MODE_NONE) {
+				_core.reconcile(settings());
+			}
 		} break;
 	}
 }
@@ -145,6 +163,8 @@ EmitterSettings AmplitudeEmitter2D::settings() const {
 	result.sound = _sound;
 	result.gain = _gain;
 	result.spatialization = static_cast<EmitterSpatialization>(static_cast<int>(_spatialization));
+	result.instance_mode = static_cast<EmitterInstanceMode>(static_cast<int>(_instance_mode));
+	result.instance_paths = _instances;
 	return result;
 }
 
@@ -167,13 +187,22 @@ void AmplitudeEmitter2D::sync_private_entity() {
 
 void AmplitudeEmitter2D::update_process() {
 	const bool follows = _spatialization == SPATIALIZATION_POSITION && _attached && _core.get_channel().is_valid();
-	set_process(_registered && (_core.entity().valid() || follows));
+	const bool instancing = _instance_mode != INSTANCE_MODE_NONE && _core.get_channel().is_valid();
+	set_process(_registered && (_core.entity().valid() || follows || instancing));
 }
 
 void AmplitudeEmitter2D::_on_channel_event(int code) {
 	const uint64_t id = get_instance_id();
 	_core.on_event(code);
 	// A handler may have freed this node.
+	if (ObjectDB::get_instance(id) == nullptr) {
+		return;
+	}
+	if (code == AmplitudeChannel::EVENT_STOP && _restart_pending && !AmplitudeService::get().is_shutting_down()) {
+		// The instance mode changed while playing: the stop is done, the sound plays again in the new mode.
+		_restart_pending = false;
+		play();
+	}
 	if (ObjectDB::get_instance(id) != nullptr) {
 		update_process();
 	}
@@ -194,6 +223,7 @@ void AmplitudeEmitter2D::on_engine_started() {
 
 void AmplitudeEmitter2D::on_engine_stopping() {
 	_engine_stopping = true;
+	_restart_pending = false;
 	const uint64_t id = get_instance_id();
 	const bool was_playing = _core.engine_stopping();
 	if (ObjectDB::get_instance(id) == nullptr) {
@@ -221,6 +251,9 @@ PackedStringArray AmplitudeEmitter2D::_get_configuration_warnings() const {
 	PackedStringArray warnings = asset_ref_warnings(_sound, "sound");
 	if (_obstruction_mode != OBSTRUCTION_MODE_NONE && (_spatialization == SPATIALIZATION_AUTO || _spatialization == SPATIALIZATION_ENTITY) && find_ancestor_entity_node(this) != nullptr) {
 		warnings.push_back(amplitude_godot::kObstructionAncestorWarning);
+	}
+	if (_instance_mode != INSTANCE_MODE_NONE && (_spatialization == SPATIALIZATION_POSITION || _spatialization == SPATIALIZATION_NONE)) {
+		warnings.push_back(amplitude_godot::kInstancingSpatializationWarning);
 	}
 	return warnings;
 }
@@ -264,7 +297,46 @@ float AmplitudeEmitter2D::get_gain() const {
 
 void AmplitudeEmitter2D::set_spatialization(Spatialization spatialization) {
 	_spatialization = spatialization;
+	update_configuration_warnings();
 	update_process();
+}
+
+void AmplitudeEmitter2D::set_instance_mode(InstanceMode mode) {
+	if (mode == _instance_mode) {
+		return;
+	}
+	_instance_mode = mode;
+	update_configuration_warnings();
+	if (_registered && _core.is_playing()) {
+		// The mode cannot change on a live channel: stop, and play again once the stop was reported.
+		_core.stop(0.0);
+		_restart_pending = true;
+	}
+	update_process();
+}
+
+AmplitudeEmitter2D::InstanceMode AmplitudeEmitter2D::get_instance_mode() const {
+	return _instance_mode;
+}
+
+void AmplitudeEmitter2D::set_instances(const Array &paths) {
+	_instances = paths.duplicate();
+}
+
+Array AmplitudeEmitter2D::get_instances() const {
+	return _instances;
+}
+
+void AmplitudeEmitter2D::add_instance(Node *node) {
+	_core.add_instance(node);
+}
+
+void AmplitudeEmitter2D::remove_instance(Node *node) {
+	_core.remove_instance(node);
+}
+
+int AmplitudeEmitter2D::get_bound_instance_count() const {
+	return _core.bound_instance_count();
 }
 
 AmplitudeEmitter2D::Spatialization AmplitudeEmitter2D::get_spatialization() const {
@@ -319,6 +391,7 @@ void AmplitudeEmitter2D::play() {
 		return;
 	}
 	_play_pending = false;
+	_restart_pending = false;
 	sync_private_entity();
 	_core.play(settings(), world_position());
 	update_process();
@@ -326,6 +399,7 @@ void AmplitudeEmitter2D::play() {
 
 void AmplitudeEmitter2D::stop(double fade) {
 	_play_pending = false;
+	_restart_pending = false;
 	_core.stop(fade < 0.0 ? _stop_fade : fade);
 	update_process();
 }
@@ -388,6 +462,18 @@ void AmplitudeEmitter3D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_spatialization"), &AmplitudeEmitter3D::get_spatialization);
 	ADD_PROPERTY(PropertyInfo(Variant::INT, "spatialization", PROPERTY_HINT_ENUM, "Auto,Entity,Position,None"), "set_spatialization", "get_spatialization");
 
+	ClassDB::bind_method(D_METHOD("set_instance_mode", "mode"), &AmplitudeEmitter3D::set_instance_mode);
+	ClassDB::bind_method(D_METHOD("get_instance_mode"), &AmplitudeEmitter3D::get_instance_mode);
+	ADD_PROPERTY(PropertyInfo(Variant::INT, "instance_mode", PROPERTY_HINT_ENUM, "None,Blended,Separate"), "set_instance_mode", "get_instance_mode");
+
+	ClassDB::bind_method(D_METHOD("set_instances", "paths"), &AmplitudeEmitter3D::set_instances);
+	ClassDB::bind_method(D_METHOD("get_instances"), &AmplitudeEmitter3D::get_instances);
+	ADD_PROPERTY(PropertyInfo(Variant::ARRAY, "instances", PROPERTY_HINT_TYPE_STRING, String::num_int64(Variant::NODE_PATH) + "/" + String::num_int64(PROPERTY_HINT_NODE_PATH_VALID_TYPES) + ":AmplitudeSoundInstance3D"), "set_instances", "get_instances");
+
+	ClassDB::bind_method(D_METHOD("add_instance", "instance"), &AmplitudeEmitter3D::add_instance);
+	ClassDB::bind_method(D_METHOD("remove_instance", "instance"), &AmplitudeEmitter3D::remove_instance);
+	ClassDB::bind_method(D_METHOD("get_bound_instance_count"), &AmplitudeEmitter3D::get_bound_instance_count);
+
 	ClassDB::bind_method(D_METHOD("set_attached", "attached"), &AmplitudeEmitter3D::set_attached);
 	ClassDB::bind_method(D_METHOD("is_attached"), &AmplitudeEmitter3D::is_attached);
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "attached"), "set_attached", "is_attached");
@@ -420,6 +506,9 @@ void AmplitudeEmitter3D::_bind_methods() {
 	BIND_ENUM_CONSTANT(SPATIALIZATION_ENTITY);
 	BIND_ENUM_CONSTANT(SPATIALIZATION_POSITION);
 	BIND_ENUM_CONSTANT(SPATIALIZATION_NONE);
+	BIND_ENUM_CONSTANT(INSTANCE_MODE_NONE);
+	BIND_ENUM_CONSTANT(INSTANCE_MODE_BLENDED);
+	BIND_ENUM_CONSTANT(INSTANCE_MODE_SEPARATE);
 
 	ADD_SIGNAL(MethodInfo("started"));
 	ADD_SIGNAL(MethodInfo("finished"));
@@ -462,6 +551,9 @@ void AmplitudeEmitter3D::_notification(int p_what) {
 			if (_spatialization == SPATIALIZATION_POSITION && _attached) {
 				_core.follow(world_position());
 			}
+			if (_instance_mode != INSTANCE_MODE_NONE) {
+				_core.reconcile(settings());
+			}
 		} break;
 	}
 }
@@ -471,6 +563,8 @@ EmitterSettings AmplitudeEmitter3D::settings() const {
 	result.sound = _sound;
 	result.gain = _gain;
 	result.spatialization = static_cast<EmitterSpatialization>(static_cast<int>(_spatialization));
+	result.instance_mode = static_cast<EmitterInstanceMode>(static_cast<int>(_instance_mode));
+	result.instance_paths = _instances;
 	return result;
 }
 
@@ -492,13 +586,22 @@ void AmplitudeEmitter3D::sync_private_entity() {
 
 void AmplitudeEmitter3D::update_process() {
 	const bool follows = _spatialization == SPATIALIZATION_POSITION && _attached && _core.get_channel().is_valid();
-	set_process(_registered && (_core.entity().valid() || follows));
+	const bool instancing = _instance_mode != INSTANCE_MODE_NONE && _core.get_channel().is_valid();
+	set_process(_registered && (_core.entity().valid() || follows || instancing));
 }
 
 void AmplitudeEmitter3D::_on_channel_event(int code) {
 	const uint64_t id = get_instance_id();
 	_core.on_event(code);
 	// A handler may have freed this node.
+	if (ObjectDB::get_instance(id) == nullptr) {
+		return;
+	}
+	if (code == AmplitudeChannel::EVENT_STOP && _restart_pending && !AmplitudeService::get().is_shutting_down()) {
+		// The instance mode changed while playing: the stop is done, the sound plays again in the new mode.
+		_restart_pending = false;
+		play();
+	}
 	if (ObjectDB::get_instance(id) != nullptr) {
 		update_process();
 	}
@@ -519,6 +622,7 @@ void AmplitudeEmitter3D::on_engine_started() {
 
 void AmplitudeEmitter3D::on_engine_stopping() {
 	_engine_stopping = true;
+	_restart_pending = false;
 	const uint64_t id = get_instance_id();
 	const bool was_playing = _core.engine_stopping();
 	if (ObjectDB::get_instance(id) == nullptr) {
@@ -546,6 +650,9 @@ PackedStringArray AmplitudeEmitter3D::_get_configuration_warnings() const {
 	PackedStringArray warnings = asset_ref_warnings(_sound, "sound");
 	if (_obstruction_mode != OBSTRUCTION_MODE_NONE && (_spatialization == SPATIALIZATION_AUTO || _spatialization == SPATIALIZATION_ENTITY) && find_ancestor_entity_node(this) != nullptr) {
 		warnings.push_back(amplitude_godot::kObstructionAncestorWarning);
+	}
+	if (_instance_mode != INSTANCE_MODE_NONE && (_spatialization == SPATIALIZATION_POSITION || _spatialization == SPATIALIZATION_NONE)) {
+		warnings.push_back(amplitude_godot::kInstancingSpatializationWarning);
 	}
 	return warnings;
 }
@@ -589,7 +696,46 @@ float AmplitudeEmitter3D::get_gain() const {
 
 void AmplitudeEmitter3D::set_spatialization(Spatialization spatialization) {
 	_spatialization = spatialization;
+	update_configuration_warnings();
 	update_process();
+}
+
+void AmplitudeEmitter3D::set_instance_mode(InstanceMode mode) {
+	if (mode == _instance_mode) {
+		return;
+	}
+	_instance_mode = mode;
+	update_configuration_warnings();
+	if (_registered && _core.is_playing()) {
+		// The mode cannot change on a live channel: stop, and play again once the stop was reported.
+		_core.stop(0.0);
+		_restart_pending = true;
+	}
+	update_process();
+}
+
+AmplitudeEmitter3D::InstanceMode AmplitudeEmitter3D::get_instance_mode() const {
+	return _instance_mode;
+}
+
+void AmplitudeEmitter3D::set_instances(const Array &paths) {
+	_instances = paths.duplicate();
+}
+
+Array AmplitudeEmitter3D::get_instances() const {
+	return _instances;
+}
+
+void AmplitudeEmitter3D::add_instance(Node *node) {
+	_core.add_instance(node);
+}
+
+void AmplitudeEmitter3D::remove_instance(Node *node) {
+	_core.remove_instance(node);
+}
+
+int AmplitudeEmitter3D::get_bound_instance_count() const {
+	return _core.bound_instance_count();
 }
 
 AmplitudeEmitter3D::Spatialization AmplitudeEmitter3D::get_spatialization() const {
@@ -636,6 +782,7 @@ void AmplitudeEmitter3D::play() {
 		return;
 	}
 	_play_pending = false;
+	_restart_pending = false;
 	sync_private_entity();
 	_core.play(settings(), world_position());
 	update_process();
@@ -643,6 +790,7 @@ void AmplitudeEmitter3D::play() {
 
 void AmplitudeEmitter3D::stop(double fade) {
 	_play_pending = false;
+	_restart_pending = false;
 	_core.stop(fade < 0.0 ? _stop_fade : fade);
 	update_process();
 }

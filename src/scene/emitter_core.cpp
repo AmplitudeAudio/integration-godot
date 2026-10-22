@@ -19,8 +19,11 @@
 #include "runtime/node_entity_registry.h"
 #include "scene/amplitude_entity_node.h"
 #include "scene/listener_core.h"
+#include "scene/sound_instance_core.h"
 
+#include <godot_cpp/core/object.hpp>
 #include <godot_cpp/variant/array.hpp>
+#include <godot_cpp/variant/node_path.hpp>
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 
@@ -74,6 +77,11 @@ EmitterCore::EmitterCore(Node *owner) :
 	}
 }
 
+EmitterCore::~EmitterCore() {
+	// The owner is going away with its channel possibly still playing: take the instances out of it.
+	unbind_all(channel_accepts_instances());
+}
+
 void EmitterCore::ensure_private_entity(EmitterSpatialization spatialization) {
 	if (_private_failed || _entity.valid() || !needs_entity(spatialization) || !AmplitudeService::get().is_running()) {
 		return;
@@ -109,7 +117,10 @@ void EmitterCore::disconnect_channel() {
 bool EmitterCore::play(const EmitterSettings &settings, const Vector3 &position) {
 	ListenerCore::warn_if_none();
 
-	// Restart: the old channel is silenced first and must not report back.
+	// Restart: the old channel is silenced first and must not report back. Its instances go with it.
+	unbind_all(false);
+	_instancing = false;
+	_cap_warned = false;
 	if (_channel.is_valid()) {
 		disconnect_channel();
 		if (_channel->is_valid()) {
@@ -161,6 +172,17 @@ bool EmitterCore::play(const EmitterSettings &settings, const Vector3 &position)
 	}
 	connect_channel();
 	_active = true;
+
+	if (settings.instance_mode != EmitterInstanceMode::None) {
+		if (!needs_entity(settings.spatialization)) {
+			UtilityFunctions::push_warning("[Amplitude] AmplitudeEmitter: instancing needs spatialization Auto or Entity; the instances are ignored");
+		} else {
+			_separate = settings.instance_mode == EmitterInstanceMode::Separate;
+			_channel->sdk().EnableInstancing(_separate ? eChannelInstanceMode_Separate : eChannelInstanceMode_Blended);
+			_instancing = true;
+			reconcile(settings);
+		}
+	}
 	return true;
 }
 
@@ -226,6 +248,9 @@ void EmitterCore::exit_tree(bool stop, double fade_seconds, const Vector3 &posit
 	if (stop) {
 		this->stop(fade_seconds);
 	} else {
+		// The sound goes on from the entity alone: nothing reconciles the detached channel.
+		unbind_all(channel_accepts_instances());
+		_instancing = false;
 		disconnect_channel();
 	}
 	// A channel bound to the private entity would lose its location when the entity goes away. The SDK ignores
@@ -250,6 +275,9 @@ bool EmitterCore::engine_stopping() {
 	const bool stop_reported = _stop_reported_by_engine;
 	_stop_reported_by_engine = false;
 	_active = false;
+	// No SDK call from here on: the instances are only forgotten.
+	unbind_all(false);
+	_instancing = false;
 	disconnect_channel();
 	_channel.unref();
 	_on_private_entity = false;
@@ -266,11 +294,16 @@ void EmitterCore::on_event(int code) {
 		// The engine stops under the channel: engine_stopping() follows and still needs to know the emitter was
 		// playing (it plays again after a restart), so _active is left alone.
 		_stop_reported_by_engine = true;
+		unbind_all(false);
+		_instancing = false;
 		_owner->emit_signal("stopped");
 		return;
 	}
 	if (code == AmplitudeChannel::EVENT_STOP) {
 		_active = false;
+		// The channel is gone: its instances went with it (the SDK drops them), so nothing is removed from it.
+		unbind_all(false);
+		_instancing = false;
 	}
 	if (code == AmplitudeChannel::EVENT_STOP && _on_private_entity) {
 		// The channel is done: the pool slot goes back before handlers run (a handler may play again).
@@ -279,6 +312,124 @@ void EmitterCore::on_event(int code) {
 	}
 	if (code >= 0 && code < kSignalCount) {
 		_owner->emit_signal(kSignals[code].emitter_signal);
+	}
+}
+
+bool EmitterCore::channel_accepts_instances() const {
+	return _instancing && _channel.is_valid() && _channel->is_valid();
+}
+
+void EmitterCore::add_instance(Node *node) {
+	if (node == nullptr || get_sound_instance_core(node) == nullptr) {
+		UtilityFunctions::push_error("[Amplitude] AmplitudeEmitter.add_instance() needs an AmplitudeSoundInstance2D or AmplitudeSoundInstance3D node");
+		return;
+	}
+	const uint64_t id = node->get_instance_id();
+	for (const uint64_t known : _extra_instances) {
+		if (known == id) {
+			return;
+		}
+	}
+	_extra_instances.push_back(id);
+}
+
+void EmitterCore::remove_instance(Node *node) {
+	if (node == nullptr) {
+		UtilityFunctions::push_error("[Amplitude] AmplitudeEmitter.remove_instance() needs a node");
+		return;
+	}
+	const uint64_t id = node->get_instance_id();
+	for (size_t i = 0; i < _extra_instances.size(); ++i) {
+		if (_extra_instances[i] == id) {
+			_extra_instances.erase(_extra_instances.begin() + static_cast<std::ptrdiff_t>(i));
+			return;
+		}
+	}
+}
+
+void EmitterCore::collect_candidates(const EmitterSettings &settings, std::vector<Node *> &out) const {
+	const auto add = [&out](Node *node) {
+		if (node == nullptr || get_sound_instance_core(node) == nullptr) {
+			return;
+		}
+		for (const Node *known : out) {
+			if (known == node) {
+				return;
+			}
+		}
+		out.push_back(node);
+	};
+	for (int i = 0; i < _owner->get_child_count(); ++i) {
+		add(_owner->get_child(i));
+	}
+	for (int i = 0; i < settings.instance_paths.size(); ++i) {
+		const Variant &entry = settings.instance_paths[i];
+		if (entry.get_type() == Variant::NODE_PATH || entry.get_type() == Variant::STRING) {
+			add(_owner->get_node_or_null(NodePath(entry)));
+		}
+	}
+	for (const uint64_t id : _extra_instances) {
+		add(Object::cast_to<Node>(ObjectDB::get_instance(id)));
+	}
+}
+
+void EmitterCore::unbind_all(bool remove_from_channel) {
+	std::vector<BoundInstance> bound;
+	bound.swap(_bound);
+	for (const BoundInstance &entry : bound) {
+		Node *node = Object::cast_to<Node>(ObjectDB::get_instance(entry.object_id));
+		SoundInstanceCore *core = node != nullptr ? get_sound_instance_core(node) : nullptr;
+		if (core != nullptr && core->bound_owner() == this && core->bound_id() == entry.instance_id) {
+			core->unbind(remove_from_channel);
+		}
+	}
+}
+
+void EmitterCore::reconcile(const EmitterSettings &settings) {
+	if (!channel_accepts_instances()) {
+		return;
+	}
+	std::vector<Node *> candidates;
+	collect_candidates(settings, candidates);
+	const SparkyStudios::Audio::Amplitude::Channel &channel = _channel->sdk();
+
+	// Unbind: freed, out of the set, hidden, or no longer bound with the id recorded here.
+	for (size_t i = 0; i < _bound.size();) {
+		const BoundInstance entry = _bound[i];
+		Node *node = Object::cast_to<Node>(ObjectDB::get_instance(entry.object_id));
+		SoundInstanceCore *core = node != nullptr ? get_sound_instance_core(node) : nullptr;
+		const bool ours = core != nullptr && core->bound_owner() == this && core->bound_id() == entry.instance_id;
+		bool in_set = false;
+		for (const Node *candidate : candidates) {
+			in_set = in_set || candidate == node;
+		}
+		if (ours && in_set && is_sound_instance_eligible(node)) {
+			++i;
+			continue;
+		}
+		if (ours) {
+			core->unbind(true);
+		} else if (node == nullptr) {
+			// Freed: its own cleanup normally removed the SDK instance already, ids are never reused so this is safe.
+			channel.RemoveInstance(static_cast<AmChannelInstanceID>(entry.instance_id));
+		}
+		_bound.erase(_bound.begin() + static_cast<std::ptrdiff_t>(i));
+	}
+
+	// Bind: every eligible instance that is free. One bound elsewhere is skipped, never stolen.
+	for (Node *node : candidates) {
+		SoundInstanceCore *core = get_sound_instance_core(node);
+		if (core == nullptr || core->is_bound() || !is_sound_instance_eligible(node)) {
+			continue;
+		}
+		if (!core->bind(channel, this, _separate)) {
+			if (!_cap_warned && AmplitudeService::get().is_running()) {
+				_cap_warned = true;
+				UtilityFunctions::push_warning("[Amplitude] AmplitudeEmitter: the engine refused an instance (a channel holds at most 1024): the remaining instances are skipped");
+			}
+			break;
+		}
+		_bound.push_back({ node->get_instance_id(), core->bound_id() });
 	}
 }
 

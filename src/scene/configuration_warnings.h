@@ -27,6 +27,9 @@ namespace amplitude_godot {
 /// An emitter or event on an ancestor AmplitudeEntity uses that entity's obstruction settings.
 inline constexpr const char *kObstructionAncestorWarning = "obstruction_mode is ignored: this node plays on its ancestor AmplitudeEntity; set it there";
 
+/// An emitter with an instance mode plays on an entity: POSITION and NONE spatialization ignore the instances.
+inline constexpr const char *kInstancingSpatializationWarning = "instance_mode is ignored: instancing needs spatialization Auto or Entity";
+
 } // namespace amplitude_godot
 
 namespace godot {

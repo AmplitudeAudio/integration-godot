@@ -94,6 +94,9 @@ public:
 	void set_position(const Variant &position);
 	void set_playback_position(double seconds);
 
+	/// The wrapped SDK channel. Only use it while is_valid() is true.
+	const SparkyStudios::Audio::Amplitude::Channel &sdk() const { return _channel; }
+
 	// AmplitudeService::Client
 	void on_engine_started() override {}
 	void on_engine_stopping() override;

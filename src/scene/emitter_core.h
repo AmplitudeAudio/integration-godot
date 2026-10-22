@@ -20,11 +20,13 @@
 
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/classes/ref.hpp>
+#include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/callable.hpp>
 #include <godot_cpp/variant/vector3.hpp>
 
 #include <array>
 #include <cstdint>
+#include <vector>
 
 namespace godot {
 
@@ -35,11 +37,21 @@ enum class EmitterSpatialization : int {
 	None,
 };
 
+/// Mirrors the SDK's eChannelInstanceMode, plus None (no instancing).
+enum class EmitterInstanceMode : int {
+	None,
+	Blended,
+	Separate,
+};
+
 /// Values of the emitter node properties that influence a play.
 struct EmitterSettings {
 	Ref<AmplitudeSoundObjectRef> sound;
 	float gain = 1.0f;
 	EmitterSpatialization spatialization = EmitterSpatialization::Auto;
+	EmitterInstanceMode instance_mode = EmitterInstanceMode::None;
+	/// The emitter's `instances` property: NodePaths relative to the owner.
+	Array instance_paths;
 };
 
 /// The play logic shared by AmplitudeEmitter2D and AmplitudeEmitter3D. Not a Godot class. Main thread only.
@@ -50,7 +62,7 @@ struct EmitterSettings {
 class EmitterCore {
 public:
 	explicit EmitterCore(Node *owner);
-	~EmitterCore() = default;
+	~EmitterCore();
 	EmitterCore(const EmitterCore &) = delete;
 	EmitterCore &operator=(const EmitterCore &) = delete;
 
@@ -94,7 +106,30 @@ public:
 	/// Forwards a channel event as an owner signal.
 	void on_event(int code);
 
+	/// Adds a sound instance node to the instance set (a node that is not a sound instance is an error). It binds at
+	/// the next reconcile.
+	void add_instance(Node *node);
+	/// Removes it from the runtime set (it stays in the set when it is also a child or listed in `instances`). It is
+	/// unbound at the next reconcile.
+	void remove_instance(Node *node);
+	/// Binds every eligible instance of the set that is not bound and unbinds the ones that are freed, out of the set,
+	/// hidden or taken over. Does nothing unless the current channel was started with instancing.
+	void reconcile(const EmitterSettings &settings);
+	/// Instances bound to the current channel.
+	int bound_instance_count() const { return static_cast<int>(_bound.size()); }
+
 private:
+	/// One SDK instance of the current channel. The node is looked up by object id: it may be freed at any time.
+	struct BoundInstance {
+		uint64_t object_id = 0;
+		int64_t instance_id = 0;
+	};
+
+	/// remove_from_channel = false once the channel stopped, ended or the engine is stopping.
+	void unbind_all(bool remove_from_channel);
+	void collect_candidates(const EmitterSettings &settings, std::vector<Node *> &out) const;
+	bool channel_accepts_instances() const;
+
 	void connect_channel();
 	void disconnect_channel();
 
@@ -110,6 +145,13 @@ private:
 	/// The channel reported its Stop while the engine was stopping (see on_event / engine_stopping).
 	bool _stop_reported_by_engine = false;
 	bool _private_failed = false;
+	/// The current channel has instancing enabled (play() did it, in the mode the settings asked for).
+	bool _instancing = false;
+	bool _separate = false;
+	bool _cap_warned = false;
+	std::vector<BoundInstance> _bound;
+	/// Objects added with add_instance().
+	std::vector<uint64_t> _extra_instances;
 };
 
 /// The nearest AmplitudeEntity2D/3D ancestor node of from, or nullptr.
