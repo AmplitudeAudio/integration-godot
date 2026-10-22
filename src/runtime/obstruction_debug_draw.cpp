@@ -38,9 +38,6 @@ void ObstructionDebugDraw::release() {
 	if (node != nullptr) {
 		Node *n = Object::cast_to<Node>(node);
 		if (n != nullptr) {
-			if (n->get_parent() != nullptr) {
-				n->get_parent()->remove_child(n);
-			}
 			// Detach the mesh first: freeing a MeshInstance3D that still owns an ImmediateMesh with surfaces makes the
 			// dummy (headless) renderer log an error.
 			MeshInstance3D *instance = Object::cast_to<MeshInstance3D>(n);
@@ -51,7 +48,12 @@ void ObstructionDebugDraw::release() {
 				}
 				instance->set_mesh(Ref<Mesh>());
 			}
-			memdelete(n);
+			if (n->get_parent() != nullptr) {
+				// The parent may be busy adding or removing children (the tree is being torn down): defer the removal.
+				n->queue_free();
+			} else {
+				memdelete(n);
+			}
 		}
 	}
 	_node_id = 0;

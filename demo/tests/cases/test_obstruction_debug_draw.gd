@@ -35,6 +35,8 @@ func run(tree) -> bool:
 		reason = "debug_draw on: the ImmediateMesh never got a surface"
 		return false
 	Amplitude.stop()
+	# The node is released with queue_free(), so it is gone after one frame.
+	await tree.process_frame
 	if _find_mesh(tree) != null:
 		reason = "debug draw node survived the engine stop"
 		return false
