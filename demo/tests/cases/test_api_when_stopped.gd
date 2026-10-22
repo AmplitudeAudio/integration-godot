@@ -11,7 +11,10 @@ func run(tree) -> bool:
 	if Amplitude.is_running():
 		reason = "still running after stop"
 		return false
-	if Amplitude.load_bank("init.ambank") != ERR_UNCONFIGURED:
+	print("EXPECT_WARNINGS_BEGIN 1")
+	var load_result := Amplitude.load_bank("init.ambank")
+	print("EXPECT_WARNINGS_END")
+	if load_result != ERR_UNCONFIGURED:
 		reason = "load_bank should return ERR_UNCONFIGURED when stopped"
 		return false
 	if Amplitude.is_bank_loaded("init.ambank"):
@@ -39,9 +42,11 @@ func run(tree) -> bool:
 				reason = "restart failed"
 				return false
 			Amplitude.stop()
+	print("EXPECT_WARNINGS_BEGIN 4")
 	Amplitude.set_master_gain(0.5)
 	Amplitude.set_mute(true)
 	Amplitude.pause(true)
 	Amplitude.stop_all()
+	print("EXPECT_WARNINGS_END")
 	await tree.process_frame
 	return true

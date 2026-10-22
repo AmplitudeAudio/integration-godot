@@ -235,7 +235,17 @@ bool NodeEntityRegistry::hand_off(EntityCore &p_core, bool p_deferred_release) {
 	return false;
 }
 
-void NodeEntityRegistry::reclaim(uint64_t p_sdk_entity_id) {
+namespace {
+
+/// Channel::IsValidStateId() is private: the engine lookup by channel id is its public equivalent (the state of a
+/// recycled channel carries a different id, so a stale handle is not found).
+bool is_live_channel(const am::Channel &p_channel) {
+	return amEngine != nullptr && amEngine->GetChannel(p_channel.GetId()).Valid();
+}
+
+} // namespace
+
+bool NodeEntityRegistry::reclaim(uint64_t p_sdk_entity_id) {
 	for (auto it = _records.begin(); it != _records.end(); ++it) {
 		Record &record = **it;
 		if (record.adopted && record.core.valid() && record.core.sdk().GetId() == static_cast<am::AmEntityID>(p_sdk_entity_id)) {
@@ -244,9 +254,10 @@ void NodeEntityRegistry::reclaim(uint64_t p_sdk_entity_id) {
 			}
 			record.core.forget();
 			_records.erase(it);
-			return;
+			return true;
 		}
 	}
+	return false;
 }
 
 void NodeEntityRegistry::release(uint64_t p_entity_id) {
@@ -260,7 +271,8 @@ void NodeEntityRegistry::drop(Record *p_record, bool p_immediate) {
 	for (const auto &item : p_record->channel_states) {
 		AmplitudeService::get().callbacks().remove(item.token);
 	}
-	if (p_immediate) {
+	// An adopted record owns an entity that is already past its voices: release it right away.
+	if (p_immediate || p_record->adopted) {
 		p_record->core.release();
 	} else {
 		p_record->core.release_deferred();
@@ -286,7 +298,7 @@ void NodeEntityRegistry::tick() {
 		{
 			std::vector<uint64_t> finished;
 			for (Record::ChannelWatch &watch : record->channel_states) {
-				if (++watch.age >= 3 && (!watch.channel.Valid() || watch.channel.GetPlaybackState() == am::eChannelPlaybackState_Stopped)) {
+				if (++watch.age >= 3 && (!watch.channel.Valid() || !is_live_channel(watch.channel) || watch.channel.GetPlaybackState() == am::eChannelPlaybackState_Stopped)) {
 					finished.push_back(watch.token);
 				}
 			}

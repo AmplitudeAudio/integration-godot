@@ -40,10 +40,15 @@ void EntityCore::create(uint64_t id) {
 	if (amEngine == nullptr) {
 		return;
 	}
-	// The same node may re-enter the tree while an orphaned entity of its previous stay still plays: take that
-	// one over (AddEntity returns it for the same id) so the orphan record never removes the new owner's entity.
-	amplitude_godot::AmplitudeService::get().node_entities().reclaim(id);
-	m_entity = amEngine->AddEntity(static_cast<AmEntityID>(id));
+	// The same node may re-enter the tree while an orphaned entity of its previous stay still plays: take that live
+	// SDK entity over first (AddEntity would fail on a full pool, the orphan still holds its slot), then drop the
+	// orphan record without removing it.
+	Entity orphan = amEngine->GetEntity(static_cast<AmEntityID>(id));
+	if (orphan.Valid() && amplitude_godot::AmplitudeService::get().node_entities().reclaim(id)) {
+		m_entity = orphan;
+	} else {
+		m_entity = amEngine->AddEntity(static_cast<AmEntityID>(id));
+	}
 	if (!m_entity.Valid()) {
 		UtilityFunctions::push_error("[Amplitude] Cannot create the entity: the entity pool is exhausted (increase game.entities in the engine config).");
 		return;

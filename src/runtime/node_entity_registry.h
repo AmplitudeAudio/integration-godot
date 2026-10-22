@@ -83,9 +83,11 @@ public:
 	/// the entity was handed over. Does nothing for an invalid core.
 	bool hand_off(EntityCore &core, bool deferred_release);
 
-	/// A node re-creates the entity with the SDK id of an orphan record: the record is dropped without removing
-	/// the SDK entity, which the node takes over.
-	void reclaim(uint64_t sdk_entity_id);
+	/// A node re-creates the entity with the SDK id of an orphan record: the caller first takes the live SDK entity
+	/// (Engine::GetEntity), then the record is dropped without removing it. AddEntity is never called while the orphan
+	/// holds the slot.
+	/// Returns true when an orphan record held that id (the caller must already hold the live SDK entity).
+	bool reclaim(uint64_t sdk_entity_id);
 
 	/// Drops one reference. At zero the entity is released (deferred, so a voice that was just stopped does not see
 	/// its slot recycled). Unknown ids are ignored.

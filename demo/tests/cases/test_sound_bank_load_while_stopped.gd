@@ -18,7 +18,9 @@ func run(tree) -> bool:
 	bank.loaded.connect(_on_loaded)
 	tree.root.add_child(bank)
 	await tree.process_frame
+	print("EXPECT_WARNINGS_BEGIN 1")
 	bank.load()
+	print("EXPECT_WARNINGS_END")
 	if bank.is_loaded():
 		reason = "bank reported loaded while the engine is stopped"
 		return false

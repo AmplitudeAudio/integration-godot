@@ -48,7 +48,9 @@ func run(tree) -> bool:
 		await tree.process_frame
 	if not _check_stale(ch, "after slot reuse"):
 		return false
+	print("EXPECT_WARNINGS_BEGIN 1")
 	ch.stop() # warns, must not error
+	print("EXPECT_WARNINGS_END")
 	Amplitude.stop()
 	await tree.process_frame
 	listener.free()

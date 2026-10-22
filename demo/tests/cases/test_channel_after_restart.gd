@@ -34,7 +34,9 @@ func run(tree) -> bool:
 	if ch.is_valid():
 		reason = "old channel valid after restart"
 		return false
+	print("EXPECT_WARNINGS_BEGIN 1")
 	ch.stop()
+	print("EXPECT_WARNINGS_END")
 	for i in 10:
 		await tree.process_frame
 	if _signals != 0 or _stopped != 1:

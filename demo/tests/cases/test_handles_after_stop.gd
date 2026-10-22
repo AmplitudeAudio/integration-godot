@@ -26,6 +26,7 @@ func run(tree) -> bool:
 	if ch.is_valid():
 		reason = "channel still valid after Amplitude.stop()"
 		return false
+	print("EXPECT_WARNINGS_BEGIN 1")
 	ch.stop()
 	ch.stop(0.5)
 	ch.pause()
@@ -33,6 +34,7 @@ func run(tree) -> bool:
 	ch.set_gain(0.5)
 	ch.set_position(Vector3.ONE)
 	ch.set_playback_position(1.0)
+	print("EXPECT_WARNINGS_END")
 	if ch.get_gain() != 0.0:
 		reason = "get_gain on an invalid channel should return 0"
 		return false
