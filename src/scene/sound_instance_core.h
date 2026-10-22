@@ -51,6 +51,8 @@ public:
 	void *bound_owner() const { return m_bound ? m_owner_emitter : nullptr; }
 	int64_t bound_id() const { return m_bound ? static_cast<int64_t>(m_id) : 0; }
 
+	/// The height of the 2D plane for a 2D instance: the depth of the emitter it is bound to.
+	void set_depth(float depth) { m_depth = depth; }
 	void set_weight(float weight);
 	float weight() const { return m_weight; }
 	void set_track_orientation(bool track);
@@ -111,6 +113,7 @@ private:
 	void *m_owner_emitter = nullptr;
 	bool m_bound = false;
 	bool m_separate = false;
+	float m_depth = 0.0f;
 	float m_weight = 1.0f;
 	bool m_track_orientation = false;
 	Target m_target{ *this };

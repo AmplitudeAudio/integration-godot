@@ -142,6 +142,7 @@ void AmplitudeEmitter2D::_notification(int p_what) {
 			}
 			_registered = false;
 			_play_pending = false;
+			_restart_pending = false;
 			AmplitudeService::get().unregister_client(this);
 			_core.exit_tree(_stop_on == STOP_ON_EXIT_TREE, _stop_fade, world_position());
 			update_process();
@@ -165,6 +166,7 @@ EmitterSettings AmplitudeEmitter2D::settings() const {
 	result.spatialization = static_cast<EmitterSpatialization>(static_cast<int>(_spatialization));
 	result.instance_mode = static_cast<EmitterInstanceMode>(static_cast<int>(_instance_mode));
 	result.instance_paths = _instances;
+	result.depth = _depth;
 	return result;
 }
 
@@ -307,7 +309,7 @@ void AmplitudeEmitter2D::set_instance_mode(InstanceMode mode) {
 	}
 	_instance_mode = mode;
 	update_configuration_warnings();
-	if (_registered && _core.is_playing()) {
+	if (_registered && _core.is_restartable()) {
 		// The mode cannot change on a live channel: stop, and play again once the stop was reported.
 		_core.stop(0.0);
 		_restart_pending = true;
@@ -542,6 +544,7 @@ void AmplitudeEmitter3D::_notification(int p_what) {
 			}
 			_registered = false;
 			_play_pending = false;
+			_restart_pending = false;
 			AmplitudeService::get().unregister_client(this);
 			_core.exit_tree(_stop_on == STOP_ON_EXIT_TREE, _stop_fade, world_position());
 			update_process();
@@ -706,7 +709,7 @@ void AmplitudeEmitter3D::set_instance_mode(InstanceMode mode) {
 	}
 	_instance_mode = mode;
 	update_configuration_warnings();
-	if (_registered && _core.is_playing()) {
+	if (_registered && _core.is_restartable()) {
 		// The mode cannot change on a live channel: stop, and play again once the stop was reported.
 		_core.stop(0.0);
 		_restart_pending = true;

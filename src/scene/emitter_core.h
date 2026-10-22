@@ -52,6 +52,8 @@ struct EmitterSettings {
 	EmitterInstanceMode instance_mode = EmitterInstanceMode::None;
 	/// The emitter's `instances` property: NodePaths relative to the owner.
 	Array instance_paths;
+	/// Height of the 2D plane the instances share with the emitter (2D emitters only).
+	float depth = 0.0f;
 };
 
 /// The play logic shared by AmplitudeEmitter2D and AmplitudeEmitter3D. Not a Godot class. Main thread only.
@@ -82,6 +84,8 @@ public:
 	void pause(double fade_seconds);
 	void resume(double fade_seconds);
 	bool is_playing() const;
+	/// Playing or paused with no stop requested (a fading-out channel is not): a sound worth restarting.
+	bool is_restartable() const;
 	/// The current channel, or null when idle.
 	Ref<AmplitudeChannel> get_channel() const;
 	void set_gain(float gain);
@@ -127,7 +131,7 @@ private:
 
 	/// remove_from_channel = false once the channel stopped, ended or the engine is stopping.
 	void unbind_all(bool remove_from_channel);
-	void collect_candidates(const EmitterSettings &settings, std::vector<Node *> &out) const;
+	void collect_candidates(const EmitterSettings &settings, std::vector<Node *> &out);
 	bool channel_accepts_instances() const;
 
 	void connect_channel();
@@ -149,6 +153,8 @@ private:
 	bool _instancing = false;
 	bool _separate = false;
 	bool _cap_warned = false;
+	/// stop() was called on the current channel (cleared by play()).
+	bool _stop_requested = false;
 	std::vector<BoundInstance> _bound;
 	/// Objects added with add_instance().
 	std::vector<uint64_t> _extra_instances;

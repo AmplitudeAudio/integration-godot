@@ -24,7 +24,7 @@ func run(tree) -> bool:
 		return false
 	var channel := first.get_channel()
 	tree.root.remove_child(first)
-	if not a.is_bound() == false or not b.is_bound() == false or first.get_bound_instance_count() != 0:
+	if a.is_bound() or b.is_bound() or first.get_bound_instance_count() != 0:
 		reason = "the exit did not unbind the instances"
 		return false
 	if not channel.is_valid():

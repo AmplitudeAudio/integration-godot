@@ -27,6 +27,8 @@
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 
+#include <unordered_set>
+
 using namespace SparkyStudios::Audio::Amplitude;
 using amplitude_godot::AmplitudeService;
 
@@ -131,6 +133,7 @@ bool EmitterCore::play(const EmitterSettings &settings, const Vector3 &position)
 	_on_private_entity = false;
 	_active = false;
 	_stop_reported_by_engine = false;
+	_stop_requested = false;
 
 	if (settings.sound.is_null()) {
 		UtilityFunctions::push_error("[Amplitude] AmplitudeEmitter: no sound is assigned");
@@ -187,6 +190,7 @@ bool EmitterCore::play(const EmitterSettings &settings, const Vector3 &position)
 }
 
 void EmitterCore::stop(double fade_seconds) {
+	_stop_requested = true;
 	if (_channel.is_valid() && _channel->is_valid()) {
 		_channel->stop(fade_seconds);
 	}
@@ -315,6 +319,14 @@ void EmitterCore::on_event(int code) {
 	}
 }
 
+bool EmitterCore::is_restartable() const {
+	if (_stop_requested || _channel.is_null() || !_channel->is_valid()) {
+		return false;
+	}
+	const AmplitudeChannel::State state = _channel->get_state();
+	return state == AmplitudeChannel::PLAYING || state == AmplitudeChannel::PAUSED || state == AmplitudeChannel::FADING_IN;
+}
+
 bool EmitterCore::channel_accepts_instances() const {
 	return _instancing && _channel.is_valid() && _channel->is_valid();
 }
@@ -347,17 +359,15 @@ void EmitterCore::remove_instance(Node *node) {
 	}
 }
 
-void EmitterCore::collect_candidates(const EmitterSettings &settings, std::vector<Node *> &out) const {
-	const auto add = [&out](Node *node) {
+void EmitterCore::collect_candidates(const EmitterSettings &settings, std::vector<Node *> &out) {
+	std::unordered_set<uint64_t> seen;
+	const auto add = [&out, &seen](Node *node) {
 		if (node == nullptr || get_sound_instance_core(node) == nullptr) {
 			return;
 		}
-		for (const Node *known : out) {
-			if (known == node) {
-				return;
-			}
+		if (seen.insert(static_cast<uint64_t>(node->get_instance_id())).second) {
+			out.push_back(node);
 		}
-		out.push_back(node);
 	};
 	for (int i = 0; i < _owner->get_child_count(); ++i) {
 		add(_owner->get_child(i));
@@ -368,9 +378,16 @@ void EmitterCore::collect_candidates(const EmitterSettings &settings, std::vecto
 			add(_owner->get_node_or_null(NodePath(entry)));
 		}
 	}
+	// Freed extras are forgotten here.
+	size_t kept = 0;
 	for (const uint64_t id : _extra_instances) {
-		add(Object::cast_to<Node>(ObjectDB::get_instance(id)));
+		Node *node = Object::cast_to<Node>(ObjectDB::get_instance(id));
+		if (node != nullptr) {
+			_extra_instances[kept++] = id;
+			add(node);
+		}
 	}
+	_extra_instances.resize(kept);
 }
 
 void EmitterCore::unbind_all(bool remove_from_channel) {
@@ -391,6 +408,11 @@ void EmitterCore::reconcile(const EmitterSettings &settings) {
 	}
 	std::vector<Node *> candidates;
 	collect_candidates(settings, candidates);
+	std::unordered_set<uint64_t> candidate_ids;
+	candidate_ids.reserve(candidates.size());
+	for (const Node *candidate : candidates) {
+		candidate_ids.insert(static_cast<uint64_t>(candidate->get_instance_id()));
+	}
 	const SparkyStudios::Audio::Amplitude::Channel &channel = _channel->sdk();
 
 	// Unbind: freed, out of the set, hidden, or no longer bound with the id recorded here.
@@ -399,11 +421,9 @@ void EmitterCore::reconcile(const EmitterSettings &settings) {
 		Node *node = Object::cast_to<Node>(ObjectDB::get_instance(entry.object_id));
 		SoundInstanceCore *core = node != nullptr ? get_sound_instance_core(node) : nullptr;
 		const bool ours = core != nullptr && core->bound_owner() == this && core->bound_id() == entry.instance_id;
-		bool in_set = false;
-		for (const Node *candidate : candidates) {
-			in_set = in_set || candidate == node;
-		}
+		const bool in_set = node != nullptr && candidate_ids.count(static_cast<uint64_t>(entry.object_id)) != 0;
 		if (ours && in_set && is_sound_instance_eligible(node)) {
+			core->set_depth(settings.depth);
 			++i;
 			continue;
 		}
@@ -422,6 +442,11 @@ void EmitterCore::reconcile(const EmitterSettings &settings) {
 		if (core == nullptr || core->is_bound() || !is_sound_instance_eligible(node)) {
 			continue;
 		}
+		// At the SDK cap the SDK logs a warning per AddInstance: ask once, then stop asking.
+		if (_cap_warned && _bound.size() >= kAmMaxChannelInstances) {
+			break;
+		}
+		core->set_depth(settings.depth);
 		if (!core->bind(channel, this, _separate)) {
 			if (!_cap_warned && AmplitudeService::get().is_running()) {
 				_cap_warned = true;

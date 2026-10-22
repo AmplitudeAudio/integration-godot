@@ -64,9 +64,9 @@ void SoundInstanceCore::update_location() {
 		}
 	} else if (const Node2D *n2 = Object::cast_to<Node2D>(m_node)) {
 		const Transform2D xform = n2->get_global_transform();
-		m_target.set_location(to_spatial_2d(xform.columns[2], 0.0f, upm));
+		m_target.set_location(to_spatial_2d(xform.columns[2], m_depth, upm));
 		if (live()) {
-			m_instance.SetLocation(amplitude_godot::scene_position(xform, 0.0f, upm));
+			m_instance.SetLocation(amplitude_godot::scene_position(xform, m_depth, upm));
 			if (m_track_orientation) {
 				m_instance.SetOrientation(amplitude_godot::scene_orientation(xform));
 			}
@@ -105,8 +105,8 @@ bool SoundInstanceCore::bind(const Channel &channel, void *owner_emitter, bool s
 		location = amplitude_godot::scene_position(xform);
 	} else if (const Node2D *n2 = Object::cast_to<Node2D>(m_node)) {
 		const Transform2D xform = n2->get_global_transform();
-		m_target.set_location(to_spatial_2d(xform.columns[2], 0.0f, upm));
-		location = amplitude_godot::scene_position(xform, 0.0f, upm);
+		m_target.set_location(to_spatial_2d(xform.columns[2], m_depth, upm));
+		location = amplitude_godot::scene_position(xform, m_depth, upm);
 	}
 	const ChannelInstance instance = channel.AddInstance(location);
 	if (!instance.Valid()) {
