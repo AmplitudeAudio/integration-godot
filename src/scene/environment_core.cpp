@@ -131,6 +131,9 @@ bool EnvironmentCore::apply_effect() {
 	}
 	const EffectHandle handle = amplitude_refs::resolve_effect(*m_effect.ptr(), true);
 	if (handle == nullptr) {
+		// Never keep the previous effect while waiting for the new one's bank.
+		m_environment.SetEffect(static_cast<const Effect *>(nullptr));
+		m_effect_id = 0;
 		return false;
 	}
 	m_environment.SetEffect(static_cast<const Effect *>(handle));
