@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://spatial.gd" id="1_script"]
 
@@ -15,6 +15,9 @@ id = 1659849577
 id = 2000000010
 
 [sub_resource type="BoxShape3D" id="Box_wall"]
+size = Vector3(6, 4, 0.5)
+
+[sub_resource type="BoxMesh" id="Mesh_wall"]
 size = Vector3(6, 4, 0.5)
 
 [sub_resource type="Curve3D" id="Curve_path"]
@@ -60,9 +63,17 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -8)
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Wall"]
 shape = SubResource("Box_wall")
 
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Wall"]
+mesh = SubResource("Mesh_wall")
+
 [node name="ObstructedEmitter" type="AmplitudeEmitter3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, -14)
 obstruction_mode = 2
+sound = SubResource("Sound_loop_entity")
+play_on = 2
+
+[node name="InsideEmitter" type="AmplitudeEmitter3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, -22)
 sound = SubResource("Sound_loop_entity")
 play_on = 2
 
