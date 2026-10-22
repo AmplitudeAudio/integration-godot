@@ -9,11 +9,12 @@
     "panning_mode": "Stereo",
     "active_channels": 50,
     "virtual_channels": 100,
-    "pipeline": "default.ampipeline"
+    "pipeline": "spatial.ampipeline"
   },
   "game": {
     "listener_fetch_mode": "Default",
     "track_environments": true,
+    "track_rooms": true,
     "listeners": 100,
     "entities": 4096,
     "environments": 512,
@@ -45,7 +46,7 @@
             },
             "end": {
               "x": 1,
-              "y": 1
+              "y": 0.5
             },
             "fader": "Linear"
           }

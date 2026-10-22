@@ -151,13 +151,24 @@ Bus lookup_bus(const AmEngine &p_engine, const RefKey &p_key) {
 	}
 }
 
+EffectHandle lookup_effect(const AmEngine &p_engine, const RefKey &p_key) {
+	switch (choose_lookup(p_key)) {
+		case ResolveVia::Id:
+			return p_engine.GetEffectHandle(p_key.id);
+		case ResolveVia::Name:
+			return p_engine.GetEffectHandle(p_key.name);
+		default:
+			return nullptr;
+	}
+}
+
 String describe(const RefKey &p_key) {
 	return p_key.id != 0 ? String::num_uint64(p_key.id) : String::utf8(p_key.name.c_str());
 }
 
 /// Shared resolve flow: warn when stopped, warn once on name fallback, error when unknown.
 template <typename Handle, typename Lookup, typename IsValid>
-Handle resolve_with(const AmplitudeRef &p_ref, const char *p_kind, Handle p_invalid, Lookup p_lookup, IsValid p_is_valid) {
+Handle resolve_with(const AmplitudeRef &p_ref, const char *p_kind, Handle p_invalid, Lookup p_lookup, IsValid p_is_valid, bool p_quiet = false) {
 	const RefKey key = p_ref.get_key();
 	// An unset reference is a scripting mistake whatever the engine state, so it errors before the running check
 	// (which only warns): the user must fix the reference, not start the engine.
@@ -175,7 +186,9 @@ Handle resolve_with(const AmplitudeRef &p_ref, const char *p_kind, Handle p_inva
 	}
 	Handle handle = p_lookup(*engine, key);
 	if (!p_is_valid(handle)) {
-		UtilityFunctions::push_error(String("[Amplitude] unknown ") + p_kind + ": " + describe(key));
+		if (!p_quiet) {
+			UtilityFunctions::push_error(String("[Amplitude] unknown ") + p_kind + ": " + describe(key));
+		}
 		return p_invalid;
 	}
 	return handle;
@@ -279,6 +292,24 @@ Ref<AmplitudeEventRef> AmplitudeEventRef::from_variant(const Variant &p_value) {
 }
 
 Ref<AmplitudeEventRef> AmplitudeEventRef::from_value(const Variant &p_value) {
+	return from_variant(p_value);
+}
+
+// AmplitudeEffectRef
+
+void AmplitudeEffectRef::_bind_methods() {
+	ClassDB::bind_static_method("AmplitudeEffectRef", D_METHOD("from_value", "value"), &AmplitudeEffectRef::from_value);
+}
+
+bool AmplitudeEffectRef::is_valid() const {
+	return quiet_valid(*this, lookup_effect, non_null);
+}
+
+Ref<AmplitudeEffectRef> AmplitudeEffectRef::from_variant(const Variant &p_value) {
+	return make_ref_from_variant<AmplitudeEffectRef>(p_value, "effect");
+}
+
+Ref<AmplitudeEffectRef> AmplitudeEffectRef::from_value(const Variant &p_value) {
 	return from_variant(p_value);
 }
 
@@ -422,6 +453,10 @@ AmSoundID resolve_sound_object(const AmplitudeSoundObjectRef &p_ref) {
 
 EventHandle resolve_event(const AmplitudeEventRef &p_ref) {
 	return resolve_with<EventHandle>(p_ref, "event", nullptr, lookup_event, non_null);
+}
+
+EffectHandle resolve_effect(const AmplitudeEffectRef &p_ref, bool p_quiet) {
+	return resolve_with<EffectHandle>(p_ref, "effect", nullptr, lookup_effect, non_null, p_quiet);
 }
 
 RtpcHandle resolve_rtpc(const AmplitudeRtpcRef &p_ref) {

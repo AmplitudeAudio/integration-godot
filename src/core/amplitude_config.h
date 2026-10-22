@@ -14,10 +14,23 @@
 
 #pragma once
 
+#include <cstdint>
+#include <map>
 #include <string>
 #include <vector>
 
+#include "spatial/occlusion_processor.h"
+
 namespace amplitude_godot {
+
+/// Obstruction / occlusion settings (amplitude_audio/obstruction/*).
+struct ObstructionConfig {
+	spatial::OcclusionSettings occlusion;
+	float default_amount = 1.0f;
+	std::map<std::string, float> material_amounts, group_amounts;
+	uint32_t collision_mask = 0xFFFFFFFF, collision_mask_2d = 0xFFFFFFFF;
+	bool debug_draw = false;
+};
 
 /// Plain engine configuration, independent of Godot and the Amplitude SDK.
 struct AmplitudeConfig {
@@ -27,10 +40,12 @@ struct AmplitudeConfig {
 	std::vector<std::string> init_banks = {"init.ambank"};
 	std::vector<std::string> plugins;
 	std::vector<std::string> plugin_search_paths;
+	/// Scene units per metre. 2D projects in pixels should set this (e.g. 100).
 	float units_per_meter = 1.0f;
 	int file_system_timeout_ms = 5000;
 	bool autostart = true;
 	bool suspend_on_focus_loss = false;
+	ObstructionConfig obstruction;
 };
 
 /// Returns build_path without trailing '/' characters, followed by ".ampk".

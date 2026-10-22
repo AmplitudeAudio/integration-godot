@@ -46,6 +46,7 @@ void initialize_amplitude_module(ModuleInitializationLevel p_level) {
 	GDREGISTER_ABSTRACT_CLASS(AmplitudeRef);
 	GDREGISTER_CLASS(AmplitudeSoundObjectRef);
 	GDREGISTER_CLASS(AmplitudeEventRef);
+	GDREGISTER_CLASS(AmplitudeEffectRef);
 	GDREGISTER_CLASS(AmplitudeRtpcRef);
 	GDREGISTER_CLASS(AmplitudeSwitchRef);
 	GDREGISTER_CLASS(AmplitudeBusRef);

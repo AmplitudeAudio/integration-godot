@@ -55,3 +55,23 @@ TEST_CASE("plugin name gets _d in debug only") {
 	CHECK(plugin_library_name("ogg", true) == "ogg_d");
 	CHECK(plugin_library_name("ogg", false) == "ogg");
 }
+
+TEST_CASE("obstruction defaults match the spec") {
+	const AmplitudeConfig config;
+	const amplitude_godot::ObstructionConfig &obs = config.obstruction;
+
+	CHECK(obs.default_amount == doctest::Approx(1.0f));
+	CHECK(obs.material_amounts.empty());
+	CHECK(obs.group_amounts.empty());
+	CHECK(obs.occlusion.max_distance == doctest::Approx(50.0f));
+	CHECK(obs.occlusion.full_obstruction_distance == doctest::Approx(10.0f));
+	CHECK(obs.occlusion.ray_budget_per_frame == 16);
+	CHECK(obs.occlusion.indirect_ray_count == 8);
+	CHECK(obs.occlusion.indirect_radius == doctest::Approx(1.5f));
+	CHECK(obs.occlusion.random_seed == 1337u);
+	CHECK(obs.occlusion.attack_time == doctest::Approx(0.05f));
+	CHECK(obs.occlusion.release_time == doctest::Approx(0.25f));
+	CHECK(obs.collision_mask == 0xFFFFFFFFu);
+	CHECK(obs.collision_mask_2d == 0xFFFFFFFFu);
+	CHECK(obs.debug_draw == false);
+}
