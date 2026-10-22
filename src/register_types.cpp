@@ -22,6 +22,7 @@
 #include "scene/amplitude_entity_node.h"
 #include "scene/amplitude_emitter.h"
 #include "scene/amplitude_event.h"
+#include "scene/amplitude_instance_generators.h"
 #include "scene/amplitude_listener.h"
 #include "scene/amplitude_obstruction.h"
 #include "scene/amplitude_environment.h"
@@ -65,6 +66,10 @@ void initialize_amplitude_module(ModuleInitializationLevel p_level) {
 	GDREGISTER_CLASS(AmplitudeEmitter3D);
 	GDREGISTER_CLASS(AmplitudeSoundInstance2D);
 	GDREGISTER_CLASS(AmplitudeSoundInstance3D);
+	GDREGISTER_CLASS(AmplitudePointInstanceGenerator2D);
+	GDREGISTER_CLASS(AmplitudePointInstanceGenerator3D);
+	GDREGISTER_CLASS(AmplitudePathInstanceGenerator2D);
+	GDREGISTER_CLASS(AmplitudePathInstanceGenerator3D);
 	GDREGISTER_CLASS(AmplitudeEvent2D);
 	GDREGISTER_CLASS(AmplitudeEvent3D);
 	GDREGISTER_CLASS(AmplitudeObstruction);
