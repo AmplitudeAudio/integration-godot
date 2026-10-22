@@ -69,8 +69,8 @@ public:
 	void set_directivity(float directivity, float sharpness);
 
 	/// The obstruction mode and mask the entity is cast with. The entity is an occlusion source while it is valid, has
-	/// an owner node and the mode is not None. Setting None (or releasing the entity) unregisters it and writes
-	/// obstruction 0 / occlusion 0 when the entity is still live.
+	/// an owner node and the mode is not None. Setting None keeps it registered: its values smooth back to 0. Releasing
+	/// the entity unregisters it and writes obstruction 0 / occlusion 0 when the entity is still live.
 	void set_obstruction(amplitude_godot::spatial::ObstructionMode mode, uint32_t mask);
 
 	/// {valid, room_id, obstruction, occlusion, env_factors: {env_id: factor}}, read back from the SDK entity.

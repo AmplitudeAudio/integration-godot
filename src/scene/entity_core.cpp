@@ -80,9 +80,9 @@ void EntityCore::set_obstruction(amplitude_godot::spatial::ObstructionMode mode,
 		return;
 	}
 	m_mode = mode;
-	if (mode == amplitude_godot::spatial::ObstructionMode::None) {
-		unregister_source(true);
-	} else {
+	// Mode None keeps the source registered: the processor treats it as ineligible and smooths its values back to 0.
+	// Registration ends in release, release_deferred, forget and the destructor.
+	if (mode != amplitude_godot::spatial::ObstructionMode::None) {
 		register_source();
 	}
 }
@@ -198,13 +198,21 @@ bool EntityCore::move_entity_to(EntityCore &dest) {
 	if (!m_entity.Valid() || dest.m_entity.Valid()) {
 		return false;
 	}
-	unregister_source(true);
 	unregister_target();
 	dest.m_entity = m_entity;
 	m_entity.Clear();
 	// The destination keeps the entity where it was last seen.
 	dest.m_target.set_location(m_target.spatial_location());
 	dest.register_target();
+	// The occlusion source moves with the entity, keeping its values so they smooth down to 0 instead of snapping. The
+	// destination has no owner node: the caster finds nothing to cast for, so the source goes ineligible and releases.
+	dest.m_mode = m_mode;
+	dest.m_mask = m_mask;
+	if (m_sources != nullptr) {
+		m_sources->replace_source(&m_occlusion, &dest.m_occlusion);
+		dest.m_sources = m_sources;
+		m_sources = nullptr;
+	}
 	return true;
 }
 

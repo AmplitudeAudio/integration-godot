@@ -47,6 +47,7 @@ public:
 	bool is_running() const;
 	/// {rays_last_tick, targets_updated_last_tick, targets, sources, rooms, environments}.
 	Dictionary get_spatial_stats_for_tests() const;
+	Array get_orphan_spatial_states_for_tests() const;
 	Error start();
 	void stop();
 

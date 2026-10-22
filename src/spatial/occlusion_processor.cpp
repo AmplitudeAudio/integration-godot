@@ -62,6 +62,24 @@ void OcclusionProcessor::remove_source(OcclusionSource *p_source) {
 	}
 }
 
+void OcclusionProcessor::replace_source(OcclusionSource *p_old, OcclusionSource *p_new) {
+	if (!p_old || !p_new || p_old == p_new) {
+		return;
+	}
+	for (const auto &state : m_states) {
+		if (state->source == p_new) {
+			// The new source is already registered: the old one just goes away.
+			remove_source(p_old);
+			return;
+		}
+	}
+	for (auto &state : m_states) {
+		if (state->source == p_old) {
+			state->source = p_new;
+		}
+	}
+}
+
 void OcclusionProcessor::compact() {
 	m_states.erase(std::remove_if(m_states.begin(), m_states.end(),
 								  [](const std::unique_ptr<SourceState> &p_state) { return p_state->source == nullptr; }),

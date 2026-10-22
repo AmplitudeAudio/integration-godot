@@ -412,3 +412,54 @@ TEST_CASE("clear drops every source") {
 	processor.update(&kOrigin, 0.016f, instant(), always_blocked);
 	CHECK(source.applied == 0);
 }
+
+TEST_CASE("replace_source keeps the values and hands the writes to the new source") {
+	OcclusionProcessor processor;
+	FakeSource old_source, new_source;
+	processor.add_source(&old_source);
+	processor.update(&kOrigin, 0.016f, instant(), always_blocked);
+	REQUIRE(old_source.obstruction > 0.0f);
+	const float carried = old_source.obstruction;
+	const int old_writes = old_source.applied;
+
+	processor.replace_source(&old_source, &new_source);
+	CHECK(processor.source_count() == 1);
+
+	// The new source is ineligible: its value smooths down from the carried one instead of snapping to 0.
+	new_source.active = false;
+	OcclusionSettings settings = instant();
+	settings.release_time = 0.5f;
+	processor.update(&kOrigin, 0.1f, settings, always_blocked);
+	CHECK(old_source.applied == old_writes);
+	CHECK(new_source.applied == 1);
+	CHECK(new_source.obstruction > 0.0f);
+	CHECK(new_source.obstruction < carried);
+
+	for (int i = 0; i < 100; i++) {
+		processor.update(&kOrigin, 0.1f, settings, always_blocked);
+	}
+	CHECK(new_source.obstruction == Approx(0.0f).epsilon(0.01));
+	CHECK(old_source.applied == old_writes);
+}
+
+TEST_CASE("replace_source ignores an unknown source and is safe during an update") {
+	OcclusionProcessor processor;
+	FakeSource a, b, stranger;
+	processor.add_source(&a);
+	processor.replace_source(&stranger, &b);
+	CHECK(processor.source_count() == 1);
+	processor.update(&kOrigin, 0.016f, instant(), always_blocked);
+	CHECK(a.applied == 1);
+	CHECK(b.applied == 0);
+
+	a.on_apply = [&]() { processor.replace_source(&a, &b); };
+	a.active = true;
+	processor.update(&kOrigin, 0.016f, instant(), [](OcclusionSource &, const Vec3 &, const Vec3 &) { return 0.0f; });
+	CHECK(processor.source_count() == 1);
+	b.on_apply = nullptr;
+	processor.update(&kOrigin, 0.016f, instant(), always_blocked);
+	CHECK(b.applied >= 1);
+	const int a_writes = a.applied;
+	processor.update(&kOrigin, 0.016f, instant(), always_blocked);
+	CHECK(a.applied == a_writes);
+}

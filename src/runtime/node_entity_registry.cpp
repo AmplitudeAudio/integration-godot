@@ -260,6 +260,16 @@ bool NodeEntityRegistry::reclaim(uint64_t p_sdk_entity_id) {
 	return false;
 }
 
+Array NodeEntityRegistry::adopted_spatial_states() const {
+	Array states;
+	for (const auto &record : _records) {
+		if (record->adopted && record->core.valid()) {
+			states.push_back(record->core.spatial_state());
+		}
+	}
+	return states;
+}
+
 void NodeEntityRegistry::release(uint64_t p_entity_id) {
 	Record *record = find_by_entity(p_entity_id);
 	if (record != nullptr && --record->refs <= 0) {

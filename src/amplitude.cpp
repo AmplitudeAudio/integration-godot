@@ -73,6 +73,7 @@ Amplitude::~Amplitude() {
 void Amplitude::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("is_running"), &Amplitude::is_running);
 	ClassDB::bind_method(D_METHOD("_get_spatial_stats_for_tests"), &Amplitude::get_spatial_stats_for_tests);
+	ClassDB::bind_method(D_METHOD("_get_orphan_spatial_states_for_tests"), &Amplitude::get_orphan_spatial_states_for_tests);
 	ClassDB::bind_method(D_METHOD("start"), &Amplitude::start);
 	ClassDB::bind_method(D_METHOD("stop"), &Amplitude::stop);
 
@@ -131,6 +132,10 @@ bool Amplitude::is_running() const {
 
 Dictionary Amplitude::get_spatial_stats_for_tests() const {
 	return AmplitudeService::get().spatial().stats();
+}
+
+Array Amplitude::get_orphan_spatial_states_for_tests() const {
+	return AmplitudeService::get().node_entities().adopted_spatial_states();
 }
 
 Error Amplitude::start() {

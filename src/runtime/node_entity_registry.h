@@ -102,6 +102,9 @@ public:
 
 	size_t size() const { return _records.size(); }
 
+	/// The spatial state (EntityCore::spatial_state) of every adopted orphan that still holds an entity. Test hook.
+	Array adopted_spatial_states() const;
+
 private:
 	struct Record;
 

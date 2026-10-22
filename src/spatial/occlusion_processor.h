@@ -68,6 +68,9 @@ public:
 	void add_source(OcclusionSource *p_source);
 	// Safe from inside apply_occlusion, the cast function and the observer.
 	void remove_source(OcclusionSource *p_source);
+	// Swaps the stored pointer of p_old for p_new in place, keeping the values and the state (so they keep smoothing
+	// instead of snapping). Safe from inside the same callbacks as remove_source. Does nothing when p_old is unknown.
+	void replace_source(OcclusionSource *p_old, OcclusionSource *p_new);
 
 	// p_listener == nullptr: no rays, every source targets 0, smoothing and writes still run.
 	void update(const Vec3 *p_listener, float p_dt, const OcclusionSettings &p_settings, const CastFn &p_cast);

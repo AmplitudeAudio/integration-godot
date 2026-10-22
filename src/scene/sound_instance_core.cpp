@@ -174,9 +174,9 @@ void SoundInstanceCore::set_obstruction(amplitude_godot::spatial::ObstructionMod
 		return;
 	}
 	m_mode = mode;
-	if (mode == amplitude_godot::spatial::ObstructionMode::None) {
-		unregister_source(true);
-	} else {
+	// Mode None keeps the source registered: the processor treats it as ineligible and smooths its values back to 0.
+	// Registration ends in unbind and the destructor.
+	if (mode != amplitude_godot::spatial::ObstructionMode::None) {
 		register_source();
 	}
 }
