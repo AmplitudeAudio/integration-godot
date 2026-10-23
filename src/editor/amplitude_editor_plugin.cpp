@@ -14,9 +14,14 @@
 
 #include "editor/amplitude_editor_plugin.h"
 
+#include "editor/attenuation_dictionary.h"
 #include "scene/amplitude_emitter.h"
+#include "scene/amplitude_environment.h"
+#include "scene/amplitude_room.h"
+#include "scene/amplitude_sound_instance.h"
 
 #include <godot_cpp/classes/editor_interface.hpp>
+#include <godot_cpp/classes/editor_selection.hpp>
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/core/memory.hpp>
@@ -28,6 +33,8 @@ namespace amplitude_godot::editor {
 
 void AmplitudeEditorPlugin::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("_refresh_gizmos"), &AmplitudeEditorPlugin::_refresh_gizmos);
+	ClassDB::bind_method(D_METHOD("_on_selection_changed"), &AmplitudeEditorPlugin::_on_selection_changed);
+	ClassDB::bind_method(D_METHOD("_refresh_selected_emitters"), &AmplitudeEditorPlugin::_refresh_selected_emitters);
 }
 
 template <typename T>
@@ -61,6 +68,67 @@ void AmplitudeEditorPlugin::_refresh_gizmos() {
 	}
 }
 
+namespace {
+
+/// Sets the outline state of an Amplitude 2D node; false when p_object is not one.
+bool set_outline_selected(Object *p_object, bool p_selected) {
+	if (auto *room = Object::cast_to<AmplitudeRoom2D>(p_object)) {
+		room->_set_editor_selected(p_selected);
+	} else if (auto *environment = Object::cast_to<AmplitudeEnvironment2D>(p_object)) {
+		environment->_set_editor_selected(p_selected);
+	} else if (auto *instance = Object::cast_to<AmplitudeSoundInstance2D>(p_object)) {
+		instance->_set_editor_selected(p_selected);
+	} else if (auto *emitter = Object::cast_to<AmplitudeEmitter2D>(p_object)) {
+		emitter->_set_editor_selected(p_selected);
+		if (p_selected) {
+			const auto attenuation = attenuation_for_sound(emitter->get_sound());
+			emitter->_set_editor_attenuation(attenuation.has_value() ? attenuation_to_dictionary(*attenuation) : Dictionary());
+		}
+	} else {
+		return false;
+	}
+	return true;
+}
+
+} // namespace
+
+void AmplitudeEditorPlugin::set_outlines_selected(const std::vector<uint64_t> &p_ids, bool p_selected) {
+	for (const uint64_t id : p_ids) {
+		// A node freed since the last change is gone from ObjectDB.
+		Object *object = ObjectDB::get_instance(id);
+		if (object != nullptr) {
+			set_outline_selected(object, p_selected);
+		}
+	}
+}
+
+void AmplitudeEditorPlugin::_on_selection_changed() {
+	set_outlines_selected(outlined_, false);
+	outlined_.clear();
+	EditorInterface *editor = EditorInterface::get_singleton();
+	EditorSelection *selection = editor != nullptr ? editor->get_selection() : nullptr;
+	if (selection == nullptr) {
+		return;
+	}
+	const TypedArray<Node> nodes = selection->get_selected_nodes();
+	for (int64_t i = 0; i < nodes.size(); ++i) {
+		Object *node = nodes[i];
+		if (node != nullptr && set_outline_selected(node, true)) {
+			outlined_.push_back(node->get_instance_id());
+		}
+	}
+}
+
+void AmplitudeEditorPlugin::_refresh_selected_emitters() {
+	for (const uint64_t id : outlined_) {
+		auto *emitter = Object::cast_to<AmplitudeEmitter2D>(ObjectDB::get_instance(id));
+		if (emitter != nullptr) {
+			const auto attenuation = attenuation_for_sound(emitter->get_sound());
+			emitter->_set_editor_attenuation(attenuation.has_value() ? attenuation_to_dictionary(*attenuation) : Dictionary());
+		}
+	}
+}
+
 void AmplitudeEditorPlugin::_enter_tree() {
 	timer_ = memnew(Timer);
 	add_child(timer_);
@@ -73,10 +141,28 @@ void AmplitudeEditorPlugin::_enter_tree() {
 	add_gizmo(environment_gizmo_);
 	add_gizmo(instance_gizmo_);
 	watcher_->connect("changed", callable_mp(this, &AmplitudeEditorPlugin::_refresh_gizmos));
+	watcher_->connect("changed", callable_mp(this, &AmplitudeEditorPlugin::_refresh_selected_emitters));
+	EditorInterface *editor = EditorInterface::get_singleton();
+	EditorSelection *selection = editor != nullptr ? editor->get_selection() : nullptr;
+	if (selection != nullptr) {
+		selection->connect("selection_changed", callable_mp(this, &AmplitudeEditorPlugin::_on_selection_changed));
+		selection_connected_ = true;
+	}
 }
 
 void AmplitudeEditorPlugin::_exit_tree() {
+	if (selection_connected_) {
+		EditorInterface *editor = EditorInterface::get_singleton();
+		EditorSelection *selection = editor != nullptr ? editor->get_selection() : nullptr;
+		if (selection != nullptr) {
+			selection->disconnect("selection_changed", callable_mp(this, &AmplitudeEditorPlugin::_on_selection_changed));
+		}
+		selection_connected_ = false;
+	}
+	set_outlines_selected(outlined_, false);
+	outlined_.clear();
 	if (watcher_ != nullptr) {
+		watcher_->disconnect("changed", callable_mp(this, &AmplitudeEditorPlugin::_refresh_selected_emitters));
 		watcher_->disconnect("changed", callable_mp(this, &AmplitudeEditorPlugin::_refresh_gizmos));
 	}
 	remove_gizmo(instance_gizmo_);

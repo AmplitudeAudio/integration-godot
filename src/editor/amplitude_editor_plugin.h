@@ -20,6 +20,9 @@
 
 #include <godot_cpp/classes/editor_plugin.hpp>
 #include <godot_cpp/classes/timer.hpp>
+#include <godot_cpp/variant/typed_array.hpp>
+
+#include <vector>
 
 namespace amplitude_godot::editor {
 
@@ -37,6 +40,10 @@ protected:
 public:
 	/// Redraws the gizmos of every emitter in the edited scene (the project index changed).
 	void _refresh_gizmos();
+	/// Switches the 2D outlines from the previous selection's nodes to the new selection's.
+	void _on_selection_changed();
+	/// Re-injects the attenuation into the selected 2D emitters (the project index changed).
+	void _refresh_selected_emitters();
 
 private:
 	template <typename T>
@@ -44,7 +51,12 @@ private:
 	template <typename T>
 	void remove_gizmo(godot::Ref<T> &r_plugin);
 
+	void set_outlines_selected(const std::vector<uint64_t> &p_ids, bool p_selected);
+
 	AmplitudeProjectWatcher *watcher_ = nullptr;
+	/// The 2D nodes whose outline is on, by instance id: a node can be freed between two selection changes.
+	std::vector<uint64_t> outlined_;
+	bool selection_connected_ = false;
 	godot::Timer *timer_ = nullptr;
 	godot::Ref<AmplitudeRefInspectorPlugin> inspector_;
 	godot::Ref<AmplitudeEmitterGizmoPlugin> emitter_gizmo_;

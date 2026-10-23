@@ -15,6 +15,7 @@
 #pragma once
 
 #include "runtime/amplitude_service.h"
+#include "scene/editor_outline_2d.h"
 #include "scene/emitter_core.h"
 #include "scene/obstruction_property.h"
 
@@ -137,6 +138,15 @@ public:
 	Node *get_entity_owner_for_tests() const;
 	Dictionary get_spatial_state_for_tests() const;
 	void run_deferred_play();
+
+	AMPLITUDE_EDITOR_OUTLINE_2D_DECLS
+#ifdef TOOLS_ENABLED
+	/// The attenuation to outline, in metres as AmplitudeProjectIndex.get_attenuation returns it; {} clears it.
+	void _set_editor_attenuation(const Dictionary &p_shape);
+
+private:
+	std::optional<amplitude_godot::editor_model::AttenuationShape> _editor_attenuation;
+#endif
 };
 
 class AmplitudeEmitter3D : public Node3D, public amplitude_godot::AmplitudeService::Client {

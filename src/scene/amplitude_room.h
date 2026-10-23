@@ -15,6 +15,7 @@
 #pragma once
 
 #include "runtime/amplitude_service.h"
+#include "scene/editor_outline_2d.h"
 #include "scene/room_core.h"
 
 #include <godot_cpp/classes/node2d.hpp>
@@ -97,6 +98,8 @@ class AmplitudeRoom2D : public Node2D, public amplitude_godot::AmplitudeService:
 	Vector2 get_size() const;
 	void set_height(float height);
 	float get_height() const;
+
+	AMPLITUDE_EDITOR_OUTLINE_2D_DECLS
 };
 
 } // namespace godot

@@ -14,6 +14,7 @@
 
 #include "editor/amplitude_project_index.h"
 
+#include "editor/attenuation_dictionary.h"
 #include "editor/project_index_loader.h"
 
 #include <godot_cpp/core/class_db.hpp>
@@ -41,14 +42,6 @@ std::optional<editor_model::ObjectKind> kind_from_name(const String &p_name) {
 	if (p_name == "attenuator") return ObjectKind::Attenuator;
 	if (p_name == "bus") return ObjectKind::Bus;
 	return std::nullopt;
-}
-
-PackedFloat32Array to_packed(const std::vector<float> &p_values) {
-	PackedFloat32Array result;
-	for (const float value : p_values) {
-		result.push_back(value);
-	}
-	return result;
 }
 
 } // namespace
@@ -99,9 +92,7 @@ Dictionary AmplitudeProjectIndex::get_attenuation(int64_t p_sound_object_id) con
 	Dictionary result;
 	const std::optional<editor_model::AttenuationShape> shape = index_.attenuation_for(static_cast<uint64_t>(p_sound_object_id));
 	if (shape.has_value()) {
-		result["kind"] = static_cast<int64_t>(shape->kind);
-		result["inner"] = to_packed(shape->inner);
-		result["outer"] = to_packed(shape->outer);
+		result = attenuation_to_dictionary(*shape);
 	}
 	return result;
 }

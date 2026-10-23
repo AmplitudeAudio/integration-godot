@@ -44,13 +44,14 @@ bool is_sound_instance_eligible(Node *node) {
 } // namespace godot
 
 // Both classes share every definition below.
-#define AMPLITUDE_SOUND_INSTANCE_DEFINE(Class, p_layers_hint)                                                                                  \
+#define AMPLITUDE_SOUND_INSTANCE_DEFINE(Class, p_layers_hint, p_editor_bind)                                                                                  \
 	AMPLITUDE_OBSTRUCTION_DEFINE(Class)                                                                                                        \
 	void Class::apply_obstruction() {                                                                                                          \
 		_core.set_obstruction(static_cast<amplitude_godot::spatial::ObstructionMode>(static_cast<int>(_obstruction_mode)), _obstruction_mask); \
 	}                                                                                                                                          \
 	void Class::_bind_methods() {                                                                                                              \
 		AMPLITUDE_OBSTRUCTION_BIND(Class, p_layers_hint)                                                                                       \
+		p_editor_bind                                                                                                                          \
 		ClassDB::bind_method(D_METHOD("set_weight", "weight"), &Class::set_weight);                                                            \
 		ClassDB::bind_method(D_METHOD("get_weight"), &Class::get_weight);                                                                      \
 		ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "weight", PROPERTY_HINT_RANGE, "0,1,0.01"), "set_weight", "get_weight");                     \
@@ -94,5 +95,21 @@ bool is_sound_instance_eligible(Node *node) {
 		return _core.spatial_state();                                                                                                          \
 	}
 
-AMPLITUDE_SOUND_INSTANCE_DEFINE(AmplitudeSoundInstance2D, PROPERTY_HINT_LAYERS_2D_PHYSICS)
-AMPLITUDE_SOUND_INSTANCE_DEFINE(AmplitudeSoundInstance3D, PROPERTY_HINT_LAYERS_3D_PHYSICS)
+AMPLITUDE_SOUND_INSTANCE_DEFINE(AmplitudeSoundInstance2D, PROPERTY_HINT_LAYERS_2D_PHYSICS, AMPLITUDE_EDITOR_OUTLINE_2D_BIND(AmplitudeSoundInstance2D))
+AMPLITUDE_SOUND_INSTANCE_DEFINE(AmplitudeSoundInstance3D, PROPERTY_HINT_LAYERS_3D_PHYSICS, )
+
+#ifdef TOOLS_ENABLED
+namespace ol = amplitude_godot::editor_outline_2d;
+namespace em = amplitude_godot::editor_model;
+namespace spatial = amplitude_godot::spatial;
+
+ol::Layers AmplitudeSoundInstance2D::_editor_layers() const {
+	const float upm = ol::units_per_meter();
+	ol::Layers layers;
+	ol::add_layer(layers, ol::kInstanceSphere, em::outline_2d(spatial::ZoneShape::sphere({}, ol::kInstanceRadius * upm)));
+	ol::add_layer(layers, ol::kInstanceForward, { { { 0.0f, 0.0f }, { ol::kInstanceForwardLength * upm, 0.0f } } });
+	return layers;
+}
+
+AMPLITUDE_EDITOR_OUTLINE_2D_IMPL(AmplitudeSoundInstance2D)
+#endif

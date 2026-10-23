@@ -14,8 +14,12 @@
 
 #include "scene/amplitude_emitter.h"
 
+#ifdef TOOLS_ENABLED
+#include "editor/attenuation_dictionary.h"
+#endif
 #include "scene/configuration_warnings.h"
 #include "scene/scene_transforms.h"
+#include "scene/spatial_convert.h"
 
 #include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/core/object.hpp>
@@ -94,6 +98,10 @@ void AmplitudeEmitter2D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_channel"), &AmplitudeEmitter2D::get_channel);
 	ClassDB::bind_method(D_METHOD("_get_entity_owner_for_tests"), &AmplitudeEmitter2D::get_entity_owner_for_tests);
 	ClassDB::bind_method(D_METHOD("_get_spatial_state_for_tests"), &AmplitudeEmitter2D::get_spatial_state_for_tests);
+#ifdef TOOLS_ENABLED
+	AMPLITUDE_EDITOR_OUTLINE_2D_BIND(AmplitudeEmitter2D)
+	ClassDB::bind_method(D_METHOD("_set_editor_attenuation", "shape"), &AmplitudeEmitter2D::_set_editor_attenuation);
+#endif
 	ClassDB::bind_method(D_METHOD("_get_configuration_warnings_for_tests"), &AmplitudeEmitter2D::_get_configuration_warnings);
 	ClassDB::bind_method(D_METHOD("_on_channel_event", "code"), &AmplitudeEmitter2D::_on_channel_event);
 
@@ -247,7 +255,40 @@ void AmplitudeEmitter2D::run_deferred_play() {
 
 void AmplitudeEmitter2D::set_sound(const Ref<AmplitudeSoundObjectRef> &sound) {
 	assign_ref_and_watch(this, _sound, sound);
+#ifdef TOOLS_ENABLED
+	if (Engine::get_singleton()->is_editor_hint() && _editor_selected) {
+		_editor_attenuation = amplitude_godot::editor::attenuation_for_sound(_sound);
+		queue_redraw();
+	}
+#endif
 }
+
+#ifdef TOOLS_ENABLED
+void AmplitudeEmitter2D::_set_editor_attenuation(const Dictionary &p_shape) {
+	_editor_attenuation = amplitude_godot::editor::attenuation_from_dictionary(p_shape);
+	queue_redraw();
+}
+
+amplitude_godot::editor_outline_2d::Layers AmplitudeEmitter2D::_editor_layers() const {
+	namespace ol = amplitude_godot::editor_outline_2d;
+	namespace em = amplitude_godot::editor_model;
+	ol::Layers layers;
+	if (!_editor_attenuation.has_value()) {
+		return layers;
+	}
+	const float upm = ol::units_per_meter();
+	const amplitude_godot::spatial::Mat3 basis = basis_to_spatial_2d(0.0f);
+	for (const bool outer : { false, true }) {
+		if (auto zone = em::attenuation_zone(*_editor_attenuation, outer, upm)) {
+			zone->basis = basis;
+			ol::add_layer(layers, outer ? ol::kAttenuationOuter : ol::kAttenuationInner, em::outline_2d(*zone));
+		}
+	}
+	return layers;
+}
+
+AMPLITUDE_EDITOR_OUTLINE_2D_IMPL(AmplitudeEmitter2D)
+#endif
 
 PackedStringArray AmplitudeEmitter2D::_get_configuration_warnings() const {
 	PackedStringArray warnings = asset_ref_warnings(_sound, "sound");

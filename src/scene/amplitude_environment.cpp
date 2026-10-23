@@ -332,6 +332,7 @@ void AmplitudeEnvironment2D::_bind_methods() {
 	BIND_ENUM_CONSTANT(SHAPE_CAPSULE);
 	BIND_ENUM_CONSTANT(SHAPE_CONE);
 	bind_shared<AmplitudeEnvironment2D>("0,10000,0.1,or_greater");
+	AMPLITUDE_EDITOR_OUTLINE_2D_BIND(AmplitudeEnvironment2D)
 	ClassDB::bind_method(D_METHOD("set_size", "size"), &AmplitudeEnvironment2D::set_size);
 	ClassDB::bind_method(D_METHOD("get_size"), &AmplitudeEnvironment2D::get_size);
 	ADD_PROPERTY(PropertyInfo(Variant::VECTOR2, "size"), "set_size", "get_size");
@@ -429,6 +430,7 @@ void AmplitudeEnvironment2D::set_shape(Shape p_shape) {
 	_core.params().shape = static_cast<int>(p_shape);
 	notify_property_list_changed();
 	push();
+	AMPLITUDE_EDITOR_OUTLINE_2D_REDRAW()
 }
 
 AmplitudeEnvironment2D::Shape AmplitudeEnvironment2D::get_shape() const {
@@ -438,6 +440,7 @@ AmplitudeEnvironment2D::Shape AmplitudeEnvironment2D::get_shape() const {
 void AmplitudeEnvironment2D::set_size(const Vector2 &p_size) {
 	_size = clamp_length(p_size);
 	push();
+	AMPLITUDE_EDITOR_OUTLINE_2D_REDRAW()
 }
 
 Vector2 AmplitudeEnvironment2D::get_size() const {
@@ -447,6 +450,7 @@ Vector2 AmplitudeEnvironment2D::get_size() const {
 void AmplitudeEnvironment2D::set_box_height(float p_box_height) {
 	_box_height = clamp_length(p_box_height);
 	push();
+	AMPLITUDE_EDITOR_OUTLINE_2D_REDRAW()
 }
 
 float AmplitudeEnvironment2D::get_box_height() const {
@@ -456,6 +460,7 @@ float AmplitudeEnvironment2D::get_box_height() const {
 void AmplitudeEnvironment2D::set_radius(float p_radius) {
 	_core.params().radius = clamp_length(p_radius);
 	push();
+	AMPLITUDE_EDITOR_OUTLINE_2D_REDRAW()
 }
 
 float AmplitudeEnvironment2D::get_radius() const {
@@ -465,6 +470,7 @@ float AmplitudeEnvironment2D::get_radius() const {
 void AmplitudeEnvironment2D::set_half_height(float p_half_height) {
 	_core.params().half_height = clamp_length(p_half_height);
 	push();
+	AMPLITUDE_EDITOR_OUTLINE_2D_REDRAW()
 }
 
 float AmplitudeEnvironment2D::get_half_height() const {
@@ -474,6 +480,7 @@ float AmplitudeEnvironment2D::get_half_height() const {
 void AmplitudeEnvironment2D::set_height(float p_height) {
 	_core.params().cone_height = clamp_length(p_height);
 	push();
+	AMPLITUDE_EDITOR_OUTLINE_2D_REDRAW()
 }
 
 float AmplitudeEnvironment2D::get_height() const {
@@ -483,6 +490,7 @@ float AmplitudeEnvironment2D::get_height() const {
 void AmplitudeEnvironment2D::set_blend_distance(float p_blend) {
 	_core.params().blend = clamp_length(p_blend);
 	push();
+	AMPLITUDE_EDITOR_OUTLINE_2D_REDRAW()
 }
 
 float AmplitudeEnvironment2D::get_blend_distance() const {
@@ -501,3 +509,38 @@ Ref<AmplitudeEffectRef> AmplitudeEnvironment2D::get_effect() const {
 Dictionary AmplitudeEnvironment2D::get_spatial_state_for_tests() const {
 	return spatial_state(_core);
 }
+
+#ifdef TOOLS_ENABLED
+amplitude_godot::editor_outline_2d::Layers AmplitudeEnvironment2D::_editor_layers() const {
+	namespace ol = amplitude_godot::editor_outline_2d;
+	namespace em = amplitude_godot::editor_model;
+	// The same parameter mapping as EnvironmentCore: the node values are already in Godot units.
+	const amplitude_godot::spatial::Mat3 basis = basis_to_spatial_2d(0.0f);
+	const float radius = get_radius();
+	spatial::ZoneShape inner;
+	switch (get_shape()) {
+		case SHAPE_SPHERE:
+			inner = spatial::ZoneShape::sphere({}, radius);
+			break;
+		case SHAPE_CAPSULE:
+			inner = spatial::ZoneShape::capsule({}, basis, radius, get_half_height());
+			break;
+		case SHAPE_CONE:
+			inner = spatial::ZoneShape::cone({}, basis, radius, get_height());
+			break;
+		case SHAPE_BOX:
+		default: {
+			const Vector2 half = _size.abs() * 0.5f;
+			inner = spatial::ZoneShape::box({}, basis, { half.y, std::fabs(_box_height) * 0.5f, half.x });
+		} break;
+	}
+	ol::Layers layers;
+	ol::add_layer(layers, ol::kEnvironmentInner, em::outline_2d(inner));
+	if (const auto shell = em::blend_shell(inner, get_blend_distance())) {
+		ol::add_layer(layers, ol::kEnvironmentBlend, em::outline_2d(*shell));
+	}
+	return layers;
+}
+
+AMPLITUDE_EDITOR_OUTLINE_2D_IMPL(AmplitudeEnvironment2D)
+#endif

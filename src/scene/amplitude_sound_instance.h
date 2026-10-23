@@ -14,6 +14,7 @@
 
 #pragma once
 
+#include "scene/editor_outline_2d.h"
 #include "scene/obstruction_property.h"
 #include "scene/sound_instance_core.h"
 
@@ -51,6 +52,8 @@ class AmplitudeSoundInstance2D : public Node2D {
 public:
 	AMPLITUDE_OBSTRUCTION_ENUM
 	AMPLITUDE_SOUND_INSTANCE_DECLS
+
+	AMPLITUDE_EDITOR_OUTLINE_2D_DECLS
 };
 
 class AmplitudeSoundInstance3D : public Node3D {

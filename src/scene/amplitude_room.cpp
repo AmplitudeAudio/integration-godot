@@ -177,6 +177,7 @@ void AmplitudeRoom2D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_height"), &AmplitudeRoom2D::get_height);
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "height", PROPERTY_HINT_RANGE, "0,10000,0.1,or_greater"), "set_height", "get_height");
 	AMPLITUDE_ROOM_BIND_COMMON(AmplitudeRoom2D)
+	AMPLITUDE_EDITOR_OUTLINE_2D_BIND(AmplitudeRoom2D)
 }
 
 void AmplitudeRoom2D::_notification(int p_what) {
@@ -225,6 +226,7 @@ void AmplitudeRoom2D::push() {
 void AmplitudeRoom2D::set_size(const Vector2 &p_size) {
 	_size = p_size;
 	push();
+	AMPLITUDE_EDITOR_OUTLINE_2D_REDRAW()
 }
 
 Vector2 AmplitudeRoom2D::get_size() const {
@@ -234,6 +236,7 @@ Vector2 AmplitudeRoom2D::get_size() const {
 void AmplitudeRoom2D::set_height(float p_height) {
 	_height = p_height;
 	push();
+	AMPLITUDE_EDITOR_OUTLINE_2D_REDRAW()
 }
 
 float AmplitudeRoom2D::get_height() const {
@@ -241,3 +244,16 @@ float AmplitudeRoom2D::get_height() const {
 }
 
 AMPLITUDE_ROOM_COMMON_IMPL(AmplitudeRoom2D)
+
+#ifdef TOOLS_ENABLED
+amplitude_godot::editor_outline_2d::Layers AmplitudeRoom2D::_editor_layers() const {
+	namespace ol = amplitude_godot::editor_outline_2d;
+	const Vector2 half = _size.abs() * 0.5f;
+	ol::Layers layers;
+	ol::add_layer(layers, ol::kRoom,
+			amplitude_godot::editor_model::outline_2d(spatial::ZoneShape::box({}, basis_to_spatial_2d(0.0f), { half.y, std::fabs(_height) * 0.5f, half.x })));
+	return layers;
+}
+
+AMPLITUDE_EDITOR_OUTLINE_2D_IMPL(AmplitudeRoom2D)
+#endif

@@ -14,6 +14,7 @@
 #pragma once
 
 #include "runtime/amplitude_service.h"
+#include "scene/editor_outline_2d.h"
 #include "scene/environment_core.h"
 #include "types/amplitude_refs.h"
 
@@ -138,6 +139,8 @@ public:
 	Dictionary get_spatial_state_for_tests() const;
 
 	void push();
+
+	AMPLITUDE_EDITOR_OUTLINE_2D_DECLS
 };
 
 } // namespace godot
