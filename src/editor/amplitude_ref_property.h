@@ -22,6 +22,9 @@
 #include <godot_cpp/classes/line_edit.hpp>
 #include <godot_cpp/classes/popup_panel.hpp>
 
+#include <algorithm>
+#include <optional>
+#include <string>
 #include <vector>
 
 namespace amplitude_godot::editor {
@@ -44,6 +47,7 @@ public:
 	void _on_main_pressed();
 	void _on_state_pressed();
 	void _on_clear_pressed();
+	void _on_edit_pressed();
 	void _on_filter_changed(const godot::String &p_text);
 	void _on_item_selected(int64_t p_index);
 	void _on_index_changed();
@@ -69,10 +73,10 @@ private:
 	godot::String class_name_;
 	Target target_ = Target::Main;
 	std::vector<editor_model::PickerEntry> popup_entries_;
-	bool updating_ = false;
 
 	godot::Button *main_button_ = nullptr;
 	godot::Button *clear_button_ = nullptr;
+	godot::Button *edit_button_ = nullptr;
 	godot::Button *state_button_ = nullptr;
 	godot::Control *state_row_ = nullptr;
 	godot::PopupPanel *popup_ = nullptr;

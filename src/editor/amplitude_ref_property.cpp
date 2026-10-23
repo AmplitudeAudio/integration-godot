@@ -69,6 +69,13 @@ AmplitudeRefProperty::AmplitudeRefProperty() {
 	clear_button_->connect("pressed", Callable(this, "_on_clear_pressed"));
 	main_row->add_child(clear_button_);
 
+	edit_button_ = memnew(Button);
+	edit_button_->set_text("Edit");
+	edit_button_->set_tooltip_text("Open the reference resource to edit its raw id and name");
+	edit_button_->connect("pressed", Callable(this, "_on_edit_pressed"));
+	main_row->add_child(edit_button_);
+	add_focusable(edit_button_);
+
 	HBoxContainer *state_row = memnew(HBoxContainer);
 	state_row->set_visible(false);
 	root->add_child(state_row);
@@ -108,6 +115,7 @@ void AmplitudeRefProperty::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("_on_main_pressed"), &AmplitudeRefProperty::_on_main_pressed);
 	ClassDB::bind_method(D_METHOD("_on_state_pressed"), &AmplitudeRefProperty::_on_state_pressed);
 	ClassDB::bind_method(D_METHOD("_on_clear_pressed"), &AmplitudeRefProperty::_on_clear_pressed);
+	ClassDB::bind_method(D_METHOD("_on_edit_pressed"), &AmplitudeRefProperty::_on_edit_pressed);
 	ClassDB::bind_method(D_METHOD("_on_filter_changed", "text"), &AmplitudeRefProperty::_on_filter_changed);
 	ClassDB::bind_method(D_METHOD("_on_item_selected", "index"), &AmplitudeRefProperty::_on_item_selected);
 	ClassDB::bind_method(D_METHOD("_on_index_changed"), &AmplitudeRefProperty::_on_index_changed);
@@ -291,6 +299,18 @@ void AmplitudeRefProperty::_on_item_selected(int64_t p_index) {
 
 void AmplitudeRefProperty::_on_clear_pressed() {
 	apply_main(nullptr);
+}
+
+void AmplitudeRefProperty::_on_edit_pressed() {
+	Ref<Resource> ref = current_ref();
+	if (ref.is_null()) {
+		ref = editable_copy();
+		if (ref.is_null()) {
+			return;
+		}
+		emit_changed(get_edited_property(), ref);
+	}
+	emit_signal("resource_selected", String(get_edited_property()), ref);
 }
 
 void AmplitudeRefProperty::apply_main(const editor_model::PickerEntry *p_entry) {
