@@ -228,3 +228,35 @@ TEST_CASE("project index: a bus id may equal an object id") {
 	CHECK(index.objects(ObjectKind::Bus).size() == 1);
 	CHECK(index.objects(ObjectKind::Sound).size() == 1);
 }
+
+TEST_CASE("index_warning: no errors gives an empty message") {
+	CHECK(index_warning({}).empty());
+}
+
+TEST_CASE("index_warning: a parse error is printed in full") {
+	const std::vector<std::string> errors = { "sounds/bad.json: unexpected token (line 3)" };
+	CHECK(index_warning(errors) == "[Amplitude] project index: 1 problem(s): sounds/bad.json: unexpected token (line 3)");
+}
+
+TEST_CASE("index_warning: a duplicate id names both files") {
+	const ProjectIndex index = ProjectIndex::build({
+			{ "sounds/a.json", sound(7, "snd") },
+			{ "events/b.json", sound(7, "evt") },
+	});
+	const std::string message = index_warning(index.errors());
+	CHECK(message.find("sounds/a.json") != std::string::npos);
+	CHECK(message.find("events/b.json") != std::string::npos);
+	CHECK(message.find("1 problem(s)") != std::string::npos);
+	CHECK(message.find("failed to parse") == std::string::npos);
+}
+
+TEST_CASE("index_warning: several problems are joined with semicolons") {
+	const std::vector<std::string> errors = { "a.json: broken (line 1)", "b.json: duplicate id 7 (also in c.json)" };
+	CHECK(index_warning(errors) == "[Amplitude] project index: 2 problem(s): a.json: broken (line 1); b.json: duplicate id 7 (also in c.json)");
+}
+
+TEST_CASE("project index: extra errors from the loader are appended after the parse errors") {
+	const ProjectIndex index = ProjectIndex::build({ { "sounds/a.json", "{" } }, { "deep: folder nesting deeper than 32 levels skipped" });
+	REQUIRE(index.errors().size() == 2);
+	CHECK(index.errors()[1] == "deep: folder nesting deeper than 32 levels skipped");
+}

@@ -161,7 +161,7 @@ std::optional<AttenuationShape> parse_shape(const Json &p_root) {
 
 } // namespace
 
-ProjectIndex ProjectIndex::build(const std::vector<SourceDocument> &p_documents) {
+ProjectIndex ProjectIndex::build(const std::vector<SourceDocument> &p_documents, const std::vector<std::string> &p_extra_errors) {
 	ProjectIndex index;
 
 	std::vector<const SourceDocument *> ordered;
@@ -274,6 +274,7 @@ ProjectIndex ProjectIndex::build(const std::vector<SourceDocument> &p_documents)
 			return a.relative_path < b.relative_path;
 		});
 	}
+	index.errors_.insert(index.errors_.end(), p_extra_errors.begin(), p_extra_errors.end());
 	return index;
 }
 
@@ -310,6 +311,17 @@ std::optional<AttenuationShape> ProjectIndex::attenuation_for(uint64_t p_sound_o
 
 bool ProjectIndex::empty() const {
 	return std::all_of(std::begin(objects_), std::end(objects_), [](const std::vector<ObjectInfo> &list) { return list.empty(); });
+}
+
+std::string index_warning(const std::vector<std::string> &p_errors) {
+	if (p_errors.empty()) {
+		return std::string();
+	}
+	std::string message = "[Amplitude] project index: " + std::to_string(p_errors.size()) + " problem(s): ";
+	for (size_t i = 0; i < p_errors.size(); ++i) {
+		message += (i == 0 ? "" : "; ") + p_errors[i];
+	}
+	return message;
 }
 
 } // namespace amplitude_godot::editor_model

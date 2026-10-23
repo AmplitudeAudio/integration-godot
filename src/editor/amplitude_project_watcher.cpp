@@ -163,13 +163,7 @@ void AmplitudeProjectWatcher::warn_about_errors() {
 	}
 	last_errors_ = errors;
 
-	String paths;
-	for (size_t i = 0; i < errors.size(); ++i) {
-		const size_t colon = errors[i].find(": ");
-		const std::string path = colon == std::string::npos ? errors[i] : errors[i].substr(0, colon);
-		paths += (i == 0 ? String() : String(", ")) + String::utf8(path.c_str());
-	}
-	UtilityFunctions::push_warning(String("[Amplitude] project index: ") + String::num_int64(static_cast<int64_t>(errors.size())) + " file(s) failed to parse: " + paths);
+	UtilityFunctions::push_warning(String::utf8(editor_model::index_warning(errors).c_str()));
 }
 
 } // namespace amplitude_godot::editor

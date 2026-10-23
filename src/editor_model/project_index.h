@@ -54,7 +54,8 @@ struct SourceDocument {
 /// A read-only index of the objects in an Amplitude project's source files.
 class ProjectIndex {
 public:
-	static ProjectIndex build(const std::vector<SourceDocument> &p_documents);
+	/// p_extra_errors (for example folders the loader skipped) are appended to the errors after the parse problems.
+	static ProjectIndex build(const std::vector<SourceDocument> &p_documents, const std::vector<std::string> &p_extra_errors = {});
 
 	const std::vector<ObjectInfo> &objects(ObjectKind p_kind) const;
 	const ObjectInfo *find(ObjectKind p_kind, uint64_t p_id) const;
@@ -75,5 +76,8 @@ private:
 	std::map<uint64_t, AttenuationShape> shapes_; // attenuator id -> shape
 	std::vector<std::string> errors_;
 };
+
+/// The warning shown when the index has problems: "[Amplitude] project index: N problem(s): e1; e2". Empty for no errors.
+std::string index_warning(const std::vector<std::string> &p_errors);
 
 } // namespace amplitude_godot::editor_model
