@@ -10,10 +10,17 @@ STALE="$ROOT/demo/amplitude/build.ampk"
 TMP="$(mktemp -d)"
 FAILED=0
 
+# Godot may re-save these files; put back exactly what was there before (local edits included).
+SNAPSHOTS=(demo/main.tscn demo/project.godot)
+mkdir -p "$TMP/snapshots"
+for f in "${SNAPSHOTS[@]}"; do cp "$ROOT/$f" "$TMP/snapshots/$(basename "$f")"; done
+
 cleanup() {
 	rm -f "$STALE"
+	for f in "${SNAPSHOTS[@]}"; do
+		cmp -s "$ROOT/$f" "$TMP/snapshots/$(basename "$f")" || cp "$TMP/snapshots/$(basename "$f")" "$ROOT/$f"
+	done
 	rm -rf "$TMP"
-	(cd "$ROOT" && git checkout -- demo/main.tscn 2>/dev/null || true)
 }
 trap cleanup EXIT
 
@@ -45,15 +52,15 @@ run_preset() {
 		return
 	fi
 	unzip -l "$pack" >"$list"
-	if grep -q "amplitude/sources/" "$list"; then fail "$name: pack contains amplitude/sources/"; fi
-	if grep -E "amplitude/build.*\.import" "$list" >/dev/null; then fail "$name: pack contains a .import file under amplitude/build"; fi
+	if grep -qE " amplitude/sources/" "$list"; then fail "$name: pack contains amplitude/sources/"; fi
+	if grep -qE " amplitude/build/.*\.import$" "$list"; then fail "$name: pack contains a .import file under amplitude/build"; fi
 	if [[ "$mode" == "loose" ]]; then
-		grep -q "amplitude/build/pc.config.amconfig" "$list" || fail "$name: pack lacks amplitude/build/pc.config.amconfig"
-		grep -q "amplitude/build/data/beep.wav" "$list" || fail "$name: pack lacks amplitude/build/data/beep.wav"
-		if grep -q "amplitude/build.ampk" "$list"; then fail "$name: pack contains amplitude/build.ampk"; fi
+		grep -qE " amplitude/build/pc\.config\.amconfig$" "$list" || fail "$name: pack lacks amplitude/build/pc.config.amconfig"
+		grep -qE " amplitude/build/data/beep\.wav$" "$list" || fail "$name: pack lacks amplitude/build/data/beep.wav"
+		if grep -qE " amplitude/build\.ampk$" "$list"; then fail "$name: pack contains amplitude/build.ampk"; fi
 	else
-		grep -q "amplitude/build.ampk" "$list" || fail "$name: pack lacks amplitude/build.ampk"
-		if grep -q "amplitude/build/" "$list"; then fail "$name: pack contains an amplitude/build/ entry"; fi
+		grep -qE " amplitude/build\.ampk$" "$list" || fail "$name: pack lacks amplitude/build.ampk"
+		if grep -qE " amplitude/build/" "$list"; then fail "$name: pack contains an amplitude/build/ entry"; fi
 	fi
 	if [[ $FAILED -eq $before ]]; then echo "PASS: $name"; fi
 }

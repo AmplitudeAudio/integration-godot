@@ -270,8 +270,11 @@ bool run_ampk(const std::string &p_tool, const std::vector<std::string> &p_argv,
 		}
 		os->delay_msec(static_cast<int32_t>(kAmpkPollMs));
 	}
-	const int32_t code = os->get_process_exit_code(pid);
-	if (code != 0) {
+	const int32_t raw_code = os->get_process_exit_code(pid);
+	if (raw_code != 0) {
+		// Godot 4.3 returns the raw wait status on Unix (exit code in the second byte).
+		const bool windows = os->get_name() == String("Windows");
+		const int32_t code = windows ? raw_code : ((raw_code >> 8) & 0xFF);
 		const String text = read_stream(err_stream);
 		r_error = "ampk failed with exit code " + String::num_int64(code) + (text.is_empty() ? String() : ": " + text);
 		return false;
