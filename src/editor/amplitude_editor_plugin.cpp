@@ -25,9 +25,15 @@ void AmplitudeEditorPlugin::_enter_tree() {
 	add_child(timer_);
 	watcher_ = memnew(AmplitudeProjectWatcher);
 	watcher_->start(timer_);
+	inspector_.instantiate();
+	add_inspector_plugin(inspector_);
 }
 
 void AmplitudeEditorPlugin::_exit_tree() {
+	if (inspector_.is_valid()) {
+		remove_inspector_plugin(inspector_);
+		inspector_.unref();
+	}
 	if (watcher_ != nullptr) {
 		watcher_->stop();
 		memdelete(watcher_);

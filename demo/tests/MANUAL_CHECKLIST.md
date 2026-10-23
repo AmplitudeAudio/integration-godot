@@ -1,0 +1,13 @@
+# Manual editor checklist
+
+## Pickers
+
+Open the demo project in the Godot editor (editor build of the plugin).
+
+- [ ] Select `demo/main.tscn`'s emitter: the sound row shows `beep`, and its tooltip is the source path.
+- [ ] Open the sound picker and type in the filter: the list narrows to matching entries.
+- [ ] Pick `attenuated_beep`, then press Ctrl+Z: the row shows `beep` again.
+- [ ] Open the sub-resource and set `id` to 999: the row shows `<missing: 999>` in the warning colour.
+- [ ] For a switch ref, the state list shows only `a` and `b`; the state row is disabled while the switch is unset.
+- [ ] Edit the name in `sources/sounds/beep.json`, then save: the row updates within about 1 s.
+- [ ] Clear `amplitude_audio/project/sources_path`: the picker shows the "Set amplitude_audio/project/sources_path to browse" hint.

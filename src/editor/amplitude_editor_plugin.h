@@ -15,6 +15,7 @@
 #pragma once
 
 #include "editor/amplitude_project_watcher.h"
+#include "editor/amplitude_ref_inspector_plugin.h"
 
 #include <godot_cpp/classes/editor_plugin.hpp>
 #include <godot_cpp/classes/timer.hpp>
@@ -35,6 +36,7 @@ protected:
 private:
 	AmplitudeProjectWatcher *watcher_ = nullptr;
 	godot::Timer *timer_ = nullptr;
+	godot::Ref<AmplitudeRefInspectorPlugin> inspector_;
 };
 
 } // namespace amplitude_godot::editor
