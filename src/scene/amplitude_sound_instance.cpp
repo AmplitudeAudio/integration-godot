@@ -44,7 +44,7 @@ bool is_sound_instance_eligible(Node *node) {
 } // namespace godot
 
 // Both classes share every definition below.
-#define AMPLITUDE_SOUND_INSTANCE_DEFINE(Class, p_layers_hint, p_editor_bind)                                                                                  \
+#define AMPLITUDE_SOUND_INSTANCE_DEFINE(Class, p_layers_hint, p_editor_bind, p_on_transform)                                                                                  \
 	AMPLITUDE_OBSTRUCTION_DEFINE(Class)                                                                                                        \
 	void Class::apply_obstruction() {                                                                                                          \
 		_core.set_obstruction(static_cast<amplitude_godot::spatial::ObstructionMode>(static_cast<int>(_obstruction_mode)), _obstruction_mask); \
@@ -64,6 +64,14 @@ bool is_sound_instance_eligible(Node *node) {
 	}                                                                                                                                          \
 	void Class::_notification(int p_what) {                                                                                                    \
 		switch (p_what) {                                                                                                                      \
+			case NOTIFICATION_ENTER_TREE: {                                                                                                    \
+				if (Engine::get_singleton()->is_editor_hint()) {                                                                               \
+					set_notify_transform(true); /* the editor outline depends on the global scale */                                          \
+				}                                                                                                                              \
+			} break;                                                                                                                           \
+			case NOTIFICATION_TRANSFORM_CHANGED: {                                                                                             \
+				p_on_transform                                                                                                                 \
+			} break;                                                                                                                           \
 			case NOTIFICATION_EXIT_TREE: {                                                                                                     \
 				/* The channel may still play (the node was hidden by a reparent or freed): take the instance out. */                          \
 				_core.unbind(true);                                                                                                            \
@@ -95,15 +103,14 @@ bool is_sound_instance_eligible(Node *node) {
 		return _core.spatial_state();                                                                                                          \
 	}
 
-AMPLITUDE_SOUND_INSTANCE_DEFINE(AmplitudeSoundInstance2D, PROPERTY_HINT_LAYERS_2D_PHYSICS, AMPLITUDE_EDITOR_OUTLINE_2D_BIND(AmplitudeSoundInstance2D))
-AMPLITUDE_SOUND_INSTANCE_DEFINE(AmplitudeSoundInstance3D, PROPERTY_HINT_LAYERS_3D_PHYSICS, )
+AMPLITUDE_SOUND_INSTANCE_DEFINE(AmplitudeSoundInstance2D, PROPERTY_HINT_LAYERS_2D_PHYSICS, AMPLITUDE_EDITOR_OUTLINE_2D_BIND(AmplitudeSoundInstance2D), AMPLITUDE_EDITOR_OUTLINE_2D_TRANSFORM_REDRAW())
+AMPLITUDE_SOUND_INSTANCE_DEFINE(AmplitudeSoundInstance3D, PROPERTY_HINT_LAYERS_3D_PHYSICS, , if (Engine::get_singleton()->is_editor_hint()) { update_gizmos(); })
 
 #ifdef TOOLS_ENABLED
-namespace ol = amplitude_godot::editor_outline_2d;
-namespace em = amplitude_godot::editor_model;
-namespace spatial = amplitude_godot::spatial;
-
-ol::Layers AmplitudeSoundInstance2D::_editor_layers() const {
+amplitude_godot::editor_outline_2d::Layers AmplitudeSoundInstance2D::_editor_layers() const {
+	namespace ol = amplitude_godot::editor_outline_2d;
+	namespace em = amplitude_godot::editor_model;
+	namespace spatial = amplitude_godot::spatial;
 	const float upm = ol::units_per_meter();
 	ol::Layers layers;
 	ol::add_layer(layers, ol::kInstanceSphere, em::outline_2d(spatial::ZoneShape::sphere({}, ol::kInstanceRadius * upm)));

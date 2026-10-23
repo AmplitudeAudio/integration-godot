@@ -142,6 +142,12 @@ public: \
 	godot::ClassDB::bind_method(godot::D_METHOD("_set_editor_selected", "selected"), &Class::_set_editor_selected); \
 	godot::ClassDB::bind_method(godot::D_METHOD("_get_editor_outline_for_tests"), &Class::_get_editor_outline_for_tests);
 
+/// Redraws the selected outline after a transform change: the points are divided by the global scale.
+#define AMPLITUDE_EDITOR_OUTLINE_2D_TRANSFORM_REDRAW() \
+	if (godot::Engine::get_singleton()->is_editor_hint() && _editor_selected) { \
+		queue_redraw(); \
+	}
+
 /// Redraws the outline after a shape change (the editor only).
 #define AMPLITUDE_EDITOR_OUTLINE_2D_REDRAW() \
 	if (godot::Engine::get_singleton()->is_editor_hint()) { \
@@ -154,5 +160,6 @@ public: \
 #define AMPLITUDE_EDITOR_OUTLINE_2D_IMPL(Class)
 #define AMPLITUDE_EDITOR_OUTLINE_2D_BIND(Class)
 #define AMPLITUDE_EDITOR_OUTLINE_2D_REDRAW()
+#define AMPLITUDE_EDITOR_OUTLINE_2D_TRANSFORM_REDRAW()
 
 #endif // TOOLS_ENABLED

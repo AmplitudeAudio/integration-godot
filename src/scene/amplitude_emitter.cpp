@@ -129,6 +129,9 @@ void AmplitudeEmitter2D::_bind_methods() {
 void AmplitudeEmitter2D::_notification(int p_what) {
 	switch (p_what) {
 		case NOTIFICATION_ENTER_TREE: {
+			if (Engine::get_singleton()->is_editor_hint()) {
+				set_notify_transform(true); // the editor outline depends on the global scale
+			}
 			if (Engine::get_singleton()->is_editor_hint() || _registered) {
 				return;
 			}
@@ -137,6 +140,9 @@ void AmplitudeEmitter2D::_notification(int p_what) {
 			if (_play_on == PLAY_ON_ENTER_TREE) {
 				play();
 			}
+		} break;
+		case NOTIFICATION_TRANSFORM_CHANGED: {
+			AMPLITUDE_EDITOR_OUTLINE_2D_TRANSFORM_REDRAW()
 		} break;
 		case NOTIFICATION_READY: {
 			_ready_done = true;
@@ -564,6 +570,9 @@ void AmplitudeEmitter3D::_bind_methods() {
 void AmplitudeEmitter3D::_notification(int p_what) {
 	switch (p_what) {
 		case NOTIFICATION_ENTER_TREE: {
+			if (Engine::get_singleton()->is_editor_hint()) {
+				set_notify_transform(true); // the editor outline depends on the global scale
+			}
 			if (Engine::get_singleton()->is_editor_hint() || _registered) {
 				return;
 			}
@@ -571,6 +580,11 @@ void AmplitudeEmitter3D::_notification(int p_what) {
 			AmplitudeService::get().register_client(this);
 			if (_play_on == PLAY_ON_ENTER_TREE) {
 				play();
+			}
+		} break;
+		case NOTIFICATION_TRANSFORM_CHANGED: {
+			if (Engine::get_singleton()->is_editor_hint()) {
+				update_gizmos();
 			}
 		} break;
 		case NOTIFICATION_READY: {

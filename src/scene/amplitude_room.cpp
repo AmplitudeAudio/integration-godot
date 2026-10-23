@@ -134,6 +134,9 @@ void AmplitudeRoom3D::_notification(int p_what) {
 		} break;
 		case NOTIFICATION_TRANSFORM_CHANGED: {
 			push();
+			if (Engine::get_singleton()->is_editor_hint()) {
+				update_gizmos();
+			}
 		} break;
 	}
 }
@@ -200,6 +203,7 @@ void AmplitudeRoom2D::_notification(int p_what) {
 		} break;
 		case NOTIFICATION_TRANSFORM_CHANGED: {
 			push();
+			AMPLITUDE_EDITOR_OUTLINE_2D_TRANSFORM_REDRAW()
 		} break;
 	}
 }

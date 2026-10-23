@@ -88,6 +88,19 @@ func run(tree) -> bool:
 		reason = "an empty attenuation must clear the outline"
 		return false
 
+	# Malformed dictionaries give no outline and no error.
+	var bad := [
+		{kind = 0, inner = PackedFloat32Array([1])},
+		{kind = "sphere", inner = PackedFloat32Array([1]), outer = PackedFloat32Array([10])},
+		{kind = 0, inner = [1.0], outer = PackedFloat32Array([10])},
+		{kind = 9, inner = PackedFloat32Array([1]), outer = PackedFloat32Array([10])},
+	]
+	for d in bad:
+		emitter._set_editor_attenuation(d)
+		if emitter._get_editor_outline_for_tests().size() != 0:
+			reason = "a malformed attenuation %s drew an outline" % [d]
+			return false
+
 	# A sound instance: a circle and the forward line.
 	var instance := AmplitudeSoundInstance2D.new()
 	tree.root.add_child(instance)
