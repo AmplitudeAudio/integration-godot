@@ -4,7 +4,7 @@
 		Scriptable view of an Amplitude sources folder.
 	</brief_description>
 	<description>
-		This class exists only in editor builds. It reads the sources folder, given by the [code]amplitude_audio/project/sources_path[/code] setting, and reports the objects it finds. A missing folder gives an empty index.
+		This class exists only in editor builds. It reads the sources folder it is given by [method load] (not the [code]amplitude_audio/project/sources_path[/code] setting) and reports the objects it finds. A missing folder gives an empty index.
 	</description>
 	<tutorials>
 	</tutorials>
@@ -19,7 +19,7 @@
 		<method name="get_errors" qualifiers="const">
 			<return type="PackedStringArray" />
 			<description>
-				Returns the parse errors found while loading the sources, one message per invalid file.
+				Returns the problems found while loading the sources: files that failed to parse, duplicate ids, and folders skipped for nesting too deep. Each entry is a "<path>: <message>" string.
 			</description>
 		</method>
 		<method name="get_objects" qualifiers="const">

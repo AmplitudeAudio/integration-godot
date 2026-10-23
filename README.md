@@ -15,7 +15,7 @@ The addon lives in this repository at `demo/addons/AmplitudeAudio`.
 
 1. Build the plugin library (see [Build](#build)) so that `addons/AmplitudeAudio/bin/<platform>/<arch>` holds the libraries.
 2. Copy the `addons/AmplitudeAudio` folder into your project's `addons/` folder.
-3. Open **Project > Project Settings > Plugins** and enable **AmplitudeAudio**. This registers the `AmplitudeRuntime` autoload, which starts the engine in the game process and ticks it every frame.
+3. Open **Project > Project Settings > Plugins** and enable **Amplitude Audio**. This registers the `AmplitudeRuntime` autoload, which starts the engine in the game process and ticks it every frame.
 4. Put your Amplitude project in the project folder. By default the sources are read from `res://amplitude/sources` (editor only) and the built data from `res://amplitude/build`.
 
 The `.gdextension` file lists the libraries for Windows (x86_64), Linux (x86_64), macOS (arm64 and x86_64), iOS (arm64) and Android (arm64 and x86_64). Only the platforms you have built a library for are usable; the macOS arm64 editor and `template_debug` builds are the ones built and exercised in this repository.
@@ -92,7 +92,7 @@ All settings live under `amplitude_audio/` in **Project Settings** (enable Advan
 | `amplitude_audio/export/compression` | `None` (0) | Package compression: `None` or `ZLib`. |
 | `amplitude_audio/export/block_size_kb` | `64` | Package block size, in KB (1 to 65536). |
 
-Every setting can be overridden per platform or feature tag as usual, for example `amplitude_audio/export/packaging.macos`; the export plugin honours these overrides against the export's features.
+Every setting can be overridden per platform or feature tag as usual, for example `amplitude_audio/export/packaging.macos`; the export plugin honours these overrides against the export's features. Keep a single matching override per key: when several match one export, the export warns, because the game may pick a different one than the export did.
 
 ## Nodes
 
@@ -131,7 +131,7 @@ Nodes point at Amplitude assets through reference resources instead of raw ids a
 
 All of them extend `AmplitudeRef` (`id`, `name`).
 
-In the Inspector, a reference property shows a button with the picked asset's name. Clicking it opens a filterable list built from the sources folder in `amplitude_audio/project/sources_path`; picking an entry replaces the resource, so Ctrl+Z undoes it. A switch reference gets a second row to pick the state, listing only the states of the chosen switch. If the stored id no longer exists in the sources, the row shows `<missing: id>` in the warning colour instead of failing. When `sources_path` is empty the picker shows a hint to set it. The picker refreshes about a second after you save a source JSON file.
+In the Inspector, a reference property shows a button with the picked asset's name. Clicking it opens a filterable list built from the sources folder in `amplitude_audio/project/sources_path`; picking an entry replaces the resource, so Ctrl+Z undoes it. Picking swaps in a new built-in copy of the reference, so a `.tres` reference shared between several nodes stops being shared. A switch reference gets a second row to pick the state, listing only the states of the chosen switch. If the stored id no longer exists in the sources, the row shows `<missing: id>` in the warning colour instead of failing. When `sources_path` is empty the picker shows a hint to set it. The picker refreshes about a second after you save a source JSON file.
 
 The same index is available to scripts through `AmplitudeProjectIndex`.
 
@@ -154,13 +154,13 @@ Godot 4.3 export plugins cannot fail an export. When the plugin hits an error (a
 
 ### Export templates
 
-Godot export templates (including your own custom templates) must include the plugin library. For a manual template build, build the `template_release` (and `template_debug`) library with SCons as shown above, and make sure `addons/AmplitudeAudio/bin/<platform>/<arch>` contains it before exporting. The plugin library and the SDK library are then copied by Godot from the `.gdextension` file.
+The export uses Godot's standard 4.3 export templates; the plugin does not need a custom template. Godot takes the plugin library and the SDK library from the addon's `bin` folder, through the `.gdextension` file, so make sure `addons/AmplitudeAudio/bin/<platform>/<arch>` holds the libraries (build `template_release` and `template_debug` with SCons as shown above) before exporting.
 
 ## Notes
 
 - **2D projects.** `amplitude_audio/engine/units_per_meter` converts scene units to metres. 2D pixel projects should set it (for example `100`). A 2D position lifts to 3D as `(x, depth, y) / units_per_meter`, where `depth` is the node's `depth` property (0 by default).
 - **Sound instance weight.** Changing the `weight` of a sound instance after it has been generated applies to that live instance immediately (the value is clamped to 0 to 1).
-- **Emitter instance mode.** Changing an emitter's `instance_mode` while it plays restarts it: the sound is stopped and played again in the new mode once the stop is reported. A paused emitter is restarted too, and the restart completes when the channel is resumed.
+- **Emitter instance mode.** Changing an emitter's `instance_mode` while it plays restarts it: the sound is stopped and played again in the new mode once the stop is reported. A paused emitter is restarted at once and plays again in the new mode (it is no longer paused).
 - **Obstruction surfaces.** Physics groups whose name starts with `_` are ignored when the obstruction looks up a surface's amount from `group_amounts`.
 - **Obstruction debug.** Turn on `amplitude_audio/obstruction/debug_draw` to draw the obstruction rays in game.
 - **Export failures.** A failing export does not stop: errors appear as `[Amplitude] export:` lines in the export log and the exported game has no audio. See [If an export fails](#if-an-export-fails).

@@ -29,7 +29,7 @@ android.release.x86_64 = "res://addons/AmplitudeAudio/bin/android/x86_64/libampl
 
 ; Only the SDK shared library is declared here. The codec plugins listed in amplitude_audio/engine/plugins
 ; are shipped by the Amplitude export plugin from this addon's bin/<platform>/<arch> folder (or from
-; amplitude_audio/engine/plugin_search_paths), so nothing is shipped twice.
+; amplitude_audio/engine/plugin_search_paths). A codec plugin found in a plugin search folder is also shipped with that folder.
 
 windows.editor.x86_64 = { "res://addons/AmplitudeAudio/bin/windows/x86_64/Amplitude_d.dll": "" }
 windows.debug.x86_64 = { "res://addons/AmplitudeAudio/bin/windows/x86_64/Amplitude_d.dll": "" }

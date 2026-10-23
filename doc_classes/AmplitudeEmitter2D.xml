@@ -86,7 +86,7 @@
 			The gain of the sound, applied when it plays. Defaults to 1.
 		</member>
 		<member name="instance_mode" type="int" setter="set_instance_mode" getter="get_instance_mode" enum="AmplitudeEmitter2D.InstanceMode" default="0">
-			How the emitter's sound instances are played. See the [code]INSTANCE_MODE_*[/code] constants. Changing it while the sound plays restarts the sound.
+			How the emitter's sound instances are played. See the [code]INSTANCE_MODE_*[/code] constants. Changing it while the sound plays restarts the sound. A paused emitter is restarted at once and plays again in the new mode (it is no longer paused).
 		</member>
 		<member name="instances" type="Array" setter="set_instances" getter="get_instances" default="[]">
 			Extra [AmplitudeSoundInstance2D] or [AmplitudeSoundInstance3D] nodes, given as node paths, that the emitter uses in addition to its direct children.
