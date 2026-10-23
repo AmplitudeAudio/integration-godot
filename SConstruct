@@ -28,6 +28,7 @@ UNIT_TEST_SOURCES = [
     "src/editor_model/debouncer.cpp",
     "src/editor_model/json.cpp",
     "src/editor_model/project_index.cpp",
+    "src/editor_model/picker_model.cpp",
 ]
 
 # Maps a (godot platform, arch) pair to the SDK's lib/<dir> name.
