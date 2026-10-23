@@ -54,4 +54,8 @@ std::string package_path_for(const AmplitudeConfig &config);
 /// Returns the plugin library base name, with "_d" appended in debug builds.
 std::string plugin_library_name(const std::string &name, bool debug);
 
+/// For a "res://" plugin search folder, returns its relative part appended to each default search directory (where an
+/// exported game finds shared objects shipped with add_shared_object). Anything else gives an empty list.
+std::vector<std::string> exported_plugin_search_dirs(const std::string &p_res_path, const std::vector<std::string> &p_default_dirs);
+
 } // namespace amplitude_godot

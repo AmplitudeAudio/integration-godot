@@ -71,6 +71,18 @@ godot::String platform_folder() {
 	return godot::OS::get_singleton()->get_name().to_lower().replace(" ", "");
 }
 
+// Folders an exported game searches for plugins: the executable's, plus Contents/Frameworks on macOS.
+std::vector<godot::String> exported_default_dirs() {
+	godot::OS *os = godot::OS::get_singleton();
+	const godot::String exe_dir = os->get_executable_path().get_base_dir();
+	std::vector<godot::String> dirs{ exe_dir };
+	if (os->get_name() == "macOS") {
+		// Exported macOS apps keep dependencies in <app>/Contents/Frameworks, next to Contents/MacOS.
+		dirs.push_back(exe_dir.path_join("../Frameworks").simplify_path());
+	}
+	return dirs;
+}
+
 std::vector<am::AmOsString> default_plugin_search_paths() {
 	godot::OS *os = godot::OS::get_singleton();
 	if (os->has_feature("editor")) {
@@ -78,11 +90,9 @@ std::vector<am::AmOsString> default_plugin_search_paths() {
 		const godot::String dir = "res://addons/AmplitudeAudio/bin/" + platform_folder() + "/" + godot::Engine::get_singleton()->get_architecture_name();
 		return { godot::to_os_string(godot::ProjectSettings::get_singleton()->globalize_path(dir)) };
 	}
-	const godot::String exe_dir = os->get_executable_path().get_base_dir();
-	std::vector<am::AmOsString> paths{ godot::to_os_string(exe_dir) };
-	if (os->get_name() == "macOS") {
-		// Exported macOS apps keep dependencies in <app>/Contents/Frameworks, next to Contents/MacOS.
-		paths.push_back(godot::to_os_string(exe_dir.path_join("../Frameworks").simplify_path()));
+	std::vector<am::AmOsString> paths;
+	for (const godot::String &dir : exported_default_dirs()) {
+		paths.push_back(godot::to_os_string(dir));
 	}
 	return paths;
 }
@@ -320,6 +330,17 @@ godot::Error AmplitudeService::startup(const AmplitudeConfig &cfg) {
 	}
 	for (const std::string &path : m_config.plugin_search_paths) {
 		am::Engine::AddPluginSearchPath(godot::to_os_string(godot::ProjectSettings::get_singleton()->globalize_path(to_godot(path))));
+		if (!godot::OS::get_singleton()->has_feature("editor")) {
+			// Exported games: shared objects land next to the executable (or in Contents/Frameworks), not in the PCK folder.
+			std::vector<std::string> default_dirs;
+			for (const godot::String &dir : exported_default_dirs()) {
+				const godot::CharString utf8 = dir.utf8();
+				default_dirs.emplace_back(utf8.get_data(), static_cast<size_t>(utf8.length()));
+			}
+			for (const std::string &exported : exported_plugin_search_dirs(path, default_dirs)) {
+				am::Engine::AddPluginSearchPath(godot::to_os_string(to_godot(exported)));
+			}
+		}
 	}
 	for (const std::string &name : m_config.plugins) {
 		// A missing codec plugin only limits which formats can be decoded: log it and carry on.

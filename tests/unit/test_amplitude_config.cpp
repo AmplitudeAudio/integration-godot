@@ -75,3 +75,12 @@ TEST_CASE("obstruction defaults match the spec") {
 	CHECK(obs.collision_mask_2d == 0xFFFFFFFFu);
 	CHECK(obs.debug_draw == false);
 }
+
+TEST_CASE("exported_plugin_search_dirs appends the res folder to each default dir") {
+	using amplitude_godot::exported_plugin_search_dirs;
+	CHECK(exported_plugin_search_dirs("res://codecs", { "/a/MacOS", "/a/Frameworks" }) == std::vector<std::string>{ "/a/MacOS/codecs", "/a/Frameworks/codecs" });
+	CHECK(exported_plugin_search_dirs("res://a/b/", { "/x/" }) == std::vector<std::string>{ "/x/a/b" });
+	CHECK(exported_plugin_search_dirs("/abs/codecs", { "/a" }).empty());
+	CHECK(exported_plugin_search_dirs("res://", { "/a" }).empty());
+	CHECK(exported_plugin_search_dirs("res://a/../b", { "/a" }).empty());
+}

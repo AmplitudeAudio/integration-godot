@@ -30,6 +30,7 @@ UNIT_TEST_SOURCES = [
     "src/editor_model/project_index.cpp",
     "src/editor_model/picker_model.cpp",
     "src/editor_model/shape_outlines.cpp",
+    "src/editor_model/export_rules.cpp",
 ]
 
 # Maps a (godot platform, arch) pair to the SDK's lib/<dir> name.
