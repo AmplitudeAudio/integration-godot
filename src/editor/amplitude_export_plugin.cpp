@@ -59,8 +59,21 @@ std::vector<std::string> features_to_std(const PackedStringArray &p_features) {
 }
 
 /// A setting read against the export's features (not the editor's).
-Variant read_setting(const char *p_key, const std::vector<std::string> &p_features) {
+Variant read_setting(const char *p_key, const std::vector<std::string> &p_features, bool p_warn_on_ambiguity = false) {
 	ProjectSettings *settings = ProjectSettings::get_singleton();
+	if (p_warn_on_ambiguity) {
+		// The game resolves overrides in Godot's own order, which can differ from the export's feature order.
+		const std::vector<std::string> matches = em::matching_overrides(p_key, p_features, [settings](const std::string &p_name) {
+			return settings->has_setting(to_godot(p_name));
+		});
+		if (matches.size() > 1) {
+			std::string list;
+			for (size_t i = 0; i < matches.size(); ++i) {
+				list += (i == 0 ? "" : ", ") + matches[i];
+			}
+			UtilityFunctions::push_warning(to_godot("[Amplitude] export: several overrides of " + std::string(p_key) + " match this export (" + list + "); the game may pick a different one. Keep a single matching override."));
+		}
+	}
 	const std::string key = em::pick_override(p_key, p_features, [settings](const std::string &p_name) {
 		return settings->has_setting(to_godot(p_name));
 	});
@@ -69,7 +82,7 @@ Variant read_setting(const char *p_key, const std::vector<std::string> &p_featur
 
 std::vector<std::string> read_string_list(const char *p_key, const std::vector<std::string> &p_features) {
 	std::vector<std::string> result;
-	const PackedStringArray values = read_setting(p_key, p_features);
+	const PackedStringArray values = read_setting(p_key, p_features, true);
 	for (int64_t i = 0; i < values.size(); ++i) {
 		result.push_back(to_std(values[i]));
 	}
@@ -214,9 +227,9 @@ ExportInputs read_inputs(const PackedStringArray &p_features, bool p_debug) {
 	in.features = features_to_std(p_features);
 	in.platform = em::platform_from_features(in.features);
 	in.debug = p_debug;
-	in.config.build_path = trim_trailing_slashes(to_std(read_setting(keys::kBuildPath, in.features)));
-	in.config.sources_path = to_std(read_setting(keys::kSourcesPath, in.features));
-	in.config.config_file = to_std(read_setting(keys::kConfigFile, in.features));
+	in.config.build_path = trim_trailing_slashes(to_std(read_setting(keys::kBuildPath, in.features, true)));
+	in.config.sources_path = to_std(read_setting(keys::kSourcesPath, in.features, true));
+	in.config.config_file = to_std(read_setting(keys::kConfigFile, in.features, true));
 	in.config.plugins = read_string_list(keys::kPlugins, in.features);
 	in.config.plugin_search_paths = read_string_list(keys::kPluginSearchPaths, in.features);
 	in.packaging = static_cast<int>(static_cast<int64_t>(read_setting(keys::kExportPackaging, in.features)));

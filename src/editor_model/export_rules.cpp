@@ -177,4 +177,15 @@ std::string pick_override(const std::string &p_key, const std::vector<std::strin
 	return p_key;
 }
 
+std::vector<std::string> matching_overrides(const std::string &p_key, const std::vector<std::string> &p_features, const std::function<bool(const std::string &)> &p_has_setting) {
+	std::vector<std::string> matches;
+	for (const std::string &feature : p_features) {
+		const std::string candidate = p_key + "." + feature;
+		if (p_has_setting(candidate)) {
+			matches.push_back(candidate);
+		}
+	}
+	return matches;
+}
+
 } // namespace amplitude_godot::editor_model

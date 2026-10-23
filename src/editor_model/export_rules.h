@@ -48,6 +48,9 @@ bool should_skip_export_file(const std::string &p_path, const std::string &p_bui
 /// The first "key.feature" (in feature order) that exists, else the key itself.
 std::string pick_override(const std::string &p_key, const std::vector<std::string> &p_features, const std::function<bool(const std::string &)> &p_has_setting);
 
+/// Every "key.feature" (in feature order) that exists; empty when none does.
+std::vector<std::string> matching_overrides(const std::string &p_key, const std::vector<std::string> &p_features, const std::function<bool(const std::string &)> &p_has_setting);
+
 /// Asset folders the ampk tool needs to exist.
 inline const std::vector<std::string> kAmpkRequiredFolders = { "attenuators", "collections", "effects", "events", "pipelines", "rtpc", "soundbanks", "sounds", "switch_containers", "switches", "environments" };
 

@@ -121,6 +121,15 @@ TEST_CASE("pick_override takes the first existing feature key") {
 	CHECK(pick_override("k", {}, has) == "k");
 }
 
+TEST_CASE("matching_overrides lists every existing feature key in feature order") {
+	const auto has = [](const std::string &p_key) { return p_key == "k.windows" || p_key == "k.release"; };
+	CHECK(matching_overrides("k", { "release", "windows" }, has) == Strings{ "k.release", "k.windows" });
+	CHECK(matching_overrides("k", { "windows", "release", "linux" }, has) == Strings{ "k.windows", "k.release" });
+	CHECK(matching_overrides("k", { "windows", "linux" }, has) == Strings{ "k.windows" });
+	CHECK(matching_overrides("k", { "linux" }, has).empty());
+	CHECK(matching_overrides("k", {}, has).empty());
+}
+
 TEST_CASE("kAmpkRequiredFolders") {
 	CHECK(kAmpkRequiredFolders.size() == 11);
 	CHECK(kAmpkRequiredFolders.front() == "attenuators");
