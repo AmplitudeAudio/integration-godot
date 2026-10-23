@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="AmplitudeListener3D" inherits="Node3D" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/godotengine/godot/master/doc/class.xsd">
+	<brief_description>
+		The listener that hears the sounds, in 3D.
+	</brief_description>
+	<description>
+		Only one listener can be the default one. The first emitter or event that plays with no listener in the tree logs a warning once.
+	</description>
+	<tutorials>
+	</tutorials>
+	<members>
+		<member name="directivity" type="float" setter="set_directivity" getter="get_directivity" default="0.0">
+			The directivity of the listener, from 0 to 1.
+		</member>
+		<member name="directivity_sharpness" type="float" setter="set_directivity_sharpness" getter="get_directivity_sharpness" default="1.0">
+			How sharply the directivity falls off. Starts at 1.
+		</member>
+		<member name="is_default" type="bool" setter="set_is_default" getter="is_default" default="false">
+			When true, this listener is the default one. Setting it clears the flag of the previous default listener.
+		</member>
+	</members>
+</class>

@@ -41,6 +41,7 @@ cmake-build-*/
 
 # Misc generated files
 gen/
+src/gen/
 sdk/
 .DS_Store
 

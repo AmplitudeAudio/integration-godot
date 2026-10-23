@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="AmplitudeRuntimeNode" inherits="Node" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/godotengine/godot/master/doc/class.xsd">
+	<brief_description>
+		Autoload node that starts the engine and ticks it every frame.
+	</brief_description>
+	<description>
+		The runtime node starts the engine when the autostart setting is on and the game runs, not in the editor. It ticks the engine every frame, with a delta time clamped to 250 ms. It pauses and resumes the engine with the application events, and shuts the engine down when it leaves the tree.
+	</description>
+	<tutorials>
+	</tutorials>
+</class>

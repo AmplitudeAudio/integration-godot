@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="AmplitudeChannel" inherits="RefCounted" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/godotengine/godot/master/doc/class.xsd">
+	<brief_description>
+		Handle to one playing sound.
+	</brief_description>
+	<description>
+		Signals are emitted on the main thread. A natural end emits [signal ended] and then [signal stopped]. An explicit stop emits only [signal stopped]. When the engine stops while the channel plays, [signal stopped] is emitted once. After the engine stops, the channel is no longer valid.
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="get_gain" qualifiers="const">
+			<return type="float" />
+			<description>
+				Returns the gain of the channel.
+			</description>
+		</method>
+		<method name="get_state" qualifiers="const">
+			<return type="int" enum="AmplitudeChannel.State" />
+			<description>
+				Returns the playback state of the channel, as one of the [enum State] constants.
+			</description>
+		</method>
+		<method name="is_valid" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] while the channel can be used. It becomes invalid when the sound ends or the engine stops.
+			</description>
+		</method>
+		<method name="pause">
+			<return type="void" />
+			<param index="0" name="fade" type="float" default="0.0" />
+			<description>
+				Pauses the sound, fading out over [param fade] seconds.
+			</description>
+		</method>
+		<method name="resume">
+			<return type="void" />
+			<param index="0" name="fade" type="float" default="0.0" />
+			<description>
+				Resumes the sound, fading in over [param fade] seconds.
+			</description>
+		</method>
+		<method name="set_gain">
+			<return type="void" />
+			<param index="0" name="gain" type="float" />
+			<description>
+				Sets the gain of the channel to [param gain].
+			</description>
+		</method>
+		<method name="set_playback_position">
+			<return type="void" />
+			<param index="0" name="seconds" type="float" />
+			<description>
+				Seeks the sound to [param seconds].
+			</description>
+		</method>
+		<method name="set_position">
+			<return type="void" />
+			<param index="0" name="position" type="Variant" />
+			<description>
+				Moves the channel to [param position], given as a [Vector2] (mapped to [code]Vector3(x, 0, y)[/code]) or a [Vector3].
+			</description>
+		</method>
+		<method name="stop">
+			<return type="void" />
+			<param index="0" name="fade" type="float" default="0.0" />
+			<description>
+				Stops the sound, fading out over [param fade] seconds.
+			</description>
+		</method>
+	</methods>
+	<signals>
+		<signal name="began">
+			<description>
+				Emitted when the sound starts.
+			</description>
+		</signal>
+		<signal name="ended">
+			<description>
+				Emitted when the sound ends on its own. It is emitted before [signal stopped].
+			</description>
+		</signal>
+		<signal name="looped">
+			<description>
+				Emitted when the sound loops.
+			</description>
+		</signal>
+		<signal name="paused">
+			<description>
+				Emitted when the sound is paused.
+			</description>
+		</signal>
+		<signal name="resumed">
+			<description>
+				Emitted when the sound is resumed.
+			</description>
+		</signal>
+		<signal name="stopped">
+			<description>
+				Emitted when the sound stops, whether it ended or was stopped.
+			</description>
+		</signal>
+	</signals>
+	<constants>
+		<constant name="STOPPED" value="0" enum="State">
+			The sound is stopped.
+		</constant>
+		<constant name="PLAYING" value="1" enum="State">
+			The sound is playing.
+		</constant>
+		<constant name="FADING_IN" value="2" enum="State">
+			The sound is fading in.
+		</constant>
+		<constant name="FADING_OUT" value="3" enum="State">
+			The sound is fading out.
+		</constant>
+		<constant name="SWITCHING_STATE" value="4" enum="State">
+			The sound is switching state.
+		</constant>
+		<constant name="PAUSED" value="5" enum="State">
+			The sound is paused.
+		</constant>
+		<constant name="PENDING" value="6" enum="State">
+			The sound is pending and has not started yet.
+		</constant>
+	</constants>
+</class>

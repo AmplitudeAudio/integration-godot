@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="AmplitudeEnvironment3D" inherits="Node3D" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/godotengine/godot/master/doc/class.xsd">
+	<brief_description>
+		A zone with an effect, in 3D.
+	</brief_description>
+	<description>
+		The plugin computes the factor of every entity from the zone and sends it to the engine. The factor is 1 inside the zone, and falls to 0 over the blend distance outside it. The effect is applied through the factor.
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="get_environment_id" qualifiers="const">
+			<return type="int" />
+			<description>
+				Returns the id that the engine gave to the environment.
+			</description>
+		</method>
+		<method name="is_valid" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] while the environment is registered with the engine.
+			</description>
+		</method>
+	</methods>
+	<members>
+		<member name="blend_distance" type="float" setter="set_blend_distance" getter="get_blend_distance" default="1.0">
+			The distance outside the shape over which the factor falls linearly from 1 to 0. A value of 0 gives a hard edge.
+		</member>
+		<member name="effect" type="AmplitudeEffectRef" setter="set_effect" getter="get_effect">
+			The effect applied to the sounds inside the zone, as an [AmplitudeEffectRef].
+		</member>
+		<member name="half_height" type="float" setter="set_half_height" getter="get_half_height" default="4.0">
+			Half the height of a capsule, including its end caps.
+		</member>
+		<member name="height" type="float" setter="set_height" getter="get_height" default="6.0">
+			The height of a cone, measured from its apex along the forward axis.
+		</member>
+		<member name="radius" type="float" setter="set_radius" getter="get_radius" default="2.0">
+			The radius of a sphere, a capsule or a cone.
+		</member>
+		<member name="shape" type="int" setter="set_shape" getter="get_shape" enum="AmplitudeEnvironment3D.Shape" default="0">
+			The shape of the zone. See the [code]SHAPE_*[/code] constants.
+		</member>
+		<member name="size" type="Vector3" setter="set_size" getter="get_size" default="Vector3(4, 3, 4)">
+			The size of a box shape, in scene units. Defaults to [code](4, 3, 4)[/code].
+		</member>
+	</members>
+	<constants>
+		<constant name="SHAPE_BOX" value="0" enum="Shape">
+			The zone is a box.
+		</constant>
+		<constant name="SHAPE_SPHERE" value="1" enum="Shape">
+			The zone is a sphere.
+		</constant>
+		<constant name="SHAPE_CAPSULE" value="2" enum="Shape">
+			The zone is a capsule.
+		</constant>
+		<constant name="SHAPE_CONE" value="3" enum="Shape">
+			The zone is a cone.
+		</constant>
+	</constants>
+</class>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="AmplitudeSoundBankRef" inherits="AmplitudeRef" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/godotengine/godot/master/doc/class.xsd">
+	<brief_description>
+		Reference to a sound bank file.
+	</brief_description>
+	<description>
+		A sound bank is a file, so the reference stores its file name, for example [code]init.ambank[/code]. Used by [AmplitudeSoundBank].
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="from_value" qualifiers="static">
+			<return type="AmplitudeSoundBankRef" />
+			<param index="0" name="value" type="Variant" />
+			<description>
+				Converts [param value] to a sound bank reference. An existing reference is returned as is, and a [String] becomes a reference to that file name. Returns [code]null[/code] when the value cannot be converted.
+			</description>
+		</method>
+	</methods>
+	<members>
+		<member name="file" type="String" setter="set_file" getter="get_file" default="&quot;&quot;">
+			The file name of the bank, relative to the build folder. Paths starting with [code]res://[/code] are not valid.
+		</member>
+	</members>
+</class>

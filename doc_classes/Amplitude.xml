@@ -1,0 +1,242 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="Amplitude" inherits="Object" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/godotengine/godot/master/doc/class.xsd">
+	<brief_description>
+		The Amplitude Audio engine singleton, the GDScript facade of the engine.
+	</brief_description>
+	<description>
+		Use the [code]Amplitude[/code] singleton to play sounds, trigger events, and set RTPCs, switches and buses.
+		Calls made while the engine is not running do nothing, or return an error, and log a warning once per method. Wherever a parameter is a [Variant], it accepts an [AmplitudeRef] resource, a [String] name, or an [int] id.
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="cancel_all_events">
+			<return type="void" />
+			<description>
+				Cancels every running event on every entity.
+			</description>
+		</method>
+		<method name="cancel_events">
+			<return type="void" />
+			<param index="0" name="node" type="Node" />
+			<description>
+				Cancels every running event on the entity of [param node], including the events of the other users of a shared [AmplitudeEntity2D] or [AmplitudeEntity3D].
+			</description>
+		</method>
+		<method name="fade_bus">
+			<return type="void" />
+			<param index="0" name="bus" type="Variant" />
+			<param index="1" name="gain" type="float" />
+			<param index="2" name="seconds" type="float" />
+			<description>
+				Fades the gain of [param bus] to [param gain] over [param seconds].
+			</description>
+		</method>
+		<method name="get_bus_gain" qualifiers="const">
+			<return type="float" />
+			<param index="0" name="bus" type="Variant" />
+			<description>
+				Returns the gain of [param bus].
+			</description>
+		</method>
+		<method name="get_file_system_kind" qualifiers="const">
+			<return type="String" />
+			<description>
+				Returns the name of the file system kind the engine reads its files through.
+			</description>
+		</method>
+		<method name="get_master_gain" qualifiers="const">
+			<return type="float" />
+			<description>
+				Returns the master gain set by [method set_master_gain].
+			</description>
+		</method>
+		<method name="get_rtpc" qualifiers="const">
+			<return type="float" />
+			<param index="0" name="rtpc" type="Variant" />
+			<description>
+				Returns the current value of the RTPC [param rtpc].
+			</description>
+		</method>
+		<method name="get_switch_state" qualifiers="const">
+			<return type="int" />
+			<param index="0" name="switch" type="Variant" />
+			<description>
+				Returns the id of the current state of [param switch].
+			</description>
+		</method>
+		<method name="has_listener" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] when at least one listener node is in the scene while the engine runs.
+			</description>
+		</method>
+		<method name="is_bank_loaded" qualifiers="const">
+			<return type="bool" />
+			<param index="0" name="file" type="Variant" />
+			<description>
+				Returns [code]true[/code] when the sound bank [param file] is loaded.
+			</description>
+		</method>
+		<method name="is_muted" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] when the engine is muted.
+			</description>
+		</method>
+		<method name="is_paused" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] when the engine is paused.
+			</description>
+		</method>
+		<method name="is_running" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] when the engine is running.
+			</description>
+		</method>
+		<method name="load_bank">
+			<return type="int" enum="Error" />
+			<param index="0" name="file" type="Variant" />
+			<description>
+				Loads the sound bank [param file], given as an [AmplitudeSoundBankRef] or a file name. Returns an [enum Error] code.
+			</description>
+		</method>
+		<method name="pause">
+			<return type="void" />
+			<param index="0" name="pause" type="bool" />
+			<description>
+				Pauses the engine when [param pause] is [code]true[/code], and resumes it otherwise.
+			</description>
+		</method>
+		<method name="play">
+			<return type="AmplitudeChannel" />
+			<param index="0" name="sound" type="Variant" />
+			<param index="1" name="position" type="Variant" default="null" />
+			<param index="2" name="gain" type="float" default="1.0" />
+			<description>
+				Plays [param sound] and returns its [AmplitudeChannel]. [param position] is [code]null[/code] for the global entity at the origin, a [Vector2] (depth 0), or a [Vector3]. With a position, the sound plays on a temporary hidden entity at that point.
+			</description>
+		</method>
+		<method name="play_on">
+			<return type="AmplitudeChannel" />
+			<param index="0" name="sound" type="Variant" />
+			<param index="1" name="node" type="Node" />
+			<param index="2" name="gain" type="float" default="1.0" />
+			<description>
+				Plays [param sound] on the entity of [param node] and returns its [AmplitudeChannel]. [param node] must be a [Node2D] or [Node3D] in the tree. The sound uses the node's entity, or the entity of its nearest ancestor, and a hidden entity when there is none.
+			</description>
+		</method>
+		<method name="reset_rtpc">
+			<return type="void" />
+			<param index="0" name="rtpc" type="Variant" />
+			<description>
+				Resets the RTPC [param rtpc] to its default value.
+			</description>
+		</method>
+		<method name="set_bus_gain">
+			<return type="void" />
+			<param index="0" name="bus" type="Variant" />
+			<param index="1" name="gain" type="float" />
+			<description>
+				Sets the gain of [param bus] to [param gain].
+			</description>
+		</method>
+		<method name="set_bus_mute">
+			<return type="void" />
+			<param index="0" name="bus" type="Variant" />
+			<param index="1" name="mute" type="bool" />
+			<description>
+				Mutes [param bus] when [param mute] is [code]true[/code], and unmutes it otherwise.
+			</description>
+		</method>
+		<method name="set_master_gain">
+			<return type="void" />
+			<param index="0" name="gain" type="float" />
+			<description>
+				Sets the master gain of the engine.
+			</description>
+		</method>
+		<method name="set_mute">
+			<return type="void" />
+			<param index="0" name="mute" type="bool" />
+			<description>
+				Mutes the engine when [param mute] is [code]true[/code], and unmutes it otherwise.
+			</description>
+		</method>
+		<method name="set_rtpc">
+			<return type="void" />
+			<param index="0" name="rtpc" type="Variant" />
+			<param index="1" name="value" type="float" />
+			<description>
+				Sets the value of the RTPC [param rtpc] to [param value].
+			</description>
+		</method>
+		<method name="set_switch_state">
+			<return type="void" />
+			<param index="0" name="switch" type="Variant" />
+			<param index="1" name="state" type="Variant" />
+			<description>
+				Sets the state of [param switch] to [param state], given as a state id or a state name.
+			</description>
+		</method>
+		<method name="start">
+			<return type="int" enum="Error" />
+			<description>
+				Starts the engine and returns an [enum Error] code. Use it when the autostart setting is off.
+			</description>
+		</method>
+		<method name="stop">
+			<return type="void" />
+			<description>
+				Stops the engine.
+			</description>
+		</method>
+		<method name="stop_all">
+			<return type="void" />
+			<description>
+				Stops every playing sound.
+			</description>
+		</method>
+		<method name="trigger_event">
+			<return type="AmplitudeEventHandle" />
+			<param index="0" name="event" type="Variant" />
+			<param index="1" name="node" type="Node" default="null" />
+			<description>
+				Triggers [param event] and returns its [AmplitudeEventHandle]. A null [param node] uses the global entity; otherwise the sound uses the entity of [param node], under the same rules as [method play_on].
+			</description>
+		</method>
+		<method name="unload_bank">
+			<return type="void" />
+			<param index="0" name="file" type="Variant" />
+			<description>
+				Unloads the sound bank [param file].
+			</description>
+		</method>
+	</methods>
+	<signals>
+		<signal name="bank_loaded">
+			<param index="0" name="file" type="String" />
+			<description>
+				Emitted when the sound bank [param file] has been loaded.
+			</description>
+		</signal>
+		<signal name="bank_unloaded">
+			<param index="0" name="file" type="String" />
+			<description>
+				Emitted when the sound bank [param file] has been unloaded.
+			</description>
+		</signal>
+		<signal name="engine_started">
+			<description>
+				Emitted when the engine has started.
+			</description>
+		</signal>
+		<signal name="engine_stopping">
+			<description>
+				Emitted when the engine is about to stop.
+			</description>
+		</signal>
+	</signals>
+</class>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="AmplitudeSoundObjectRef" inherits="AmplitudeRef" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/godotengine/godot/master/doc/class.xsd">
+	<brief_description>
+		Reference to an Amplitude sound object.
+	</brief_description>
+	<description>
+		Resolves to an Amplitude sound object. A sound object is a sound, a collection or a switch container. Used by [AmplitudeEmitter2D], [AmplitudeEmitter3D] and [method Amplitude.play].
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="from_value" qualifiers="static">
+			<return type="AmplitudeSoundObjectRef" />
+			<param index="0" name="value" type="Variant" />
+			<description>
+				Converts [param value] to a reference of this type. An existing reference of this type is returned as is, a [String] becomes a reference by name, and an [int] becomes a reference by id. Returns [code]null[/code] when the value cannot be converted.
+			</description>
+		</method>
+	</methods>
+</class>

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="AmplitudeSoundBank" inherits="Node" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/godotengine/godot/master/doc/class.xsd">
+	<brief_description>
+		Loads a sound bank into the engine while the node is in the tree.
+	</brief_description>
+	<description>
+		Each node holds at most one reference on its bank, and releases it on exit or when the engine stops.
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="is_loaded" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] while this node holds a reference to its loaded bank.
+			</description>
+		</method>
+		<method name="load">
+			<return type="void" />
+			<description>
+				Loads the bank now.
+			</description>
+		</method>
+		<method name="unload">
+			<return type="void" />
+			<description>
+				Releases the bank now.
+			</description>
+		</method>
+	</methods>
+	<members>
+		<member name="bank" type="AmplitudeSoundBankRef" setter="set_bank" getter="get_bank">
+			The bank to load, as an [AmplitudeSoundBankRef].
+		</member>
+		<member name="load_on" type="int" setter="set_load_on" getter="get_load_on" enum="AmplitudeSoundBank.LoadOn" default="1">
+			When the bank is loaded. See the [code]LOAD_ON_*[/code] constants.
+		</member>
+		<member name="unload_on" type="int" setter="set_unload_on" getter="get_unload_on" enum="AmplitudeSoundBank.UnloadOn" default="1">
+			When the bank is unloaded. See the [code]UNLOAD_ON_*[/code] constants.
+		</member>
+	</members>
+	<signals>
+		<signal name="loaded">
+			<description>
+				Emitted when the bank has been loaded.
+			</description>
+		</signal>
+		<signal name="unloaded">
+			<description>
+				Emitted when the bank has been unloaded. It is also emitted when the engine stops while the bank is loaded.
+			</description>
+		</signal>
+	</signals>
+	<constants>
+		<constant name="LOAD_ON_NONE" value="0" enum="LoadOn">
+			The bank is never loaded on its own.
+		</constant>
+		<constant name="LOAD_ON_ENTER_TREE" value="1" enum="LoadOn">
+			The bank is loaded when the node enters the tree.
+		</constant>
+		<constant name="LOAD_ON_READY" value="2" enum="LoadOn">
+			The bank is loaded when the node is ready.
+		</constant>
+		<constant name="UNLOAD_ON_NONE" value="0" enum="UnloadOn">
+			The bank is never unloaded on its own.
+		</constant>
+		<constant name="UNLOAD_ON_EXIT_TREE" value="1" enum="UnloadOn">
+			The bank is unloaded when the node exits the tree.
+		</constant>
+	</constants>
+</class>

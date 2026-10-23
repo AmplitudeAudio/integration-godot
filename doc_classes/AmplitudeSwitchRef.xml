@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="AmplitudeSwitchRef" inherits="AmplitudeRef" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/godotengine/godot/master/doc/class.xsd">
+	<brief_description>
+		Reference to an Amplitude switch.
+	</brief_description>
+	<description>
+		Resolves to an Amplitude switch. Used by [method Amplitude.set_switch_state] and [method Amplitude.get_switch_state].
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="from_value" qualifiers="static">
+			<return type="AmplitudeSwitchRef" />
+			<param index="0" name="value" type="Variant" />
+			<description>
+				Converts [param value] to a reference of this type. An existing reference of this type is returned as is, a [String] becomes a reference by name, and an [int] becomes a reference by id. Returns [code]null[/code] when the value cannot be converted.
+			</description>
+		</method>
+	</methods>
+	<members>
+		<member name="state_id" type="int" setter="set_state_id" getter="get_state_id" default="0">
+			The id of the switch state. 0 means the id is not set.
+		</member>
+		<member name="state_name" type="String" setter="set_state_name" getter="get_state_name" default="&quot;&quot;">
+			The name of the switch state. It is used for the lookup when [member state_id] is 0.
+		</member>
+	</members>
+</class>

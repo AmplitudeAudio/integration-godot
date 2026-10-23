@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="AmplitudeRef" inherits="Resource" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/godotengine/godot/master/doc/class.xsd">
+	<brief_description>
+		Base class of the references to Amplitude assets.
+	</brief_description>
+	<description>
+		A reference stores the id and the name of an asset. When [member id] is 0 and [member name] is set, the name is used to look the asset up, and a warning is logged once to suggest storing the id.
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="is_valid" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] when the asset resolves. While the engine runs, the asset is looked up in the loaded banks. Otherwise, only the presence of an id or a name is checked. This method never logs.
+			</description>
+		</method>
+	</methods>
+	<members>
+		<member name="id" type="int" setter="set_id" getter="get_id" default="0">
+			The id of the asset, as stored in the project. 0 means the id is not set.
+		</member>
+		<member name="name" type="String" setter="set_name" getter="get_name" default="&quot;&quot;">
+			The name of the asset. It is used for the lookup when [member id] is 0.
+		</member>
+	</members>
+</class>

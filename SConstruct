@@ -224,6 +224,9 @@ def collect_sources():
 
 
 sources = collect_sources()
+if target == "editor":
+    # Class reference docs (doc_classes/*.xml) are embedded in editor builds for Godot's built-in help.
+    sources.append(env.GodotCPPDocData("src/gen/doc_data.gen.cpp", source=Glob("doc_classes/*.xml")))
 
 ext = {"windows": "dll", "linux": "so", "android": "so"}.get(platform)
 # Every platform keeps one folder per architecture: the extension, the SDK shared library and the

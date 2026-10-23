@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="AmplitudeSoundInstance2D" inherits="Node2D" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/godotengine/godot/master/doc/class.xsd">
+	<brief_description>
+		One audible position of an emitter's sound, in 2D.
+	</brief_description>
+	<description>
+		This node is a direct child of an emitter, is listed in its [member AmplitudeEmitter2D.instances], or is added with [method AmplitudeEmitter2D.add_instance]. It is bound to a channel instance of the SDK while its emitter plays, and it sends its position to the engine every frame while bound.
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="get_bound_id" qualifiers="const">
+			<return type="int" />
+			<description>
+				Returns the id of the SDK instance that this node is bound to.
+			</description>
+		</method>
+		<method name="is_bound" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] while this node is bound to a playing channel.
+			</description>
+		</method>
+	</methods>
+	<members>
+		<member name="obstruction_mask" type="int" setter="set_obstruction_mask" getter="get_obstruction_mask" default="4294967295">
+			The physics layers used by obstruction rays. It is ANDed with the global collision mask setting.
+		</member>
+		<member name="obstruction_mode" type="int" setter="set_obstruction_mode" getter="get_obstruction_mode" enum="AmplitudeSoundInstance2D.ObstructionMode" default="0">
+			How the node computes obstruction. See the [code]OBSTRUCTION_MODE_*[/code] constants. The default is [code]OBSTRUCTION_MODE_NONE[/code].
+		</member>
+		<member name="track_orientation" type="bool" setter="set_track_orientation" getter="get_track_orientation" default="false">
+			When true, the instance sends its orientation to the engine as well as its position. When false, the engine's orientation is reset.
+		</member>
+		<member name="weight" type="float" setter="set_weight" getter="get_weight" default="1.0">
+			The weight of this instance, from 0 to 1. Setting it updates the engine at once.
+		</member>
+	</members>
+	<constants>
+		<constant name="OBSTRUCTION_MODE_NONE" value="0" enum="ObstructionMode">
+			The node does not compute obstruction.
+		</constant>
+		<constant name="OBSTRUCTION_MODE_SINGLE_RAY" value="1" enum="ObstructionMode">
+			The node computes obstruction with a single physics ray.
+		</constant>
+		<constant name="OBSTRUCTION_MODE_MULTIPLE_RAYS" value="2" enum="ObstructionMode">
+			The node computes obstruction with several physics rays.
+		</constant>
+	</constants>
+</class>

@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="AmplitudeEvent3D" inherits="Node3D" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/godotengine/godot/master/doc/class.xsd">
+	<brief_description>
+		Triggers an Amplitude event from a 3D node.
+	</brief_description>
+	<description>
+		Triggers an event on the entity of the node, or on the entity of an ancestor entity. The node keeps track of the events it has triggered.
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="cancel_all">
+			<return type="void" />
+			<description>
+				Cancels every event that this node has triggered and that is still running.
+			</description>
+		</method>
+		<method name="is_running" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] while an event triggered by this node runs.
+			</description>
+		</method>
+		<method name="trigger">
+			<return type="AmplitudeEventHandle" />
+			<description>
+				Triggers the event and returns its [AmplitudeEventHandle]. Triggering again keeps the earlier instances running.
+			</description>
+		</method>
+	</methods>
+	<members>
+		<member name="cancel_on" type="int" setter="set_cancel_on" getter="get_cancel_on" enum="AmplitudeEvent3D.CancelOn" default="1">
+			When running events are cancelled. See the [code]CANCEL_ON_*[/code] constants.
+		</member>
+		<member name="directivity" type="float" setter="set_directivity" getter="get_directivity" default="0.0">
+			The directivity of the entity that the events use, from 0 to 1.
+		</member>
+		<member name="directivity_sharpness" type="float" setter="set_directivity_sharpness" getter="get_directivity_sharpness" default="1.0">
+			How sharply the directivity falls off. Starts at 1.
+		</member>
+		<member name="event" type="AmplitudeEventRef" setter="set_event" getter="get_event">
+			The event to trigger, as an [AmplitudeEventRef].
+		</member>
+		<member name="obstruction_mask" type="int" setter="set_obstruction_mask" getter="get_obstruction_mask" default="4294967295">
+			The physics layers used by obstruction rays. It is ANDed with the global collision mask setting.
+		</member>
+		<member name="obstruction_mode" type="int" setter="set_obstruction_mode" getter="get_obstruction_mode" enum="AmplitudeEvent3D.ObstructionMode" default="0">
+			How the node computes obstruction. See the [code]OBSTRUCTION_MODE_*[/code] constants. Ignored when the node uses an ancestor [AmplitudeEntity2D] or [AmplitudeEntity3D] for its entity; the ancestor's setting applies then.
+		</member>
+		<member name="trigger_on" type="int" setter="set_trigger_on" getter="get_trigger_on" enum="AmplitudeEvent3D.TriggerOn" default="0">
+			When the event is triggered. See the [code]TRIGGER_ON_*[/code] constants.
+		</member>
+	</members>
+	<signals>
+		<signal name="finished">
+			<param index="0" name="handle" type="Object" />
+			<param index="1" name="aborted" type="bool" />
+			<description>
+				Emitted when a triggered event finishes. [param aborted] is [code]true[/code] when the event was cancelled.
+			</description>
+		</signal>
+		<signal name="triggered">
+			<param index="0" name="handle" type="Object" />
+			<description>
+				Emitted when the event is triggered, with its [AmplitudeEventHandle].
+			</description>
+		</signal>
+	</signals>
+	<constants>
+		<constant name="OBSTRUCTION_MODE_NONE" value="0" enum="ObstructionMode">
+			The node does not compute obstruction.
+		</constant>
+		<constant name="OBSTRUCTION_MODE_SINGLE_RAY" value="1" enum="ObstructionMode">
+			The node computes obstruction with a single physics ray.
+		</constant>
+		<constant name="OBSTRUCTION_MODE_MULTIPLE_RAYS" value="2" enum="ObstructionMode">
+			The node computes obstruction with several physics rays.
+		</constant>
+		<constant name="TRIGGER_ON_NONE" value="0" enum="TriggerOn">
+			The event is never triggered on its own.
+		</constant>
+		<constant name="TRIGGER_ON_ENTER_TREE" value="1" enum="TriggerOn">
+			The event is triggered when the node enters the tree.
+		</constant>
+		<constant name="TRIGGER_ON_READY" value="2" enum="TriggerOn">
+			The event is triggered when the node is ready.
+		</constant>
+		<constant name="CANCEL_ON_NONE" value="0" enum="CancelOn">
+			Running events are not cancelled when the node leaves the tree.
+		</constant>
+		<constant name="CANCEL_ON_EXIT_TREE" value="1" enum="CancelOn">
+			Running events are cancelled when the node leaves the tree.
+		</constant>
+	</constants>
+</class>

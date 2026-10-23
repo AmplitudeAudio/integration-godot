@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="AmplitudeEmitter3D" inherits="Node3D" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/godotengine/godot/master/doc/class.xsd">
+	<brief_description>
+		Plays a sound from a 3D node.
+	</brief_description>
+	<description>
+		Plays a sound at the position of the node, or on the entity of an ancestor entity. Its signals report the start, stop, pause, resume, loop and end of the sound.
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="add_instance">
+			<return type="void" />
+			<param index="0" name="instance" type="Node" />
+			<description>
+				Adds the [param instance] sound instance node to the emitter's instances.
+			</description>
+		</method>
+		<method name="get_bound_instance_count" qualifiers="const">
+			<return type="int" />
+			<description>
+				Returns the number of sound instances bound to the playing channel.
+			</description>
+		</method>
+		<method name="get_channel" qualifiers="const">
+			<return type="AmplitudeChannel" />
+			<description>
+				Returns the channel that plays the sound, or [code]null[/code] when the emitter is idle.
+			</description>
+		</method>
+		<method name="is_playing" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] while the sound plays.
+			</description>
+		</method>
+		<method name="pause">
+			<return type="void" />
+			<param index="0" name="fade" type="float" default="0.0" />
+			<description>
+				Pauses the sound, fading out over [param fade] seconds.
+			</description>
+		</method>
+		<method name="play">
+			<return type="void" />
+			<description>
+				Plays the sound. It restarts the sound when it is already playing.
+			</description>
+		</method>
+		<method name="remove_instance">
+			<return type="void" />
+			<param index="0" name="instance" type="Node" />
+			<description>
+				Removes the [param instance] sound instance node from the emitter's instances.
+			</description>
+		</method>
+		<method name="resume">
+			<return type="void" />
+			<param index="0" name="fade" type="float" default="0.0" />
+			<description>
+				Resumes a paused sound, fading in over [param fade] seconds.
+			</description>
+		</method>
+		<method name="stop">
+			<return type="void" />
+			<param index="0" name="fade" type="float" default="-1.0" />
+			<description>
+				Stops the sound, fading out over [param fade] seconds. A negative [param fade] uses [member stop_fade].
+			</description>
+		</method>
+	</methods>
+	<members>
+		<member name="attached" type="bool" setter="set_attached" getter="is_attached" default="true">
+			When [member spatialization] is [code]SPATIALIZATION_POSITION[/code], the channel follows the node's transform while it plays. Has no effect in the other modes.
+		</member>
+		<member name="directivity" type="float" setter="set_directivity" getter="get_directivity" default="0.0">
+			The directivity of the emitter's entity, from 0 to 1.
+		</member>
+		<member name="directivity_sharpness" type="float" setter="set_directivity_sharpness" getter="get_directivity_sharpness" default="1.0">
+			How sharply the directivity falls off. Starts at 1.
+		</member>
+		<member name="gain" type="float" setter="set_gain" getter="get_gain" default="1.0">
+			The gain of the sound, applied when it plays. Defaults to 1.
+		</member>
+		<member name="instance_mode" type="int" setter="set_instance_mode" getter="get_instance_mode" enum="AmplitudeEmitter3D.InstanceMode" default="0">
+			How the emitter's sound instances are played. See the [code]INSTANCE_MODE_*[/code] constants. Changing it while the sound plays restarts the sound.
+		</member>
+		<member name="instances" type="Array" setter="set_instances" getter="get_instances" default="[]">
+			Extra [AmplitudeSoundInstance2D] or [AmplitudeSoundInstance3D] nodes, given as node paths, that the emitter uses in addition to its direct children.
+		</member>
+		<member name="obstruction_mask" type="int" setter="set_obstruction_mask" getter="get_obstruction_mask" default="4294967295">
+			The physics layers used by obstruction rays. It is ANDed with the global collision mask setting.
+		</member>
+		<member name="obstruction_mode" type="int" setter="set_obstruction_mode" getter="get_obstruction_mode" enum="AmplitudeEmitter3D.ObstructionMode" default="0">
+			How the node computes obstruction. See the [code]OBSTRUCTION_MODE_*[/code] constants. Ignored when the node uses an ancestor [AmplitudeEntity2D] or [AmplitudeEntity3D] for its entity; the ancestor's setting applies then.
+		</member>
+		<member name="play_on" type="int" setter="set_play_on" getter="get_play_on" enum="AmplitudeEmitter3D.PlayOn" default="2">
+			When the sound starts. See the [code]PLAY_ON_*[/code] constants.
+		</member>
+		<member name="sound" type="AmplitudeSoundObjectRef" setter="set_sound" getter="get_sound">
+			The sound to play, as an [AmplitudeSoundObjectRef].
+		</member>
+		<member name="spatialization" type="int" setter="set_spatialization" getter="get_spatialization" enum="AmplitudeEmitter3D.Spatialization" default="0">
+			How the sound is spatialized. See the [code]SPATIALIZATION_*[/code] constants.
+		</member>
+		<member name="stop_fade" type="float" setter="set_stop_fade" getter="get_stop_fade" default="0.0">
+			The fade-out duration, in seconds, that [method stop] uses when it is called without a fade.
+		</member>
+		<member name="stop_on" type="int" setter="set_stop_on" getter="get_stop_on" enum="AmplitudeEmitter3D.StopOn" default="1">
+			When the sound stops on its own. See the [code]STOP_ON_*[/code] constants.
+		</member>
+	</members>
+	<signals>
+		<signal name="finished">
+			<description>
+				Emitted when the sound ends on its own.
+			</description>
+		</signal>
+		<signal name="looped">
+			<description>
+				Emitted when the sound loops.
+			</description>
+		</signal>
+		<signal name="paused">
+			<description>
+				Emitted when the sound is paused.
+			</description>
+		</signal>
+		<signal name="resumed">
+			<description>
+				Emitted when the sound is resumed.
+			</description>
+		</signal>
+		<signal name="started">
+			<description>
+				Emitted when the sound starts.
+			</description>
+		</signal>
+		<signal name="stopped">
+			<description>
+				Emitted when the sound stops.
+			</description>
+		</signal>
+	</signals>
+	<constants>
+		<constant name="OBSTRUCTION_MODE_NONE" value="0" enum="ObstructionMode">
+			The node does not compute obstruction.
+		</constant>
+		<constant name="OBSTRUCTION_MODE_SINGLE_RAY" value="1" enum="ObstructionMode">
+			The node computes obstruction with a single physics ray.
+		</constant>
+		<constant name="OBSTRUCTION_MODE_MULTIPLE_RAYS" value="2" enum="ObstructionMode">
+			The node computes obstruction with several physics rays.
+		</constant>
+		<constant name="PLAY_ON_NONE" value="0" enum="PlayOn">
+			The sound never starts on its own.
+		</constant>
+		<constant name="PLAY_ON_ENTER_TREE" value="1" enum="PlayOn">
+			The sound starts when the node enters the tree.
+		</constant>
+		<constant name="PLAY_ON_READY" value="2" enum="PlayOn">
+			The sound starts when the node is ready.
+		</constant>
+		<constant name="STOP_ON_NONE" value="0" enum="StopOn">
+			The sound never stops on its own.
+		</constant>
+		<constant name="STOP_ON_EXIT_TREE" value="1" enum="StopOn">
+			The sound stops when the node exits the tree.
+		</constant>
+		<constant name="SPATIALIZATION_AUTO" value="0" enum="Spatialization">
+			Spatialize on the entity whenever the emitter has one, private or ancestor.
+		</constant>
+		<constant name="SPATIALIZATION_ENTITY" value="1" enum="Spatialization">
+			Spatialize on the entity.
+		</constant>
+		<constant name="SPATIALIZATION_POSITION" value="2" enum="Spatialization">
+			Play at the node's position when playback starts, without an entity.
+		</constant>
+		<constant name="SPATIALIZATION_NONE" value="3" enum="Spatialization">
+			Do not spatialize the sound.
+		</constant>
+		<constant name="INSTANCE_MODE_NONE" value="0" enum="InstanceMode">
+			The emitter does not use sound instances.
+		</constant>
+		<constant name="INSTANCE_MODE_BLENDED" value="1" enum="InstanceMode">
+			Every instance uses the channel's room.
+		</constant>
+		<constant name="INSTANCE_MODE_SEPARATE" value="2" enum="InstanceMode">
+			Each instance keeps its own room and is a spatial target.
+		</constant>
+	</constants>
+</class>

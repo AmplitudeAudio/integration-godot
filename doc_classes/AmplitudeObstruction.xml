@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="AmplitudeObstruction" inherits="Node" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/godotengine/godot/master/doc/class.xsd">
+	<brief_description>
+		Overrides the obstruction amount of its parent physics body.
+	</brief_description>
+	<description>
+		Add it as a child of a physics body. Its amount wins over the obstruction given by the physics material and the groups of the body.
+	</description>
+	<tutorials>
+	</tutorials>
+	<members>
+		<member name="amount" type="float" setter="set_amount" getter="get_amount" default="1.0">
+			The obstruction amount applied to the parent body.
+		</member>
+	</members>
+</class>

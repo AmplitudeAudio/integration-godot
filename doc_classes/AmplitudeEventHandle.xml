@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="AmplitudeEventHandle" inherits="RefCounted" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/godotengine/godot/master/doc/class.xsd">
+	<brief_description>
+		Handle to a triggered event.
+	</brief_description>
+	<description>
+		The [signal finished] signal is emitted once, on the main thread. Its [code]aborted[/code] argument is [code]true[/code] when the event was cancelled.
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="cancel">
+			<return type="void" />
+			<description>
+				Cancels the event. Its [signal finished] signal is then emitted with [code]aborted[/code] set to [code]true[/code].
+			</description>
+		</method>
+		<method name="is_running" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] while the event is running.
+			</description>
+		</method>
+	</methods>
+	<signals>
+		<signal name="finished">
+			<param index="0" name="aborted" type="bool" />
+			<description>
+				Emitted once when the event finishes. [param aborted] is [code]true[/code] when the event was cancelled.
+			</description>
+		</signal>
+	</signals>
+</class>

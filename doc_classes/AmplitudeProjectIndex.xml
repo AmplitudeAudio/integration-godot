@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="AmplitudeProjectIndex" inherits="RefCounted" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/godotengine/godot/master/doc/class.xsd">
+	<brief_description>
+		Scriptable view of an Amplitude sources folder.
+	</brief_description>
+	<description>
+		This class exists only in editor builds. It reads the sources folder, given by the [code]amplitude_audio/project/sources_path[/code] setting, and reports the objects it finds. A missing folder gives an empty index.
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="get_attenuation" qualifiers="const">
+			<return type="Dictionary" />
+			<param index="0" name="sound_object_id" type="int" />
+			<description>
+				Returns the attenuation of the sound object [param sound_object_id] as a [Dictionary] with the keys [code]kind[/code], [code]inner[/code] and [code]outer[/code]. Returns an empty [Dictionary] when the object has no attenuation.
+			</description>
+		</method>
+		<method name="get_errors" qualifiers="const">
+			<return type="PackedStringArray" />
+			<description>
+				Returns the parse errors found while loading the sources, one message per invalid file.
+			</description>
+		</method>
+		<method name="get_objects" qualifiers="const">
+			<return type="Dictionary[]" />
+			<param index="0" name="kind" type="String" />
+			<description>
+				Returns an [Array] of [Dictionary] entries for every object of [param kind], with the keys [code]id[/code], [code]name[/code], [code]path[/code] and [code]bank_file[/code]. [param kind] is one of [code]sound[/code], [code]collection[/code], [code]switch_container[/code], [code]event[/code], [code]rtpc[/code], [code]switch[/code], [code]soundbank[/code], [code]effect[/code], [code]attenuator[/code] or [code]bus[/code]. An unknown kind logs an error.
+			</description>
+		</method>
+		<method name="get_switch_states" qualifiers="const">
+			<return type="Dictionary[]" />
+			<param index="0" name="switch_id" type="int" />
+			<description>
+				Returns an [Array] of [Dictionary] entries with the keys [code]id[/code] and [code]name[/code], one for each state of the switch [param switch_id].
+			</description>
+		</method>
+		<method name="load">
+			<return type="int" enum="Error" />
+			<param index="0" name="sources_path" type="String" />
+			<description>
+				Loads the sources folder at [param sources_path]. Returns [constant OK] even when the folder is missing.
+			</description>
+		</method>
+	</methods>
+</class>

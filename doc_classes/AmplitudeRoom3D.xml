@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="AmplitudeRoom3D" inherits="Node3D" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/godotengine/godot/master/doc/class.xsd">
+	<brief_description>
+		A box-shaped acoustic room in 3D.
+	</brief_description>
+	<description>
+		Entities inside the room get its acoustic properties. When rooms overlap, the smallest containing room wins. The room is registered with the engine while the engine runs.
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="get_room_id" qualifiers="const">
+			<return type="int" />
+			<description>
+				Returns the id that the engine gave to the room.
+			</description>
+		</method>
+		<method name="is_valid" qualifiers="const">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] while the room is registered with the engine.
+			</description>
+		</method>
+	</methods>
+	<members>
+		<member name="back_wall" type="int" setter="set_back_wall" getter="get_back_wall" enum="AmplitudeRoom3D.WallMaterial" default="4">
+			The material of the back wall, on the local +Z side. Defaults to gypsum board.
+		</member>
+		<member name="ceiling" type="int" setter="set_ceiling" getter="get_ceiling" enum="AmplitudeRoom3D.WallMaterial" default="4">
+			The material of the ceiling, on the local +Y side. Defaults to gypsum board.
+		</member>
+		<member name="floor" type="int" setter="set_floor" getter="get_floor" enum="AmplitudeRoom3D.WallMaterial" default="4">
+			The material of the floor, on the local -Y side. Defaults to gypsum board.
+		</member>
+		<member name="front_wall" type="int" setter="set_front_wall" getter="get_front_wall" enum="AmplitudeRoom3D.WallMaterial" default="4">
+			The material of the front wall, on the local -Z side. Defaults to gypsum board.
+		</member>
+		<member name="gain" type="float" setter="set_gain" getter="get_gain" default="1.0">
+			The gain of the early reflections and the reverb, from 0 to 1. Defaults to 1.
+		</member>
+		<member name="left_wall" type="int" setter="set_left_wall" getter="get_left_wall" enum="AmplitudeRoom3D.WallMaterial" default="4">
+			The material of the left wall, across the room. Defaults to gypsum board.
+		</member>
+		<member name="right_wall" type="int" setter="set_right_wall" getter="get_right_wall" enum="AmplitudeRoom3D.WallMaterial" default="4">
+			The material of the right wall, across the room. Defaults to gypsum board.
+		</member>
+		<member name="size" type="Vector3" setter="set_size" getter="get_size" default="Vector3(4, 3, 4)">
+			The full dimensions of the room, in scene units. Defaults to [code](4, 3, 4)[/code].
+		</member>
+	</members>
+	<constants>
+		<constant name="WALL_MATERIAL_TRANSPARENT" value="0" enum="WallMaterial">
+			Transparent wall material.
+		</constant>
+		<constant name="WALL_MATERIAL_ACOUSTIC_TILE" value="1" enum="WallMaterial">
+			Acoustic tile wall material.
+		</constant>
+		<constant name="WALL_MATERIAL_CARPET_ON_CONCRETE" value="2" enum="WallMaterial">
+			Carpet on concrete wall material.
+		</constant>
+		<constant name="WALL_MATERIAL_HEAVY_DRAPES" value="3" enum="WallMaterial">
+			Heavy drapes wall material.
+		</constant>
+		<constant name="WALL_MATERIAL_GYPSUM_BOARD" value="4" enum="WallMaterial">
+			Gypsum board wall material.
+		</constant>
+		<constant name="WALL_MATERIAL_CONCRETE_UNPAINTED" value="5" enum="WallMaterial">
+			Concrete unpainted wall material.
+		</constant>
+		<constant name="WALL_MATERIAL_WOOD" value="6" enum="WallMaterial">
+			Wood wall material.
+		</constant>
+		<constant name="WALL_MATERIAL_BRICK_PAINTED" value="7" enum="WallMaterial">
+			Brick painted wall material.
+		</constant>
+		<constant name="WALL_MATERIAL_FOAM_PANEL" value="8" enum="WallMaterial">
+			Foam panel wall material.
+		</constant>
+		<constant name="WALL_MATERIAL_GLASS" value="9" enum="WallMaterial">
+			Glass wall material.
+		</constant>
+		<constant name="WALL_MATERIAL_PLASTER_SMOOTH" value="10" enum="WallMaterial">
+			Plaster smooth wall material.
+		</constant>
+		<constant name="WALL_MATERIAL_METAL" value="11" enum="WallMaterial">
+			Metal wall material.
+		</constant>
+		<constant name="WALL_MATERIAL_MARBLE" value="12" enum="WallMaterial">
+			Marble wall material.
+		</constant>
+		<constant name="WALL_MATERIAL_WATER_SURFACE" value="13" enum="WallMaterial">
+			Water surface wall material.
+		</constant>
+		<constant name="WALL_MATERIAL_ICE_SURFACE" value="14" enum="WallMaterial">
+			Ice surface wall material.
+		</constant>
+	</constants>
+</class>
