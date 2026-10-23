@@ -136,6 +136,8 @@ void AmplitudeEditorPlugin::_enter_tree() {
 	watcher_->start(timer_);
 	inspector_.instantiate();
 	add_inspector_plugin(inspector_);
+	export_plugin_.instantiate();
+	add_export_plugin(export_plugin_);
 	add_gizmo(emitter_gizmo_);
 	add_gizmo(room_gizmo_);
 	add_gizmo(environment_gizmo_);
@@ -164,6 +166,10 @@ void AmplitudeEditorPlugin::_exit_tree() {
 	if (watcher_ != nullptr) {
 		watcher_->disconnect("changed", callable_mp(this, &AmplitudeEditorPlugin::_refresh_selected_emitters));
 		watcher_->disconnect("changed", callable_mp(this, &AmplitudeEditorPlugin::_refresh_gizmos));
+	}
+	if (export_plugin_.is_valid()) {
+		remove_export_plugin(export_plugin_);
+		export_plugin_.unref();
 	}
 	remove_gizmo(instance_gizmo_);
 	remove_gizmo(environment_gizmo_);

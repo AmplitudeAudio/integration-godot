@@ -11,6 +11,7 @@ config_version=5
 [amplitude_audio]
 
 project/build_path="res://amplitude/build"
+export/packaging.amplitude_ampk_smoke=1
 engine/config_file="pc.config.amconfig"
 engine/init_banks=PackedStringArray("init.ambank")
 runtime/autostart=true

@@ -27,9 +27,9 @@ android.release.x86_64 = "res://addons/AmplitudeAudio/bin/android/x86_64/libampl
 
 [dependencies]
 
-; Only the SDK shared library is declared. The SDK codec plugins (Vorbis, FLAC) are not shipped
-; by this plugin yet: the export plugin of a later sub-project will bundle them. Until then, copy
-; them manually next to libAmplitude in the exported application.
+; Only the SDK shared library is declared here. The codec plugins listed in amplitude_audio/engine/plugins
+; are shipped by the Amplitude export plugin from this addon's bin/<platform>/<arch> folder (or from
+; amplitude_audio/engine/plugin_search_paths), so nothing is shipped twice.
 
 windows.editor.x86_64 = { "res://addons/AmplitudeAudio/bin/windows/x86_64/Amplitude_d.dll": "" }
 windows.debug.x86_64 = { "res://addons/AmplitudeAudio/bin/windows/x86_64/Amplitude_d.dll": "" }

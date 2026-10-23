@@ -14,6 +14,7 @@
 
 #pragma once
 
+#include "editor/amplitude_export_plugin.h"
 #include "editor/amplitude_gizmo_plugins.h"
 #include "editor/amplitude_project_watcher.h"
 #include "editor/amplitude_ref_inspector_plugin.h"
@@ -59,6 +60,7 @@ private:
 	bool selection_connected_ = false;
 	godot::Timer *timer_ = nullptr;
 	godot::Ref<AmplitudeRefInspectorPlugin> inspector_;
+	godot::Ref<AmplitudeExportPlugin> export_plugin_;
 	godot::Ref<AmplitudeEmitterGizmoPlugin> emitter_gizmo_;
 	godot::Ref<AmplitudeRoomGizmoPlugin> room_gizmo_;
 	godot::Ref<AmplitudeEnvironmentGizmoPlugin> environment_gizmo_;

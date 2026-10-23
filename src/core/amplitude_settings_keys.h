@@ -39,4 +39,8 @@ constexpr const char *kObstructionReleaseTime = "amplitude_audio/obstruction/rel
 constexpr const char *kObstructionCollisionMask = "amplitude_audio/obstruction/collision_mask";
 constexpr const char *kObstructionCollisionMask2D = "amplitude_audio/obstruction/collision_mask_2d";
 constexpr const char *kObstructionDebugDraw = "amplitude_audio/obstruction/debug_draw";
+constexpr const char *kExportPackaging = "amplitude_audio/export/packaging";
+constexpr const char *kExportAmpkToolPath = "amplitude_audio/export/ampk_tool_path";
+constexpr const char *kExportCompression = "amplitude_audio/export/compression";
+constexpr const char *kExportBlockSizeKb = "amplitude_audio/export/block_size_kb";
 } // namespace amplitude_godot::settings_keys

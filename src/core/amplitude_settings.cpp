@@ -136,6 +136,16 @@ void AmplitudeSettings::register_settings() {
 	register_setting(keys::kObstructionCollisionMask2D, static_cast<int64_t>(obs.collision_mask_2d), Variant::INT,
 			PROPERTY_HINT_LAYERS_2D_PHYSICS);
 	register_setting(keys::kObstructionDebugDraw, obs.debug_draw, Variant::BOOL);
+
+	const amplitude_godot::ExportConfig export_defaults;
+	register_setting(keys::kExportPackaging, static_cast<int64_t>(export_defaults.packaging), Variant::INT,
+			PROPERTY_HINT_ENUM, "Loose,Ampk");
+	register_setting(keys::kExportAmpkToolPath, String(export_defaults.ampk_tool_path.c_str()), Variant::STRING,
+			PROPERTY_HINT_GLOBAL_FILE);
+	register_setting(keys::kExportCompression, static_cast<int64_t>(export_defaults.compression), Variant::INT,
+			PROPERTY_HINT_ENUM, "None,ZLib");
+	register_setting(keys::kExportBlockSizeKb, static_cast<int64_t>(export_defaults.block_size_kb), Variant::INT,
+			PROPERTY_HINT_RANGE, "1,65536,1");
 }
 
 amplitude_godot::AmplitudeConfig AmplitudeSettings::read() {

@@ -35,3 +35,11 @@ Select the node in the 2D editor viewport for each check.
 - [ ] Setting a node's scale to (2, 0.5) leaves the outline size unchanged.
 - [ ] Deselecting the node (or selecting another) removes its outline.
 - [ ] Run the scene: no outline draws.
+
+## Export (needs the 4.3 export templates)
+
+Install the Godot 4.3 export templates first (Editor > Manage Export Templates). The presets are in `demo/export_presets.cfg`.
+
+- [ ] Export the `macOS Loose` preset as an app and run it: the main scene plays the beep.
+- [ ] Export the `macOS Ampk` preset as an app and run it: the main scene plays the beep.
+- [ ] Put a codec plugin name (for example `vorbis`) in `amplitude_audio/engine/plugins` with no library present, then export: the export log shows the `[Amplitude] export:` error.

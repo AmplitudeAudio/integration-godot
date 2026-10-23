@@ -15,6 +15,7 @@
 #include "editor/editor_registration.h"
 
 #include "editor/amplitude_editor_plugin.h"
+#include "editor/amplitude_export_plugin.h"
 #include "editor/amplitude_gizmo_plugins.h"
 #include "editor/amplitude_project_index.h"
 #include "editor/amplitude_project_watcher.h"
@@ -32,6 +33,7 @@ void register_editor_classes() {
 	GDREGISTER_INTERNAL_CLASS(amplitude_godot::editor::AmplitudeProjectWatcher);
 	GDREGISTER_INTERNAL_CLASS(amplitude_godot::editor::AmplitudeRefProperty);
 	GDREGISTER_INTERNAL_CLASS(amplitude_godot::editor::AmplitudeRefInspectorPlugin);
+	GDREGISTER_INTERNAL_CLASS(amplitude_godot::editor::AmplitudeExportPlugin);
 	GDREGISTER_INTERNAL_CLASS(amplitude_godot::editor::AmplitudeGizmoPluginBase);
 	GDREGISTER_INTERNAL_CLASS(amplitude_godot::editor::AmplitudeEmitterGizmoPlugin);
 	GDREGISTER_INTERNAL_CLASS(amplitude_godot::editor::AmplitudeRoomGizmoPlugin);

@@ -32,6 +32,17 @@ struct ObstructionConfig {
 	bool debug_draw = false;
 };
 
+/// Export settings (amplitude_audio/export/*). They are read per export by the editor's export plugin, against the
+/// export's features, so this struct only carries the defaults the settings are registered with.
+struct ExportConfig {
+	/// 0 = Loose, 1 = Ampk.
+	int packaging = 0;
+	std::string ampk_tool_path;
+	/// 0 = None, 1 = ZLib (the ampk -c values).
+	int compression = 0;
+	int block_size_kb = 64;
+};
+
 /// Plain engine configuration, independent of Godot and the Amplitude SDK.
 struct AmplitudeConfig {
 	std::string build_path = "res://amplitude/build";
