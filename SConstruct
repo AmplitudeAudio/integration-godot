@@ -25,6 +25,7 @@ UNIT_TEST_SOURCES = [
     "src/spatial/obstruction_math.cpp",
     "src/spatial/obstruction_surfaces.cpp",
     "src/spatial/occlusion_processor.cpp",
+    "src/editor_model/json.cpp",
 ]
 
 # Maps a (godot platform, arch) pair to the SDK's lib/<dir> name.
@@ -205,6 +206,9 @@ elif platform in ("linux", "android"):
 
 def collect_sources():
     globs = ["src/*.cpp", "src/core/*.cpp", "src/io/*.cpp", "src/runtime/*.cpp", "src/scene/*.cpp", "src/spatial/*.cpp", "src/types/*.cpp"]
+    if env["target"] == "editor":
+        # Editor-only code never reaches the template builds.
+        globs += ["src/editor/*.cpp", "src/editor_model/*.cpp"]
     excluded = {os.path.normpath(p) for p in LEGACY_EXCLUDE}
     found = []
     for pattern in globs:

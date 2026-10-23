@@ -32,6 +32,10 @@
 #include "types/amplitude_event_handle.h"
 #include "types/amplitude_refs.h"
 
+#ifdef TOOLS_ENABLED
+#include "editor/editor_registration.h"
+#endif
+
 #include <gdextension_interface.h>
 #include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/godot.hpp>
@@ -43,6 +47,12 @@ Amplitude *g_amplitude = nullptr;
 }
 
 void initialize_amplitude_module(ModuleInitializationLevel p_level) {
+#ifdef TOOLS_ENABLED
+	if (p_level == MODULE_INITIALIZATION_LEVEL_EDITOR) {
+		register_editor_classes();
+		return;
+	}
+#endif
 	if (p_level != MODULE_INITIALIZATION_LEVEL_SCENE) {
 		return;
 	}
@@ -80,6 +90,10 @@ void initialize_amplitude_module(ModuleInitializationLevel p_level) {
 	GDREGISTER_CLASS(AmplitudeRoom2D);
 	GDREGISTER_CLASS(AmplitudeRoom3D);
 
+#ifdef TOOLS_ENABLED
+	register_editor_scene_classes();
+#endif
+
 	// Settings exist in both the editor and the game; the engine itself is never started here.
 	AmplitudeSettings::register_settings();
 
@@ -88,6 +102,12 @@ void initialize_amplitude_module(ModuleInitializationLevel p_level) {
 }
 
 void uninitialize_amplitude_module(ModuleInitializationLevel p_level) {
+#ifdef TOOLS_ENABLED
+	if (p_level == MODULE_INITIALIZATION_LEVEL_EDITOR) {
+		unregister_editor_classes();
+		return;
+	}
+#endif
 	if (p_level != MODULE_INITIALIZATION_LEVEL_SCENE) {
 		return;
 	}
