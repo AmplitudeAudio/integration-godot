@@ -14,7 +14,10 @@
 
 #pragma once
 
+#include "editor/amplitude_project_watcher.h"
+
 #include <godot_cpp/classes/editor_plugin.hpp>
+#include <godot_cpp/classes/timer.hpp>
 
 namespace amplitude_godot::editor {
 
@@ -22,8 +25,16 @@ namespace amplitude_godot::editor {
 class AmplitudeEditorPlugin : public godot::EditorPlugin {
 	GDCLASS(AmplitudeEditorPlugin, godot::EditorPlugin)
 
+public:
+	void _enter_tree() override;
+	void _exit_tree() override;
+
 protected:
 	static void _bind_methods() {}
+
+private:
+	AmplitudeProjectWatcher *watcher_ = nullptr;
+	godot::Timer *timer_ = nullptr;
 };
 
 } // namespace amplitude_godot::editor

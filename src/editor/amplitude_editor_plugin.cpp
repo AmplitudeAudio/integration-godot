@@ -14,4 +14,29 @@
 
 #include "editor/amplitude_editor_plugin.h"
 
-// The plugin has no behaviour yet; it exists so the editor registration path is exercised.
+#include <godot_cpp/core/memory.hpp>
+
+using namespace godot;
+
+namespace amplitude_godot::editor {
+
+void AmplitudeEditorPlugin::_enter_tree() {
+	timer_ = memnew(Timer);
+	add_child(timer_);
+	watcher_ = memnew(AmplitudeProjectWatcher);
+	watcher_->start(timer_);
+}
+
+void AmplitudeEditorPlugin::_exit_tree() {
+	if (watcher_ != nullptr) {
+		watcher_->stop();
+		memdelete(watcher_);
+		watcher_ = nullptr;
+	}
+	if (timer_ != nullptr) {
+		timer_->queue_free();
+		timer_ = nullptr;
+	}
+}
+
+} // namespace amplitude_godot::editor

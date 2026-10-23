@@ -25,6 +25,7 @@ UNIT_TEST_SOURCES = [
     "src/spatial/obstruction_math.cpp",
     "src/spatial/obstruction_surfaces.cpp",
     "src/spatial/occlusion_processor.cpp",
+    "src/editor_model/debouncer.cpp",
     "src/editor_model/json.cpp",
     "src/editor_model/project_index.cpp",
 ]

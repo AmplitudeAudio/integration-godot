@@ -15,15 +15,18 @@
 #include "editor/editor_registration.h"
 
 #include "editor/amplitude_editor_plugin.h"
+#include "editor/amplitude_project_index.h"
+#include "editor/amplitude_project_watcher.h"
 
 #include <godot_cpp/classes/editor_plugin_registration.hpp>
 #include <godot_cpp/core/class_db.hpp>
 
 void register_editor_scene_classes() {
-	// Nothing yet: later tasks register their editor-facing scene classes here.
+	GDREGISTER_CLASS(amplitude_godot::editor::AmplitudeProjectIndex);
 }
 
 void register_editor_classes() {
+	GDREGISTER_INTERNAL_CLASS(amplitude_godot::editor::AmplitudeProjectWatcher);
 	GDREGISTER_INTERNAL_CLASS(amplitude_godot::editor::AmplitudeEditorPlugin);
 	godot::EditorPlugins::add_by_type<amplitude_godot::editor::AmplitudeEditorPlugin>();
 }
