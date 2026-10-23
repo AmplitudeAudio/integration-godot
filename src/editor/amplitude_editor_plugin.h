@@ -57,6 +57,7 @@ private:
 	AmplitudeProjectWatcher *watcher_ = nullptr;
 	/// The 2D nodes whose outline is on, by instance id: a node can be freed between two selection changes.
 	std::vector<uint64_t> outlined_;
+	std::vector<uint64_t> gizmo_selected_; // selected Amplitude 3D nodes, by instance id
 	bool selection_connected_ = false;
 	godot::Timer *timer_ = nullptr;
 	godot::Ref<AmplitudeRefInspectorPlugin> inspector_;

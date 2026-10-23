@@ -23,6 +23,7 @@
 #include <godot_cpp/classes/editor_interface.hpp>
 #include <godot_cpp/classes/editor_selection.hpp>
 #include <godot_cpp/classes/node.hpp>
+#include <godot_cpp/classes/node3d.hpp>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/core/memory.hpp>
 #include <godot_cpp/variant/callable_method_pointer.hpp>
@@ -90,6 +91,17 @@ bool set_outline_selected(Object *p_object, bool p_selected) {
 	return true;
 }
 
+/// Redraws the gizmos of an Amplitude 3D node; false when p_object is not one.
+bool update_node_gizmos(Object *p_object) {
+	if (auto *node = Object::cast_to<Node3D>(p_object)) {
+		if (Object::cast_to<AmplitudeRoom3D>(p_object) != nullptr || Object::cast_to<AmplitudeEnvironment3D>(p_object) != nullptr || Object::cast_to<AmplitudeEmitter3D>(p_object) != nullptr || Object::cast_to<AmplitudeSoundInstance3D>(p_object) != nullptr) {
+			node->update_gizmos();
+			return true;
+		}
+	}
+	return false;
+}
+
 } // namespace
 
 void AmplitudeEditorPlugin::set_outlines_selected(const std::vector<uint64_t> &p_ids, bool p_selected) {
@@ -105,6 +117,12 @@ void AmplitudeEditorPlugin::set_outlines_selected(const std::vector<uint64_t> &p
 void AmplitudeEditorPlugin::_on_selection_changed() {
 	set_outlines_selected(outlined_, false);
 	outlined_.clear();
+	// The 3D gizmos draw their selected state: redraw the nodes that left and joined the selection.
+	const std::vector<uint64_t> previous_gizmos = std::move(gizmo_selected_);
+	gizmo_selected_.clear();
+	for (const uint64_t id : previous_gizmos) {
+		update_node_gizmos(ObjectDB::get_instance(id));
+	}
 	EditorInterface *editor = EditorInterface::get_singleton();
 	EditorSelection *selection = editor != nullptr ? editor->get_selection() : nullptr;
 	if (selection == nullptr) {
@@ -115,6 +133,9 @@ void AmplitudeEditorPlugin::_on_selection_changed() {
 		Object *node = nodes[i];
 		if (node != nullptr && set_outline_selected(node, true)) {
 			outlined_.push_back(node->get_instance_id());
+		}
+		if (node != nullptr && update_node_gizmos(node)) {
+			gizmo_selected_.push_back(node->get_instance_id());
 		}
 	}
 }

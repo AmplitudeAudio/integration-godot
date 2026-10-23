@@ -17,6 +17,7 @@
 #include "core/amplitude_settings.h"
 #include "editor/project_index_loader.h"
 
+#include <godot_cpp/classes/display_server.hpp>
 #include <godot_cpp/classes/editor_file_system.hpp>
 #include <godot_cpp/classes/editor_interface.hpp>
 #include <godot_cpp/classes/file_access.hpp>
@@ -133,7 +134,10 @@ void AmplitudeProjectWatcher::_on_settings_changed() {
 
 void AmplitudeProjectWatcher::_tick() {
 	const double now = now_s();
-	if (now - last_scan_s_ >= scan_interval_s) {
+	// Spec 4.1: poll only while the editor window has focus; filesystem_changed still pokes.
+	DisplayServer *display = DisplayServer::get_singleton();
+	const bool focused = display == nullptr || display->window_is_focused();
+	if (focused && now - last_scan_s_ >= scan_interval_s) {
 		last_scan_s_ = now;
 		const std::string signature = compute_signature(sources_path());
 		if (signature != last_signature_) {
