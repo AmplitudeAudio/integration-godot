@@ -14,6 +14,7 @@
 
 #pragma once
 
+#include "editor/amplitude_gizmo_plugins.h"
 #include "editor/amplitude_project_watcher.h"
 #include "editor/amplitude_ref_inspector_plugin.h"
 
@@ -31,12 +32,25 @@ public:
 	void _exit_tree() override;
 
 protected:
-	static void _bind_methods() {}
+	static void _bind_methods();
+
+public:
+	/// Redraws the gizmos of every emitter in the edited scene (the project index changed).
+	void _refresh_gizmos();
 
 private:
+	template <typename T>
+	void add_gizmo(godot::Ref<T> &r_plugin);
+	template <typename T>
+	void remove_gizmo(godot::Ref<T> &r_plugin);
+
 	AmplitudeProjectWatcher *watcher_ = nullptr;
 	godot::Timer *timer_ = nullptr;
 	godot::Ref<AmplitudeRefInspectorPlugin> inspector_;
+	godot::Ref<AmplitudeEmitterGizmoPlugin> emitter_gizmo_;
+	godot::Ref<AmplitudeRoomGizmoPlugin> room_gizmo_;
+	godot::Ref<AmplitudeEnvironmentGizmoPlugin> environment_gizmo_;
+	godot::Ref<AmplitudeSoundInstanceGizmoPlugin> instance_gizmo_;
 };
 
 } // namespace amplitude_godot::editor

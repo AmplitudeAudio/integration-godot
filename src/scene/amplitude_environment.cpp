@@ -238,6 +238,9 @@ void AmplitudeEnvironment3D::set_shape(Shape p_shape) {
 	_core.params().shape = static_cast<int>(p_shape);
 	notify_property_list_changed();
 	push();
+	if (Engine::get_singleton()->is_editor_hint()) {
+		update_gizmos();
+	}
 }
 
 AmplitudeEnvironment3D::Shape AmplitudeEnvironment3D::get_shape() const {
@@ -247,6 +250,9 @@ AmplitudeEnvironment3D::Shape AmplitudeEnvironment3D::get_shape() const {
 void AmplitudeEnvironment3D::set_size(const Vector3 &p_size) {
 	_size = clamp_length(p_size);
 	push();
+	if (Engine::get_singleton()->is_editor_hint()) {
+		update_gizmos();
+	}
 }
 
 Vector3 AmplitudeEnvironment3D::get_size() const {
@@ -256,6 +262,9 @@ Vector3 AmplitudeEnvironment3D::get_size() const {
 void AmplitudeEnvironment3D::set_radius(float p_radius) {
 	_core.params().radius = clamp_length(p_radius);
 	push();
+	if (Engine::get_singleton()->is_editor_hint()) {
+		update_gizmos();
+	}
 }
 
 float AmplitudeEnvironment3D::get_radius() const {
@@ -265,6 +274,9 @@ float AmplitudeEnvironment3D::get_radius() const {
 void AmplitudeEnvironment3D::set_half_height(float p_half_height) {
 	_core.params().half_height = clamp_length(p_half_height);
 	push();
+	if (Engine::get_singleton()->is_editor_hint()) {
+		update_gizmos();
+	}
 }
 
 float AmplitudeEnvironment3D::get_half_height() const {
@@ -274,6 +286,9 @@ float AmplitudeEnvironment3D::get_half_height() const {
 void AmplitudeEnvironment3D::set_height(float p_height) {
 	_core.params().cone_height = clamp_length(p_height);
 	push();
+	if (Engine::get_singleton()->is_editor_hint()) {
+		update_gizmos();
+	}
 }
 
 float AmplitudeEnvironment3D::get_height() const {
@@ -283,6 +298,9 @@ float AmplitudeEnvironment3D::get_height() const {
 void AmplitudeEnvironment3D::set_blend_distance(float p_blend) {
 	_core.params().blend = clamp_length(p_blend);
 	push();
+	if (Engine::get_singleton()->is_editor_hint()) {
+		update_gizmos();
+	}
 }
 
 float AmplitudeEnvironment3D::get_blend_distance() const {

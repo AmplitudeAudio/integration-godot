@@ -647,6 +647,9 @@ void AmplitudeEmitter3D::run_deferred_play() {
 
 void AmplitudeEmitter3D::set_sound(const Ref<AmplitudeSoundObjectRef> &sound) {
 	assign_ref_and_watch(this, _sound, sound);
+	if (Engine::get_singleton()->is_editor_hint()) {
+		update_gizmos();
+	}
 }
 
 PackedStringArray AmplitudeEmitter3D::_get_configuration_warnings() const {

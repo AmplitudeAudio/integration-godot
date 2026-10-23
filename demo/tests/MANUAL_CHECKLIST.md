@@ -11,3 +11,15 @@ Open the demo project in the Godot editor (editor build of the plugin).
 - [ ] For a switch ref, the state list shows only `a` and `b`; the state row is disabled while the switch is unset.
 - [ ] Edit the name in `sources/sounds/beep.json`, then save: the row updates within about 1 s.
 - [ ] Clear `amplitude_audio/project/sources_path`: the picker shows the "Set amplitude_audio/project/sources_path to browse" hint.
+
+## 3D gizmos
+
+Select the node in the 3D editor viewport for each check.
+
+- [ ] An `AmplitudeEmitter3D` with the `attenuated_beep` sound shows a yellow inner sphere of radius 1 and a half-alpha yellow outer sphere of radius 10.
+- [ ] An `AmplitudeRoom3D` shows a cyan box matching its `size`.
+- [ ] An `AmplitudeEnvironment3D` in each shape (box, sphere, capsule, cone) shows orange outlines; with `blend_distance` > 0 a blend shell appears at half alpha (none for the cone).
+- [ ] An `AmplitudeSoundInstance3D` shows a cyan sphere and a blue forward line.
+- [ ] Setting a node's scale to (2, 1, 0.5) leaves the outline size unchanged.
+- [ ] Nothing draws when the node is deselected.
+- [ ] Changing the emitter's sound, or editing the attenuation source file, redraws the outline.

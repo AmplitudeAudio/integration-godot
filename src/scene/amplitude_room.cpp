@@ -156,6 +156,9 @@ void AmplitudeRoom3D::push() {
 void AmplitudeRoom3D::set_size(const Vector3 &p_size) {
 	_size = p_size;
 	push();
+	if (Engine::get_singleton()->is_editor_hint()) {
+		update_gizmos();
+	}
 }
 
 Vector3 AmplitudeRoom3D::get_size() const {
