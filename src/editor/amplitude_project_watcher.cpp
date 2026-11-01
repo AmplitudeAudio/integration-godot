@@ -16,19 +16,17 @@
 
 #include "core/amplitude_settings.h"
 #include "editor/project_index_loader.h"
+#include "editor_model/source_scan.h"
 
 #include <godot_cpp/classes/display_server.hpp>
 #include <godot_cpp/classes/editor_file_system.hpp>
 #include <godot_cpp/classes/editor_interface.hpp>
-#include <godot_cpp/classes/file_access.hpp>
 #include <godot_cpp/classes/project_settings.hpp>
 #include <godot_cpp/classes/time.hpp>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/core/error_macros.hpp>
 #include <godot_cpp/variant/callable.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
-
-#include <algorithm>
 
 using namespace godot;
 
@@ -108,18 +106,11 @@ const editor_model::ProjectIndex &AmplitudeProjectWatcher::index() {
 }
 
 std::string AmplitudeProjectWatcher::compute_signature(const String &p_path) const {
-	const std::vector<String> files = list_source_files(p_path);
-	uint64_t newest = 0;
-	uint64_t total_size = 0;
-	for (const String &relative : files) {
-		const String full = p_path.path_join(relative);
-		newest = std::max(newest, FileAccess::get_modified_time(full));
-		Ref<FileAccess> file = FileAccess::open(full, FileAccess::READ);
-		if (file.is_valid()) {
-			total_size += file->get_length();
-		}
+	// Stats the files without opening them; an empty path scans nothing.
+	if (p_path.is_empty()) {
+		return editor_model::source_signature(std::string());
 	}
-	return std::to_string(files.size()) + ":" + std::to_string(newest) + ":" + std::to_string(total_size);
+	return editor_model::source_signature(ProjectSettings::get_singleton()->globalize_path(p_path).utf8().get_data());
 }
 
 void AmplitudeProjectWatcher::_poke() {
@@ -142,7 +133,10 @@ void AmplitudeProjectWatcher::_tick() {
 		const std::string signature = compute_signature(sources_path());
 		if (signature != last_signature_) {
 			last_signature_ = signature;
-			debouncer_.poke(now);
+			// Before the first build nobody has read the index, so nothing is stale; index() builds lazily.
+			if (built_) {
+				debouncer_.poke(now);
+			}
 		}
 	}
 	if (debouncer_.consume_if_due(now)) {
