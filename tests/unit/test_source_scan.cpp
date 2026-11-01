@@ -17,6 +17,7 @@
 #include "editor_model/source_scan.h"
 
 #include <chrono>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -104,7 +105,8 @@ TEST_CASE("source_signature sees a same-length edit through the modification tim
 	const std::string before = tree.signature();
 
 	tree.write("a.json", "{\"a\":2}");
-	fs::last_write_time(path, base + std::chrono::milliseconds(1), ec);
+	// Seconds apart: FAT and HFS+ store coarse timestamps.
+	fs::last_write_time(path, base + std::chrono::seconds(2), ec);
 	REQUIRE_FALSE(ec);
 	CHECK(tree.signature() != before);
 }
@@ -127,7 +129,11 @@ TEST_CASE("source_signature follows symlinked folders like the index walk and su
 	const fs::path target = linked.write("l.json", "{}");
 	std::error_code ec;
 	fs::create_directory_symlink(linked.root, tree.root / "link", ec);
-	REQUIRE_FALSE(ec);
+	if (ec) {
+		// Windows without the symlink privilege.
+		MESSAGE("symlinks unavailable, skipped");
+		return;
+	}
 	fs::create_directory_symlink(tree.root, tree.root / "loop", ec);
 	REQUIRE_FALSE(ec);
 	const std::string before = tree.signature();
@@ -135,7 +141,53 @@ TEST_CASE("source_signature follows symlinked folders like the index walk and su
 
 	const auto base = fs::last_write_time(target, ec);
 	REQUIRE_FALSE(ec);
-	fs::last_write_time(target, base + std::chrono::milliseconds(1), ec);
+	fs::last_write_time(target, base + std::chrono::seconds(2), ec);
 	REQUIRE_FALSE(ec);
 	CHECK(tree.signature() != before);
+}
+
+TEST_CASE("source_signature ignores hidden files like the index walk") {
+	TempTree tree;
+	tree.write("a.json", "{}");
+	const std::string before = tree.signature();
+
+	tree.write("._a.json", "{}");
+	tree.write("sub/.#b.json", "{}");
+	CHECK(tree.signature() == before);
+}
+
+TEST_CASE("source_signature matches the extension case-insensitively and sees a deletion") {
+	TempTree tree;
+	tree.write("a.json", "{}");
+	const std::string before = tree.signature();
+
+	const fs::path upper = tree.write("B.JSON", "{}");
+	const std::string with_upper = tree.signature();
+	CHECK(with_upper != before);
+
+	std::error_code ec;
+	fs::remove(upper, ec);
+	REQUIRE_FALSE(ec);
+	CHECK(tree.signature() == before);
+}
+
+TEST_CASE("source_signature reads a UTF-8 root path") {
+	TempTree tree;
+	const std::string missing = source_signature((tree.root / "missing").string());
+	tree.write("caf\xc3\xa9/a.json", "{}");
+	CHECK(source_signature(tree.root.string() + "/caf\xc3\xa9") != missing);
+}
+
+TEST_CASE("source_signature stops at 32 folder levels like the index walk") {
+	TempTree tree;
+	std::string folders;
+	for (int i = 0; i < 32; i++) {
+		folders += "d/";
+	}
+	tree.write(folders + "kept.json", "{}");
+	const std::string kept = tree.signature();
+	CHECK(kept != source_signature((tree.root / "missing").string()));
+
+	tree.write(folders + "d/skipped.json", "{}");
+	CHECK(tree.signature() == kept);
 }

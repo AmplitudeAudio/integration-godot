@@ -38,8 +38,18 @@ struct Entry {
 	uint64_t size;
 };
 
+// The native form compares without a lossy narrow conversion on Windows.
+bool is_hidden(const fs::path &p_path) {
+	const auto &name = p_path.filename().native();
+	return !name.empty() && name[0] == '.';
+}
+
+std::string to_utf8(const std::u8string &p_text) {
+	return std::string(p_text.begin(), p_text.end());
+}
+
 bool is_json(const fs::path &p_path) {
-	std::string extension = p_path.extension().string();
+	std::string extension = to_utf8(p_path.extension().u8string());
 	std::transform(extension.begin(), extension.end(), extension.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
 	return extension == ".json";
 }
@@ -57,8 +67,9 @@ std::string source_signature(const std::string &p_root_path) {
 	std::vector<Entry> entries;
 
 	std::error_code ec;
-	if (!p_root_path.empty() && fs::is_directory(p_root_path, ec) && !ec) {
-		const fs::path root(p_root_path);
+	// Godot paths are UTF-8; a narrow std::string path would be read in the ANSI code page on Windows.
+	const fs::path root(std::u8string(p_root_path.begin(), p_root_path.end()));
+	if (!p_root_path.empty() && fs::is_directory(root, ec) && !ec) {
 		// Follows folder symlinks like DirAccess does in the index walk; the depth cap ends a symlink cycle.
 		const fs::directory_options options = fs::directory_options::follow_directory_symlink | fs::directory_options::skip_permission_denied;
 		fs::recursive_directory_iterator it(root, options, ec);
@@ -67,15 +78,14 @@ std::string source_signature(const std::string &p_root_path) {
 			const fs::directory_entry &entry = *it;
 			std::error_code entry_ec;
 			if (entry.is_directory(entry_ec)) {
-				const std::string name = entry.path().filename().string();
-				if ((!name.empty() && name[0] == '.') || it.depth() >= kMaxFolderDepth) {
+				if (is_hidden(entry.path()) || it.depth() >= kMaxFolderDepth) {
 					it.disable_recursion_pending();
 				}
-			} else if (!entry_ec && entry.is_regular_file(entry_ec) && !entry_ec && is_json(entry.path())) {
+			} else if (!entry_ec && entry.is_regular_file(entry_ec) && !entry_ec && !is_hidden(entry.path()) && is_json(entry.path())) {
 				const auto mtime = entry.last_write_time(entry_ec);
 				const uintmax_t size = entry_ec ? 0 : entry.file_size(entry_ec);
 				if (!entry_ec) {
-					entries.push_back({ entry.path().lexically_relative(root).generic_string(),
+					entries.push_back({ to_utf8(entry.path().lexically_relative(root).generic_u8string()),
 							static_cast<int64_t>(mtime.time_since_epoch().count()), static_cast<uint64_t>(size) });
 				}
 			}
