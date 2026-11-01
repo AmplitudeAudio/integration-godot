@@ -21,7 +21,7 @@ namespace amplitude_godot::editor_model {
 /// Cheap change signature of the *.json files under p_root_path, used by the editor's once-a-second poll.
 /// Stat-only: it reads each file's relative path, full-resolution modification time and size from the
 /// directory entry and never opens a file. Same file selection as the project index walk (hidden folders
-/// skipped, at most 32 folder levels, directory symlinks not followed). Never throws; a missing or
+/// skipped, folder symlinks followed, at most 32 folder levels). Never throws; a missing or
 /// unreadable root yields the same signature as an empty tree.
 std::string source_signature(const std::string &p_root_path);
 

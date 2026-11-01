@@ -59,7 +59,9 @@ std::string source_signature(const std::string &p_root_path) {
 	std::error_code ec;
 	if (!p_root_path.empty() && fs::is_directory(p_root_path, ec) && !ec) {
 		const fs::path root(p_root_path);
-		fs::recursive_directory_iterator it(root, fs::directory_options::skip_permission_denied, ec);
+		// Follows folder symlinks like DirAccess does in the index walk; the depth cap ends a symlink cycle.
+		const fs::directory_options options = fs::directory_options::follow_directory_symlink | fs::directory_options::skip_permission_denied;
+		fs::recursive_directory_iterator it(root, options, ec);
 		const fs::recursive_directory_iterator end;
 		while (!ec && it != end) {
 			const fs::directory_entry &entry = *it;

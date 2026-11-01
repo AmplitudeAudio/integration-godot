@@ -120,3 +120,22 @@ TEST_CASE("source_signature ignores hidden folders and counts nested ones") {
 	tree.write("sub/deeper/n.json", "{}");
 	CHECK(tree.signature() != before);
 }
+
+TEST_CASE("source_signature follows symlinked folders like the index walk and survives a cycle") {
+	TempTree tree;
+	TempTree linked;
+	const fs::path target = linked.write("l.json", "{}");
+	std::error_code ec;
+	fs::create_directory_symlink(linked.root, tree.root / "link", ec);
+	REQUIRE_FALSE(ec);
+	fs::create_directory_symlink(tree.root, tree.root / "loop", ec);
+	REQUIRE_FALSE(ec);
+	const std::string before = tree.signature();
+	CHECK(before != source_signature((tree.root / "missing").string()));
+
+	const auto base = fs::last_write_time(target, ec);
+	REQUIRE_FALSE(ec);
+	fs::last_write_time(target, base + std::chrono::milliseconds(1), ec);
+	REQUIRE_FALSE(ec);
+	CHECK(tree.signature() != before);
+}
