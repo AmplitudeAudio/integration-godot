@@ -158,9 +158,13 @@ void SpatialProcessor::update(bool p_apply_rooms, bool p_apply_envs) {
 
 		const Vec3 location = state.target->spatial_location();
 		const float move_sq = (location - state.last_location).length_squared();
+		// The location is the anchor of the last move, not of the last update, so slow movement under the threshold
+		// per update still adds up. A disabled part keeps its dirty flag and applies when enabled later.
 		if (!state.has_location || move_sq > kMoveThreshold * kMoveThreshold) {
 			state.room_dirty = true;
 			state.env_dirty = true;
+			state.last_location = location;
+			state.has_location = true;
 		}
 
 		bool updated = false;
@@ -173,12 +177,6 @@ void SpatialProcessor::update(bool p_apply_rooms, bool p_apply_envs) {
 			updated = true;
 		}
 
-		// A disabled part keeps its dirty flag (it applies when enabled later) and must not stop the location from being
-		// stored, or every target would be recomputed on every update.
-		if ((!p_apply_rooms || !state.room_dirty) && (!p_apply_envs || !state.env_dirty)) {
-			state.last_location = location;
-			state.has_location = true;
-		}
 		if (updated) {
 			m_last_updated_count++;
 		}

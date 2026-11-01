@@ -146,6 +146,23 @@ TEST_CASE("movement under the threshold stays idle, over it recomputes") {
 	CHECK(p.last_updated_count() == 1);
 }
 
+TEST_CASE("slow movement under the threshold per update still adds up to a recompute") {
+	SpatialProcessor p;
+	FakeTarget t;
+	p.add_target(&t);
+	p.set_world({ room(5, Vec3(), 1) }, {});
+	t.location = Vec3(0.995f, 0, 0);
+	p.update(true, true);
+	REQUIRE(t.room == 5);
+
+	// Each step is under the threshold; the distance from the last recompute is not.
+	for (int i = 1; i <= 5; i++) {
+		t.location = Vec3(0.995f + 0.006f * i, 0, 0);
+		p.update(true, true);
+	}
+	CHECK(t.room == 0);
+}
+
 TEST_CASE("a world change recomputes everyone once") {
 	SpatialProcessor p;
 	FakeTarget a, b;
