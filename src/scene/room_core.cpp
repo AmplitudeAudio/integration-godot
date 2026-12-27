@@ -75,7 +75,6 @@ void RoomCore::push(const amplitude_godot::spatial::OrientedBox &p_box, const Am
 	m_room.SetGain(m_gain);
 	const auto material = [this](Wall p_wall) { return RoomWallMaterial(static_cast<eRoomWallMaterialType>(m_walls[p_wall])); };
 	m_room.SetWallMaterials(material(LEFT), material(RIGHT), material(FLOOR), material(CEILING), material(FRONT), material(BACK));
-	m_room.Update();
 }
 
 void RoomCore::set_gain(float p_gain) {
