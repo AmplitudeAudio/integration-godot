@@ -13,7 +13,7 @@ env:
   # Pin to a release tag (e.g. v1.0.0) once the SDK publishes one.
   AM_SDK_VERSION: nightly
   GODOT_VERSION: 4.3-stable
-  FLATC_VERSION: v24.3.25
+  FLATC_VERSION: v26.12.11
   SCONS_VERSION: 4.8.1
   # NDK version expected by godot-cpp 4.3 (godot-cpp/tools/android.py).
   ANDROID_NDK_VERSION: 23.2.8568313
