@@ -137,6 +137,9 @@ def write_ios_info_plist(framework_dir, lib_name, min_ios_version):
         f.write(plist)
 
 
+# std::filesystem needs iOS 13, and godot-cpp asks for 12 by default.
+ARGUMENTS.setdefault("ios_min_version", "13.0")
+
 env = SConscript("godot-cpp/SConstruct")
 
 opts = Variables([], ARGUMENTS)
@@ -289,7 +292,8 @@ if env["tests"] == "yes":
     # (units such as coordinates.cpp call into it).
     test_env = Environment(
         CPPPATH=["src", "tests/unit", os.path.join(am_sdk_path, "include")],
-        CPPDEFINES=["AM_BUILDSYSTEM_SHARED"] + sdk_config_defines(platform, arch),
+        # Without the standard headers, doctest cannot print a pointer with recent versions of Visual Studio.
+        CPPDEFINES=["AM_BUILDSYSTEM_SHARED", "DOCTEST_CONFIG_USE_STD_HEADERS"] + sdk_config_defines(platform, arch),
         LIBPATH=[sdk_lib_dir],
         LIBS=[sdk_lib_name] + (["pthread"] if platform == "linux" else []),
     )
