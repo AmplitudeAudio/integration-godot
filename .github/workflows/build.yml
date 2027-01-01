@@ -44,7 +44,7 @@ jobs:
             godot_zip: Godot_v4.3-stable_linux.x86_64.zip
             godot_bin: Godot_v4.3-stable_linux.x86_64
             flatc_zip: Linux.flatc.binary.g++-13.zip
-          - os: macos-14
+          - os: macos-15
             platform: macos
             arch: arm64
             sdk: arm64-macosx
@@ -53,17 +53,17 @@ jobs:
             godot_zip: Godot_v4.3-stable_macos.universal.zip
             godot_bin: Godot.app/Contents/MacOS/Godot
             flatc_zip: Mac.flatc.binary.zip
-          # Cross-compiled on the arm64 runner: the macos-13 (Intel) runners are being retired, and
-          # clang on macos-14 targets x86_64 natively through the godot-cpp arch option. The Godot
+          # Cross-compiled on the arm64 runner, so that no job depends on the Intel runners: clang
+          # on macos-15 targets x86_64 natively through the godot-cpp arch option. The Godot
           # binary on this runner is arm64, so it cannot load this extension: only the editor library
           # is built here; no unit tests or integration tests run (they run in the macos/arm64 job).
-          - os: macos-14
+          - os: macos-15
             platform: macos
             arch: x86_64
             sdk: x86_64-macosx
             build_editor: true
             run_tests: false
-          - os: macos-14
+          - os: macos-15
             platform: ios
             arch: arm64
             sdk: arm64-iphoneos
