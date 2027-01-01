@@ -73,8 +73,31 @@ void RoomCore::push(const amplitude_godot::spatial::OrientedBox &p_box, const Am
 	m_room.SetOrientation(p_sdk_orientation);
 	m_room.SetDimensions(p_sdk_dimensions);
 	m_room.SetGain(m_gain);
-	const auto material = [this](Wall p_wall) { return RoomWallMaterial(static_cast<eRoomWallMaterialType>(m_walls[p_wall])); };
-	m_room.SetWallMaterials(material(LEFT), material(RIGHT), material(FLOOR), material(CEILING), material(FRONT), material(BACK));
+	m_room.SetWallMaterials(sdk_material(LEFT), sdk_material(RIGHT), sdk_material(FLOOR), sdk_material(CEILING), sdk_material(FRONT), sdk_material(BACK));
+}
+
+RoomWallMaterial RoomCore::sdk_material(Wall p_wall) const {
+	if (!is_custom(p_wall)) {
+		return RoomWallMaterial(static_cast<eRoomWallMaterialType>(m_walls[p_wall]));
+	}
+	if (m_custom[p_wall].is_null()) {
+		return RoomWallMaterial(static_cast<eRoomWallMaterialType>(kDefaultWallMaterial));
+	}
+	RoomWallMaterial material;
+	const amplitude_godot::spatial::AbsorptionBands &bands = m_custom[p_wall]->bands();
+	std::copy(bands.begin(), bands.end(), material.m_absorptionCoefficients);
+	return material;
+}
+
+PackedFloat32Array RoomCore::sdk_absorption_for_tests(int p_wall) const {
+	PackedFloat32Array values;
+	if (m_id == 0 || p_wall < 0 || p_wall >= WALL_COUNT) {
+		return values;
+	}
+	for (const float coefficient : m_room.GetWallMaterial(static_cast<eRoomWall>(p_wall)).m_absorptionCoefficients) {
+		values.push_back(coefficient);
+	}
+	return values;
 }
 
 void RoomCore::set_gain(float p_gain) {

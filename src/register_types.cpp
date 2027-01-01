@@ -31,6 +31,7 @@
 #include "types/amplitude_channel.h"
 #include "types/amplitude_event_handle.h"
 #include "types/amplitude_refs.h"
+#include "types/amplitude_wall_material.h"
 
 #ifdef TOOLS_ENABLED
 #include "editor/editor_registration.h"
@@ -87,6 +88,7 @@ void initialize_amplitude_module(ModuleInitializationLevel p_level) {
 	GDREGISTER_CLASS(AmplitudeListener3D);
 	GDREGISTER_CLASS(AmplitudeEnvironment2D);
 	GDREGISTER_CLASS(AmplitudeEnvironment3D);
+	GDREGISTER_CLASS(AmplitudeWallMaterial);
 	GDREGISTER_CLASS(AmplitudeRoom2D);
 	GDREGISTER_CLASS(AmplitudeRoom3D);
 

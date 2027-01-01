@@ -15,6 +15,9 @@
 #pragma once
 
 #include "spatial/spatial_math.h"
+#include "types/amplitude_wall_material.h"
+
+#include <godot_cpp/classes/ref.hpp>
 
 #include <SparkyStudios/Audio/Amplitude/Amplitude.h>
 
@@ -37,7 +40,8 @@ public:
 		BACK,
 		WALL_COUNT };
 
-	static constexpr int kWallMaterialCount = 15; // eRoomWallMaterialType without Custom
+	static constexpr int kCustomWallMaterial = SparkyStudios::Audio::Amplitude::eRoomWallMaterialType_Custom;
+	static constexpr int kWallMaterialCount = kCustomWallMaterial + 1;
 	static constexpr int kDefaultWallMaterial = SparkyStudios::Audio::Amplitude::eRoomWallMaterialType_GypsumBoard;
 
 	RoomCore();
@@ -62,12 +66,22 @@ public:
 	/// False (and nothing changes) when the material is not in [0, kWallMaterialCount).
 	bool set_wall(Wall wall, int material);
 	int wall(Wall wall) const { return m_walls[wall]; }
+	bool is_custom(Wall wall) const { return m_walls[wall] == kCustomWallMaterial; }
+	/// Used while the wall is Custom. Null falls back to the default material.
+	void set_custom_material(Wall wall, const Ref<AmplitudeWallMaterial> &material) { m_custom[wall] = material; }
+	const Ref<AmplitudeWallMaterial> &custom_material(Wall wall) const { return m_custom[wall]; }
+
+	/// The absorption the SDK room uses, read back from it. Empty while there is no SDK room.
+	PackedFloat32Array sdk_absorption_for_tests(int wall) const;
 
 private:
 	SparkyStudios::Audio::Amplitude::Room m_room;
 	/// 0 while there is no SDK room.
 	uint64_t m_id = 0;
+	SparkyStudios::Audio::Amplitude::RoomWallMaterial sdk_material(Wall wall) const;
+
 	std::array<int, WALL_COUNT> m_walls;
+	std::array<Ref<AmplitudeWallMaterial>, WALL_COUNT> m_custom;
 	float m_gain = 1.0f;
 };
 

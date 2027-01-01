@@ -19,6 +19,7 @@ UNIT_TEST_SOURCES = [
     "src/types/reference_resolver.cpp",
     "src/types/callback_state.cpp",
     "src/spatial/spatial_math.cpp",
+    "src/spatial/absorption.cpp",
     "src/spatial/polyline_sampling.cpp",
     "src/spatial/spatial_processor.cpp",
     "src/spatial/spatial_world.cpp",

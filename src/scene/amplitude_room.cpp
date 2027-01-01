@@ -21,6 +21,7 @@
 
 #include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/core/class_db.hpp>
+#include <godot_cpp/variant/callable_method_pointer.hpp>
 
 #include <cmath>
 
@@ -29,7 +30,41 @@ using amplitude_godot::AmplitudeService;
 namespace spatial = amplitude_godot::spatial;
 
 namespace {
-const char *const kWallMaterialHint = "Transparent,Acoustic Tile,Carpet On Concrete,Heavy Drapes,Gypsum Board,Concrete Unpainted,Wood,Brick Painted,Foam Panel,Glass,Plaster Smooth,Metal,Marble,Water Surface,Ice Surface";
+const char *const kWallMaterialHint = "Transparent,Acoustic Tile,Carpet On Concrete,Heavy Drapes,Gypsum Board,Concrete Unpainted,Wood,Brick Painted,Foam Panel,Glass,Plaster Smooth,Metal,Marble,Water Surface,Ice Surface,Custom";
+
+struct WallProperty {
+	RoomCore::Wall wall;
+	const char *custom_property;
+	const char *label;
+};
+
+constexpr WallProperty kWallProperties[] = {
+	{ RoomCore::LEFT, "left_wall_custom", "left wall" },
+	{ RoomCore::RIGHT, "right_wall_custom", "right wall" },
+	{ RoomCore::FLOOR, "floor_custom", "floor" },
+	{ RoomCore::CEILING, "ceiling_custom", "ceiling" },
+	{ RoomCore::FRONT, "front_wall_custom", "front wall" },
+	{ RoomCore::BACK, "back_wall_custom", "back wall" },
+};
+
+/// Keeps the material of a wall that is not Custom in the scene file, and out of the Inspector.
+void hide_unused_custom(PropertyInfo &p_property, const RoomCore &p_core) {
+	for (const WallProperty &property : kWallProperties) {
+		if (p_property.name == StringName(property.custom_property) && !p_core.is_custom(property.wall)) {
+			p_property.usage = PROPERTY_USAGE_NO_EDITOR;
+		}
+	}
+}
+
+PackedStringArray room_warnings(const RoomCore &p_core) {
+	PackedStringArray warnings;
+	for (const WallProperty &property : kWallProperties) {
+		if (p_core.is_custom(property.wall) && p_core.custom_material(property.wall).is_null()) {
+			warnings.push_back(String("The ") + property.label + " is Custom but has no material: it sounds like gypsum board. Set " + property.custom_property + ".");
+		}
+	}
+	return warnings;
+}
 
 float half(float p_size, float p_units_per_meter) {
 	return std::fabs(p_size) * 0.5f * spatial_scale(p_units_per_meter);
@@ -38,15 +73,49 @@ float half(float p_size, float p_units_per_meter) {
 // The wall setters, getters and the gain share one shape in both classes.
 #define AMPLITUDE_ROOM_WALL_IMPL(Class, Prop, Wall) \
 	void Class::set_##Prop(WallMaterial p_material) { \
-		if (_core.set_wall(RoomCore::Wall, p_material)) { \
-			push(); \
-		} \
+		_set_wall(RoomCore::Wall, p_material); \
 	} \
 	Class::WallMaterial Class::get_##Prop() const { \
 		return static_cast<WallMaterial>(_core.wall(RoomCore::Wall)); \
+	} \
+	void Class::set_##Prop##_custom(const Ref<AmplitudeWallMaterial> &p_material) { \
+		_set_custom(RoomCore::Wall, p_material); \
+	} \
+	Ref<AmplitudeWallMaterial> Class::get_##Prop##_custom() const { \
+		return _core.custom_material(RoomCore::Wall); \
 	}
 
 #define AMPLITUDE_ROOM_COMMON_IMPL(Class) \
+	void Class::_validate_property(PropertyInfo &p_property) const { \
+		hide_unused_custom(p_property, _core); \
+	} \
+	PackedStringArray Class::_get_configuration_warnings() const { \
+		return room_warnings(_core); \
+	} \
+	void Class::_set_wall(RoomCore::Wall p_wall, int p_material) { \
+		const bool was_custom = _core.is_custom(p_wall); \
+		if (!_core.set_wall(p_wall, p_material)) { \
+			return; \
+		} \
+		push(); \
+		if (_core.is_custom(p_wall) != was_custom) { \
+			notify_property_list_changed(); \
+			update_configuration_warnings(); \
+		} \
+	} \
+	void Class::_set_custom(RoomCore::Wall p_wall, const Ref<AmplitudeWallMaterial> &p_material) { \
+		/* Counted: one material can be on several walls of the room. */ \
+		const Callable on_changed = callable_mp(this, &Class::push); \
+		if (const Ref<AmplitudeWallMaterial> old = _core.custom_material(p_wall); old.is_valid()) { \
+			old->disconnect("changed", on_changed); \
+		} \
+		_core.set_custom_material(p_wall, p_material); \
+		if (p_material.is_valid()) { \
+			p_material->connect("changed", on_changed, CONNECT_REFERENCE_COUNTED); \
+		} \
+		push(); \
+		update_configuration_warnings(); \
+	} \
 	void Class::set_gain(float p_gain) { \
 		_core.set_gain(p_gain); \
 		push(); \
@@ -74,7 +143,10 @@ float half(float p_size, float p_units_per_meter) {
 #define AMPLITUDE_ROOM_BIND_WALL(Class, Prop) \
 	ClassDB::bind_method(D_METHOD("set_" #Prop, #Prop), &Class::set_##Prop); \
 	ClassDB::bind_method(D_METHOD("get_" #Prop), &Class::get_##Prop); \
-	ADD_PROPERTY(PropertyInfo(Variant::INT, #Prop, PROPERTY_HINT_ENUM, kWallMaterialHint), "set_" #Prop, "get_" #Prop);
+	ADD_PROPERTY(PropertyInfo(Variant::INT, #Prop, PROPERTY_HINT_ENUM, kWallMaterialHint), "set_" #Prop, "get_" #Prop); \
+	ClassDB::bind_method(D_METHOD("set_" #Prop "_custom", "material"), &Class::set_##Prop##_custom); \
+	ClassDB::bind_method(D_METHOD("get_" #Prop "_custom"), &Class::get_##Prop##_custom); \
+	ADD_PROPERTY(PropertyInfo(Variant::OBJECT, #Prop "_custom", PROPERTY_HINT_RESOURCE_TYPE, "AmplitudeWallMaterial"), "set_" #Prop "_custom", "get_" #Prop "_custom");
 
 #define AMPLITUDE_ROOM_BIND_COMMON(Class) \
 	ClassDB::bind_method(D_METHOD("set_gain", "gain"), &Class::set_gain); \
@@ -88,6 +160,8 @@ float half(float p_size, float p_units_per_meter) {
 	AMPLITUDE_ROOM_BIND_WALL(Class, back_wall) \
 	ClassDB::bind_method(D_METHOD("is_valid"), &Class::is_valid); \
 	ClassDB::bind_method(D_METHOD("get_room_id"), &Class::get_room_id); \
+	ClassDB::bind_method(D_METHOD("_get_configuration_warnings_for_tests"), &Class::_get_configuration_warnings); \
+	ClassDB::bind_method(D_METHOD("_get_wall_absorption_for_tests", "wall"), &Class::get_wall_absorption_for_tests); \
 	BIND_ENUM_CONSTANT(WALL_MATERIAL_TRANSPARENT); \
 	BIND_ENUM_CONSTANT(WALL_MATERIAL_ACOUSTIC_TILE); \
 	BIND_ENUM_CONSTANT(WALL_MATERIAL_CARPET_ON_CONCRETE); \
@@ -102,7 +176,8 @@ float half(float p_size, float p_units_per_meter) {
 	BIND_ENUM_CONSTANT(WALL_MATERIAL_METAL); \
 	BIND_ENUM_CONSTANT(WALL_MATERIAL_MARBLE); \
 	BIND_ENUM_CONSTANT(WALL_MATERIAL_WATER_SURFACE); \
-	BIND_ENUM_CONSTANT(WALL_MATERIAL_ICE_SURFACE);
+	BIND_ENUM_CONSTANT(WALL_MATERIAL_ICE_SURFACE); \
+	BIND_ENUM_CONSTANT(WALL_MATERIAL_CUSTOM);
 } // namespace
 
 // ---- 3D ----
