@@ -40,7 +40,8 @@ struct Entry {
 
 // The native form compares without a lossy narrow conversion on Windows.
 bool is_hidden(const fs::path &p_path) {
-	const auto &name = p_path.filename().native();
+	// A copy: filename() returns a temporary, which a reference into it would outlive.
+	const fs::path::string_type name = p_path.filename().native();
 	return !name.empty() && name[0] == '.';
 }
 
