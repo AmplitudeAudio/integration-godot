@@ -65,7 +65,9 @@ func run(tree) -> bool:
 	if Amplitude.start() != OK:
 		reason = "restart failed"
 		return false
-	for i in 10:
+	# "started" comes from the audio thread: a busy machine can need more than a few frames.
+	var deadline := Time.get_ticks_msec() + 3000
+	while _emitter_started < 2 and Time.get_ticks_msec() < deadline:
 		await tree.process_frame
 	if not emitter.is_playing() or _emitter_started != 2:
 		reason = "emitter did not replay after the restart (started %d times)" % _emitter_started
