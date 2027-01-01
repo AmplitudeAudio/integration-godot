@@ -222,7 +222,9 @@ jobs:
           AM_SDK_PATH: ${{ env.AM_SDK_DEBUG }}
         run: |
           bash tools/build_demo_project.sh --package
-          # demo/.godot is git-ignored: import once so Godot registers the GDExtension.
+          # demo/.godot is git-ignored: the first import makes Godot register the GDExtension. Godot 4.3 can crash in it
+          # with any extension (the CI of godot-cpp ignores that too), so it is the second one that has to succeed.
+          "$GODOT" --headless --path demo --import || echo "::warning::Godot crashed in the first import (exit code $?)"
           "$GODOT" --headless --path demo --import
           bash tools/run_integration_tests.sh
 
