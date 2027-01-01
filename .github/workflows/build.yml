@@ -128,9 +128,13 @@ jobs:
             echo "AM_SDK_DEBUG=${{ steps.sdk-debug.outputs.path }}/sdk"
             echo "AM_SDK_RELEASE=${{ steps.sdk-release.outputs.path }}/sdk"
           } >> "$GITHUB_ENV"
-          # The SDK arrives as a zip, which drops the executable bits.
+          # The SDK arrives as a zip, which drops the executable bits. The Android and iOS packages have no tools.
           if [[ "$RUNNER_OS" != "Windows" ]]; then
-            chmod +x "${{ steps.sdk-debug.outputs.path }}"/sdk/bin/* "${{ steps.sdk-release.outputs.path }}"/sdk/bin/*
+            for bin in "${{ steps.sdk-debug.outputs.path }}/sdk/bin" "${{ steps.sdk-release.outputs.path }}/sdk/bin"; do
+              if [[ -d "$bin" ]]; then
+                chmod +x "$bin"/*
+              fi
+            done
           fi
 
       - name: Install Android NDK
