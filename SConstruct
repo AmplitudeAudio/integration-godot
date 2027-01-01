@@ -137,8 +137,8 @@ def write_ios_info_plist(framework_dir, lib_name, min_ios_version):
         f.write(plist)
 
 
-# std::filesystem needs iOS 13, and godot-cpp asks for 12 by default.
-ARGUMENTS.setdefault("ios_min_version", "13.0")
+# The SDK is built for iOS 15, and godot-cpp asks for 12 by default.
+ARGUMENTS.setdefault("ios_min_version", "15.0")
 
 env = SConscript("godot-cpp/SConstruct")
 
@@ -204,6 +204,9 @@ if target == "template_release":
     env.Append(CPPDEFINES=["AM_NO_ASSERTS", "AM_NO_MEMORY_STATS"])
 if link_sdk_statically:
     env.Append(LIBS=[File(sdk_static_lib)])
+    # godot-cpp gives the minimum version to the compiler only: the library would ask for the iOS of the Xcode that links it.
+    min_version_flag = "-mios-simulator-version-min=" if env["ios_simulator"] else "-miphoneos-version-min="
+    env.Append(LINKFLAGS=[min_version_flag + env["ios_min_version"]])
     # A static library does not bring the system frameworks that it uses.
     for framework_name in ("Foundation", "AVFoundation", "AudioToolbox", "CoreAudio", "CoreFoundation", "Accelerate"):
         env.Append(LINKFLAGS=["-framework", framework_name])
