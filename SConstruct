@@ -204,6 +204,9 @@ if target == "template_release":
     env.Append(CPPDEFINES=["AM_NO_ASSERTS", "AM_NO_MEMORY_STATS"])
 if link_sdk_statically:
     env.Append(LIBS=[File(sdk_static_lib)])
+    # A static library does not bring the system frameworks that it uses.
+    for framework_name in ("Foundation", "AVFoundation", "AudioToolbox", "CoreAudio", "CoreFoundation", "Accelerate"):
+        env.Append(LINKFLAGS=["-framework", framework_name])
 else:
     env.Append(LIBPATH=[sdk_lib_dir])
     env.Append(LIBS=[sdk_lib_name])
