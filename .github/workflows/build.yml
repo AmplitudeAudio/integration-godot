@@ -176,7 +176,9 @@ jobs:
         shell: bash
         env:
           AM_SDK_PATH: ${{ env.AM_SDK_DEBUG }}
-        run: scons tests=yes platform=${{ matrix.platform }} arch=${{ matrix.arch }}
+        run: |
+          scons tests=yes platform=${{ matrix.platform }} arch=${{ matrix.arch }}
+          python -m unittest discover -s tests/tools
 
       - name: Cache Godot and flatc
         if: matrix.run_tests

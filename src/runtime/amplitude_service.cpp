@@ -38,7 +38,7 @@
 
 namespace am = SparkyStudios::Audio::Amplitude;
 
-// The SDK does not load codec plugins on mobile platforms.
+// The SDK does not load SDK plugins on mobile platforms.
 #if !defined(AM_PLUGINS_UNSUPPORTED) && (AM_PLATFORM_IOS || AM_PLATFORM_ANDROID)
 #define AM_PLUGINS_UNSUPPORTED
 #endif

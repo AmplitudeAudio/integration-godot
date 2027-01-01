@@ -78,7 +78,7 @@
 			<param index="0" name="seconds" type="float" />
 			<param index="1" name="clock" type="int" default="-1" />
 			<description>
-				Seeks the sound to [param seconds]. With a [param clock], the sound plays on and seeks at that frame of [method Amplitude.get_audio_clock]; a negative value means now.
+				Seeks the sound to [param seconds]. With a [param clock], the sound plays on and seeks at that frame of [method Amplitude.get_audio_clock]; a negative value means now. The engine refuses it, with a warning, on a channel without a single position: one that plays several sounds at once, or that uses separate instances.
 			</description>
 		</method>
 		<method name="set_position">
@@ -110,7 +110,7 @@
 		</signal>
 		<signal name="looped">
 			<description>
-				Emitted when the sound loops.
+				Emitted when the sound loops. It is not emitted while the sound is out of range and plays without a voice.
 			</description>
 		</signal>
 		<signal name="paused">

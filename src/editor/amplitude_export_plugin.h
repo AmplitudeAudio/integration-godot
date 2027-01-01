@@ -18,7 +18,7 @@
 
 namespace amplitude_godot::editor {
 
-/// Ships the built Amplitude project (loose or as an .ampk), the plugin search folders and the codec plugins with
+/// Ships the built Amplitude project (loose or as an .ampk), the plugin search folders and the SDK plugins with
 /// exported games. Every failure is one push_error and stops adding Amplitude files (Godot 4.3 export plugins cannot
 /// fail an export).
 class AmplitudeExportPlugin : public godot::EditorExportPlugin {

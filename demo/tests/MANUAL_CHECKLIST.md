@@ -18,6 +18,7 @@ Select the node in the 3D editor viewport for each check.
 
 - [ ] An `AmplitudeEmitter3D` with the `attenuated_beep` sound shows a yellow inner sphere of radius 1 and a half-alpha yellow outer sphere of radius 10.
 - [ ] An `AmplitudeRoom3D` shows a cyan box matching its `size`.
+- [ ] Set the room's `left_wall` to Custom: `left_wall_custom` appears under it, the node shows a warning in the Scene dock, and both go away when the wall is a preset again. Give it an `AmplitudeWallMaterial`: the warning goes away and its 9 values can be edited.
 - [ ] An `AmplitudeEnvironment3D` in each shape (box, sphere, capsule, cone) shows orange outlines; with `blend_distance` > 0 a blend shell appears at half alpha (none for the cone).
 - [ ] An `AmplitudeSoundInstance3D` shows a cyan sphere and a blue forward line.
 - [ ] Setting a node's scale to (2, 1, 0.5) leaves the outline size unchanged.
@@ -42,4 +43,9 @@ Install the Godot 4.3 export templates first (Editor > Manage Export Templates).
 
 - [ ] Export the `macOS Loose` preset as an app and run it: the main scene plays the beep.
 - [ ] Export the `macOS Ampk` preset as an app and run it: the main scene plays the beep.
-- [ ] Put a codec plugin name (for example `vorbis`) in `amplitude_audio/engine/plugins` with no library present, then export: the export log shows the `[Amplitude] export:` error.
+- [ ] Put an SDK plugin name (for example `vorbis`) in `amplitude_audio/engine/plugins` with no library present, then export: the export log shows the `[Amplitude] export:` error.
+
+## Output device (needs headphones)
+
+- [ ] Connect a method to `Amplitude.device_changed`, run a scene that plays a sound, then plug in and unplug the headphones: the sound follows, and each move reports `DEVICE_REROUTED` with the name of the new device.
+- [ ] While a scene runs, open Debugger > Monitors: the `Amplitude` group shows the number of entities, listeners, rooms and environments.

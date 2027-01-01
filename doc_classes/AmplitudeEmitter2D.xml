@@ -121,7 +121,7 @@
 		</signal>
 		<signal name="looped">
 			<description>
-				Emitted when the sound loops.
+				Emitted when the sound loops. It is not emitted while the sound is out of range and plays without a voice.
 			</description>
 		</signal>
 		<signal name="paused">

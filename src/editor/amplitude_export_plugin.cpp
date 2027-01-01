@@ -412,13 +412,13 @@ bool add_search_paths(EditorExportPlugin *p_plugin, const ExportInputs &p_in) {
 	return true;
 }
 
-/// Step 5: the first match of each codec plugin, in the addon's bin folder then in the search paths.
-bool add_codec_plugins(EditorExportPlugin *p_plugin, const ExportInputs &p_in) {
+/// Step 5: the first match of each SDK plugin, in the addon's bin folder then in the search paths.
+bool add_sdk_plugins(EditorExportPlugin *p_plugin, const ExportInputs &p_in) {
 	if (p_in.config.plugins.empty()) {
 		return true;
 	}
 	if (p_in.platform == em::ExportPlatform::IOS || p_in.platform == em::ExportPlatform::Android) {
-		UtilityFunctions::print("[Amplitude] export: codec plugins are not loaded on this platform, none are shipped");
+		UtilityFunctions::print("[Amplitude] export: SDK plugins are not loaded on this platform, none are shipped");
 		return true;
 	}
 	ProjectSettings *settings = ProjectSettings::get_singleton();
@@ -440,12 +440,12 @@ bool add_codec_plugins(EditorExportPlugin *p_plugin, const ExportInputs &p_in) {
 				p_plugin->add_shared_object(candidate, PackedStringArray(), String());
 				found = true;
 				if (universal && i < archs.size()) {
-					UtilityFunctions::push_warning("[Amplitude] export: universal macOS export, shipped the codec plugin \"" + file + "\" from the " + to_godot(archs[i]) + " folder only");
+					UtilityFunctions::push_warning("[Amplitude] export: universal macOS export, shipped the SDK plugin \"" + file + "\" from the " + to_godot(archs[i]) + " folder only");
 				}
 			}
 		}
 		if (!found) {
-			UtilityFunctions::push_error(export_error("the codec plugin \"" + to_godot(name) + "\" (" + file + ") was not found in res://addons/AmplitudeAudio/bin/" + platform_dir(p_in.platform) + " or in the plugin search paths", "Build the plugin library, fix amplitude_audio/engine/plugins, or add its folder to amplitude_audio/engine/plugin_search_paths"));
+			UtilityFunctions::push_error(export_error("the SDK plugin \"" + to_godot(name) + "\" (" + file + ") was not found in res://addons/AmplitudeAudio/bin/" + platform_dir(p_in.platform) + " or in the plugin search paths", "Build the plugin library, fix amplitude_audio/engine/plugins, or add its folder to amplitude_audio/engine/plugin_search_paths"));
 			return false;
 		}
 	}
@@ -466,7 +466,7 @@ void AmplitudeExportPlugin::_export_begin(const PackedStringArray &p_features, b
 	if (!shipped || !add_search_paths(this, in)) {
 		return;
 	}
-	add_codec_plugins(this, in);
+	add_sdk_plugins(this, in);
 }
 
 void AmplitudeExportPlugin::_export_file(const String &p_path, const String &p_type, const PackedStringArray &p_features) {
