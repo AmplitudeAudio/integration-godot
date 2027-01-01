@@ -86,12 +86,12 @@ void AmplitudeEvent2D::_notification(int p_what) {
 			_registered = true;
 			AmplitudeService::get().register_client(this);
 			if (_trigger_on == TRIGGER_ON_ENTER_TREE) {
-				trigger();
+				autotrigger();
 			}
 		} break;
 		case NOTIFICATION_READY: {
 			if (_registered && _trigger_on == TRIGGER_ON_READY) {
-				trigger();
+				autotrigger();
 			}
 		} break;
 		case NOTIFICATION_EXIT_TREE: {
@@ -99,6 +99,8 @@ void AmplitudeEvent2D::_notification(int p_what) {
 				return;
 			}
 			_registered = false;
+			// Out of the tree, this node is not told when the engine stops and drops its posted task.
+			_deferred_posted = false;
 			AmplitudeService::get().unregister_client(this);
 			_core.exit_tree(_cancel_on == CANCEL_ON_EXIT_TREE);
 			update_process();
@@ -136,16 +138,33 @@ void AmplitudeEvent2D::_on_handle_finished(bool aborted, int64_t handle_id) {
 
 void AmplitudeEvent2D::on_engine_started() {
 	_engine_stopping = false;
-	if (_core.has_pending() && !_deferred_posted) {
+	if (_core.has_pending()) {
 		// Fires once, after every client has started.
-		_deferred_posted = true;
-		const uint64_t id = get_instance_id();
-		AmplitudeService::get().post([id]() {
-			if (auto *self = Object::cast_to<AmplitudeEvent2D>(ObjectDB::get_instance(id))) {
-				self->run_deferred_triggers();
-			}
-		});
+		post_deferred_triggers();
 	}
+}
+
+void AmplitudeEvent2D::post_deferred_triggers() {
+	if (_deferred_posted) {
+		return;
+	}
+	_deferred_posted = true;
+	const uint64_t id = get_instance_id();
+	AmplitudeService::get().post([id]() {
+		if (auto *self = Object::cast_to<AmplitudeEvent2D>(ObjectDB::get_instance(id))) {
+			self->run_deferred_triggers();
+		}
+	});
+}
+
+void AmplitudeEvent2D::autotrigger() {
+	// The event may be in a bank that entered the tree with this node, and banks load in the background.
+	if (!Engine::get_singleton()->is_editor_hint() && _event.is_valid() && amplitude_refs::may_be_loading(*_event.ptr())) {
+		_core.defer();
+		post_deferred_triggers();
+		return;
+	}
+	trigger();
 }
 
 void AmplitudeEvent2D::on_engine_stopping() {
@@ -163,6 +182,10 @@ void AmplitudeEvent2D::on_engine_stopping() {
 void AmplitudeEvent2D::run_deferred_triggers() {
 	_deferred_posted = false;
 	if (!_registered || !_core.has_pending() || !AmplitudeService::get().is_running() || _engine_stopping) {
+		return;
+	}
+	if (_event.is_valid() && amplitude_refs::may_be_loading(*_event.ptr())) {
+		post_deferred_triggers();
 		return;
 	}
 	const uint64_t id = get_instance_id();
@@ -338,12 +361,12 @@ void AmplitudeEvent3D::_notification(int p_what) {
 			_registered = true;
 			AmplitudeService::get().register_client(this);
 			if (_trigger_on == TRIGGER_ON_ENTER_TREE) {
-				trigger();
+				autotrigger();
 			}
 		} break;
 		case NOTIFICATION_READY: {
 			if (_registered && _trigger_on == TRIGGER_ON_READY) {
-				trigger();
+				autotrigger();
 			}
 		} break;
 		case NOTIFICATION_EXIT_TREE: {
@@ -351,6 +374,8 @@ void AmplitudeEvent3D::_notification(int p_what) {
 				return;
 			}
 			_registered = false;
+			// Out of the tree, this node is not told when the engine stops and drops its posted task.
+			_deferred_posted = false;
 			AmplitudeService::get().unregister_client(this);
 			_core.exit_tree(_cancel_on == CANCEL_ON_EXIT_TREE);
 			update_process();
@@ -388,16 +413,33 @@ void AmplitudeEvent3D::_on_handle_finished(bool aborted, int64_t handle_id) {
 
 void AmplitudeEvent3D::on_engine_started() {
 	_engine_stopping = false;
-	if (_core.has_pending() && !_deferred_posted) {
+	if (_core.has_pending()) {
 		// Fires once, after every client has started.
-		_deferred_posted = true;
-		const uint64_t id = get_instance_id();
-		AmplitudeService::get().post([id]() {
-			if (auto *self = Object::cast_to<AmplitudeEvent3D>(ObjectDB::get_instance(id))) {
-				self->run_deferred_triggers();
-			}
-		});
+		post_deferred_triggers();
 	}
+}
+
+void AmplitudeEvent3D::post_deferred_triggers() {
+	if (_deferred_posted) {
+		return;
+	}
+	_deferred_posted = true;
+	const uint64_t id = get_instance_id();
+	AmplitudeService::get().post([id]() {
+		if (auto *self = Object::cast_to<AmplitudeEvent3D>(ObjectDB::get_instance(id))) {
+			self->run_deferred_triggers();
+		}
+	});
+}
+
+void AmplitudeEvent3D::autotrigger() {
+	// The event may be in a bank that entered the tree with this node, and banks load in the background.
+	if (!Engine::get_singleton()->is_editor_hint() && _event.is_valid() && amplitude_refs::may_be_loading(*_event.ptr())) {
+		_core.defer();
+		post_deferred_triggers();
+		return;
+	}
+	trigger();
 }
 
 void AmplitudeEvent3D::on_engine_stopping() {
@@ -415,6 +457,10 @@ void AmplitudeEvent3D::on_engine_stopping() {
 void AmplitudeEvent3D::run_deferred_triggers() {
 	_deferred_posted = false;
 	if (!_registered || !_core.has_pending() || !AmplitudeService::get().is_running() || _engine_stopping) {
+		return;
+	}
+	if (_event.is_valid() && amplitude_refs::may_be_loading(*_event.ptr())) {
+		post_deferred_triggers();
 		return;
 	}
 	const uint64_t id = get_instance_id();

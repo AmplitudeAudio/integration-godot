@@ -18,6 +18,7 @@
 
 #include <godot_cpp/classes/object.hpp>
 #include <godot_cpp/classes/ref.hpp>
+#include <godot_cpp/core/binder_common.hpp>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/string.hpp>
@@ -39,6 +40,15 @@ class Amplitude : public Object, public amplitude_godot::AmplitudeService::Clien
 	GDCLASS(Amplitude, Object);
 
 public:
+	/// Mirrors the SDK's eDeviceNotification (same values).
+	enum DeviceNotification {
+		DEVICE_OPENED = SparkyStudios::Audio::Amplitude::eDeviceNotification_Opened,
+		DEVICE_STARTED = SparkyStudios::Audio::Amplitude::eDeviceNotification_Started,
+		DEVICE_REROUTED = SparkyStudios::Audio::Amplitude::eDeviceNotification_Rerouted,
+		DEVICE_STOPPED = SparkyStudios::Audio::Amplitude::eDeviceNotification_Stopped,
+		DEVICE_CLOSED = SparkyStudios::Audio::Amplitude::eDeviceNotification_Closed,
+	};
+
 	static Amplitude *get_singleton();
 
 	Amplitude();
@@ -63,11 +73,22 @@ public:
 	void pause(bool p_pause);
 	bool is_paused() const;
 	void stop_all();
+	/// The mixer's clock, in frames since the engine started. It holds while the engine is paused.
+	int64_t get_audio_clock() const;
+	/// Frames per second of the audio clock.
+	int64_t get_audio_clock_rate() const;
 
 	/// True when at least one AmplitudeListener node is in the scene while the engine runs.
 	bool has_listener() const;
 
+	/// "version" ("1.0.0") and "build" of the SDK. Works while the engine is stopped.
+	Dictionary get_sdk_info() const;
+	/// "name", "driver", "sample_rate" and "channels" of the output. Quiet, and empty, while the engine is stopped.
+	Dictionary get_output_device() const;
+
 	String get_file_system_kind() const;
+	/// True when the SDK plugin with that name (from its descriptor) is registered. Quiet, and false, while stopped.
+	bool is_plugin_registered(const String &p_name) const;
 
 	// Playback. Every reference parameter is a reference resource, a String name or an int id.
 	/// p_position: null (global entity), Vector2 (depth 0) or Vector3.
@@ -83,12 +104,18 @@ public:
 	void set_rtpc(const Variant &p_rtpc, float p_value);
 	float get_rtpc(const Variant &p_rtpc) const;
 	void reset_rtpc(const Variant &p_rtpc);
+	float get_rtpc_min(const Variant &p_rtpc) const;
+	float get_rtpc_max(const Variant &p_rtpc) const;
+	float get_rtpc_default(const Variant &p_rtpc) const;
 	void set_switch_state(const Variant &p_switch, const Variant &p_state);
 	int64_t get_switch_state(const Variant &p_switch) const;
 	void set_bus_gain(const Variant &p_bus, float p_gain);
 	float get_bus_gain(const Variant &p_bus) const;
+	/// The gain the bus plays at: its own gain, fades and ducking, times the final gain of its parent.
+	float get_bus_final_gain(const Variant &p_bus) const;
 	void fade_bus(const Variant &p_bus, float p_gain, double p_seconds);
 	void set_bus_mute(const Variant &p_bus, bool p_mute);
+	bool is_bus_muted(const Variant &p_bus) const;
 
 	// AmplitudeService::Client
 	void on_engine_started() override;
@@ -110,3 +137,5 @@ private:
 };
 
 } // namespace godot
+
+VARIANT_ENUM_CAST(godot::Amplitude::DeviceNotification);

@@ -26,14 +26,26 @@
 		<member name="back_wall" type="int" setter="set_back_wall" getter="get_back_wall" enum="AmplitudeRoom2D.WallMaterial" default="4">
 			The material of the back wall, on the local -X side. Defaults to gypsum board.
 		</member>
+		<member name="back_wall_custom" type="AmplitudeWallMaterial" setter="set_back_wall_custom" getter="get_back_wall_custom">
+			The material of the back wall while [member back_wall] is [constant WALL_MATERIAL_CUSTOM]. The room follows its changes. Without a material, the back wall sounds like gypsum board.
+		</member>
 		<member name="ceiling" type="int" setter="set_ceiling" getter="get_ceiling" enum="AmplitudeRoom2D.WallMaterial" default="4">
 			The material of the ceiling, along the depth axis. Defaults to gypsum board.
+		</member>
+		<member name="ceiling_custom" type="AmplitudeWallMaterial" setter="set_ceiling_custom" getter="get_ceiling_custom">
+			The material of the ceiling while [member ceiling] is [constant WALL_MATERIAL_CUSTOM]. The room follows its changes. Without a material, the ceiling sounds like gypsum board.
 		</member>
 		<member name="floor" type="int" setter="set_floor" getter="get_floor" enum="AmplitudeRoom2D.WallMaterial" default="4">
 			The material of the floor, along the depth axis. Defaults to gypsum board.
 		</member>
+		<member name="floor_custom" type="AmplitudeWallMaterial" setter="set_floor_custom" getter="get_floor_custom">
+			The material of the floor while [member floor] is [constant WALL_MATERIAL_CUSTOM]. The room follows its changes. Without a material, the floor sounds like gypsum board.
+		</member>
 		<member name="front_wall" type="int" setter="set_front_wall" getter="get_front_wall" enum="AmplitudeRoom2D.WallMaterial" default="4">
 			The material of the front wall, on the local +X side. Defaults to gypsum board.
+		</member>
+		<member name="front_wall_custom" type="AmplitudeWallMaterial" setter="set_front_wall_custom" getter="get_front_wall_custom">
+			The material of the front wall while [member front_wall] is [constant WALL_MATERIAL_CUSTOM]. The room follows its changes. Without a material, the front wall sounds like gypsum board.
 		</member>
 		<member name="gain" type="float" setter="set_gain" getter="get_gain" default="1.0">
 			The gain of the early reflections and the reverb, from 0 to 1. Defaults to 1.
@@ -44,8 +56,14 @@
 		<member name="left_wall" type="int" setter="set_left_wall" getter="get_left_wall" enum="AmplitudeRoom2D.WallMaterial" default="4">
 			The material of the left wall, on the local +Y side. Defaults to gypsum board.
 		</member>
+		<member name="left_wall_custom" type="AmplitudeWallMaterial" setter="set_left_wall_custom" getter="get_left_wall_custom">
+			The material of the left wall while [member left_wall] is [constant WALL_MATERIAL_CUSTOM]. The room follows its changes. Without a material, the left wall sounds like gypsum board.
+		</member>
 		<member name="right_wall" type="int" setter="set_right_wall" getter="get_right_wall" enum="AmplitudeRoom2D.WallMaterial" default="4">
 			The material of the right wall, on the local -Y side. Defaults to gypsum board.
+		</member>
+		<member name="right_wall_custom" type="AmplitudeWallMaterial" setter="set_right_wall_custom" getter="get_right_wall_custom">
+			The material of the right wall while [member right_wall] is [constant WALL_MATERIAL_CUSTOM]. The room follows its changes. Without a material, the right wall sounds like gypsum board.
 		</member>
 		<member name="size" type="Vector2" setter="set_size" getter="get_size" default="Vector2(400, 400)">
 			The length of the room along the forward axis, and its width across, in scene units. Defaults to [code]Vector2(400, 400)[/code].
@@ -96,6 +114,9 @@
 		</constant>
 		<constant name="WALL_MATERIAL_ICE_SURFACE" value="14" enum="WallMaterial">
 			Ice surface wall material.
+		</constant>
+		<constant name="WALL_MATERIAL_CUSTOM" value="15" enum="WallMaterial">
+			A wall that uses its own [AmplitudeWallMaterial], such as [member left_wall_custom] for [member left_wall].
 		</constant>
 	</constants>
 </class>

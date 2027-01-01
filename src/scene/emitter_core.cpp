@@ -31,6 +31,7 @@
 
 using namespace SparkyStudios::Audio::Amplitude;
 using amplitude_godot::AmplitudeService;
+using amplitude_godot::Playable;
 
 // godot::Engine would otherwise shadow the SDK engine type.
 using AmEngine = SparkyStudios::Audio::Amplitude::Engine;
@@ -175,6 +176,7 @@ bool EmitterCore::play(const EmitterSettings &settings, const Vector3 &position)
 	}
 	connect_channel();
 	_active = true;
+	AmplitudeService::get().banks().note_played(Playable::Sound, id);
 
 	if (settings.instance_mode != EmitterInstanceMode::None) {
 		if (!needs_entity(settings.spatialization)) {

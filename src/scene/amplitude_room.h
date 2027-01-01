@@ -17,9 +17,13 @@
 #include "runtime/amplitude_service.h"
 #include "scene/editor_outline_2d.h"
 #include "scene/room_core.h"
+#include "types/amplitude_wall_material.h"
 
 #include <godot_cpp/classes/node2d.hpp>
 #include <godot_cpp/classes/node3d.hpp>
+#include <godot_cpp/classes/ref.hpp>
+#include <godot_cpp/variant/packed_float32_array.hpp>
+#include <godot_cpp/variant/packed_string_array.hpp>
 #include <godot_cpp/variant/vector2.hpp>
 #include <godot_cpp/variant/vector3.hpp>
 
@@ -43,11 +47,14 @@ namespace godot {
 		WALL_MATERIAL_MARBLE, \
 		WALL_MATERIAL_WATER_SURFACE, \
 		WALL_MATERIAL_ICE_SURFACE, \
+		WALL_MATERIAL_CUSTOM, \
 	};
 
 #define AMPLITUDE_ROOM_WALL_ACCESSORS(Prop) \
 	void set_##Prop(WallMaterial material); \
-	WallMaterial get_##Prop() const;
+	WallMaterial get_##Prop() const; \
+	void set_##Prop##_custom(const Ref<AmplitudeWallMaterial> &material); \
+	Ref<AmplitudeWallMaterial> get_##Prop##_custom() const;
 
 #define AMPLITUDE_ROOM_COMMON_DECLS \
 	RoomCore _core; \
@@ -55,6 +62,7 @@ namespace godot {
 \
 protected: \
 	static void _bind_methods(); \
+	void _validate_property(PropertyInfo &p_property) const; \
 \
 public: \
 	AMPLITUDE_ROOM_WALL_MATERIALS \
@@ -71,7 +79,15 @@ public: \
 	AMPLITUDE_ROOM_WALL_ACCESSORS(back_wall) \
 	bool is_valid() const { return _core.valid(); } \
 	int64_t get_room_id() const { return static_cast<int64_t>(_core.id()); } \
-	void push();
+	PackedStringArray _get_configuration_warnings() const override; \
+	PackedFloat32Array get_wall_absorption_for_tests(int wall) const { return _core.sdk_absorption_for_tests(wall); } \
+	void push(); \
+\
+private: \
+	void _set_wall(RoomCore::Wall wall, int material); \
+	void _set_custom(RoomCore::Wall wall, const Ref<AmplitudeWallMaterial> &material); \
+\
+public:
 
 /// A box-shaped acoustic room in 3D. Entities inside it get the room (smallest containing room wins).
 class AmplitudeRoom3D : public Node3D, public amplitude_godot::AmplitudeService::Client {

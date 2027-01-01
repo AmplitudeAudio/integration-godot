@@ -15,6 +15,18 @@
 				Returns the gain of the channel.
 			</description>
 		</method>
+		<method name="get_playback_position" qualifiers="const">
+			<return type="float" />
+			<description>
+				Returns the playback position of the sound, in seconds. Returns 0 once the channel has ended, and for a channel without a single position: one that plays several sounds at once, or that uses separate instances.
+			</description>
+		</method>
+		<method name="get_position" qualifiers="const">
+			<return type="Vector3" />
+			<description>
+				Returns the position of the channel in the scene, in scene units. A sound with the World scope stays where it was played; one with the Entity scope follows its node. For a sound played in 2D, the scene's Y axis is the Z component. Returns [constant Vector3.ZERO] once the channel has ended.
+			</description>
+		</method>
 		<method name="get_state" qualifiers="const">
 			<return type="int" enum="AmplitudeChannel.State" />
 			<description>
@@ -30,15 +42,28 @@
 		<method name="pause">
 			<return type="void" />
 			<param index="0" name="fade" type="float" default="0.0" />
+			<param index="1" name="clock" type="int" default="-1" />
 			<description>
-				Pauses the sound, fading out over [param fade] seconds.
+				Pauses the sound, fading out over [param fade] seconds. With a [param clock], the fade begins at that frame of [method Amplitude.get_audio_clock]; a negative value means now.
 			</description>
 		</method>
 		<method name="resume">
 			<return type="void" />
 			<param index="0" name="fade" type="float" default="0.0" />
+			<param index="1" name="clock" type="int" default="-1" />
 			<description>
-				Resumes the sound, fading in over [param fade] seconds.
+				Resumes the sound, fading in over [param fade] seconds. With a [param clock], the fade begins at that frame of [method Amplitude.get_audio_clock]; a negative value means now. [signal resumed] is emitted right after the call, even when the sound resumes later.
+			</description>
+		</method>
+		<method name="schedule_start">
+			<return type="bool" />
+			<param index="0" name="clock" type="int" />
+			<description>
+				Starts the sound at the frame [param clock] of [method Amplitude.get_audio_clock]. Call it right after [method Amplitude.play] or [method Amplitude.play_on], in the same frame. A clock in the past starts the sound as soon as possible. Returns [code]false[/code] when the sound has already started; it then plays on.
+				[codeblock]
+				var channel := Amplitude.play("drums")
+				channel.schedule_start(Amplitude.get_audio_clock() + Amplitude.get_audio_clock_rate() / 2)
+				[/codeblock]
 			</description>
 		</method>
 		<method name="set_gain">
@@ -51,22 +76,24 @@
 		<method name="set_playback_position">
 			<return type="void" />
 			<param index="0" name="seconds" type="float" />
+			<param index="1" name="clock" type="int" default="-1" />
 			<description>
-				Seeks the sound to [param seconds].
+				Seeks the sound to [param seconds]. With a [param clock], the sound plays on and seeks at that frame of [method Amplitude.get_audio_clock]; a negative value means now. The engine refuses it, with a warning, on a channel without a single position: one that plays several sounds at once, or that uses separate instances.
 			</description>
 		</method>
 		<method name="set_position">
 			<return type="void" />
 			<param index="0" name="position" type="Variant" />
 			<description>
-				Moves the channel to [param position], given as a [Vector2] (mapped to [code]Vector3(x, 0, y)[/code]) or a [Vector3].
+				Moves the channel to [param position], given as a [Vector2] (mapped to [code]Vector3(x, 0, y)[/code]) or a [Vector3]. It does nothing on a sound with the Entity scope, which stays with its node.
 			</description>
 		</method>
 		<method name="stop">
 			<return type="void" />
 			<param index="0" name="fade" type="float" default="0.0" />
+			<param index="1" name="clock" type="int" default="-1" />
 			<description>
-				Stops the sound, fading out over [param fade] seconds.
+				Stops the sound, fading out over [param fade] seconds. With a [param clock], the fade begins at that frame of [method Amplitude.get_audio_clock]; a negative value means now.
 			</description>
 		</method>
 	</methods>
@@ -83,7 +110,7 @@
 		</signal>
 		<signal name="looped">
 			<description>
-				Emitted when the sound loops.
+				Emitted when the sound loops. It is not emitted while the sound is out of range and plays without a voice.
 			</description>
 		</signal>
 		<signal name="paused">

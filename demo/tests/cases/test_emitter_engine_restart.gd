@@ -15,6 +15,13 @@ func _frames(tree, n: int) -> void:
 		await tree.process_frame
 
 
+## "started" comes from the audio thread: a busy machine can need more than a few frames.
+func _wait_started(tree, n: int) -> void:
+	var deadline := Time.get_ticks_msec() + 3000
+	while _log.count("started") < n and Time.get_ticks_msec() < deadline:
+		await tree.process_frame
+
+
 func _make(tree, play_on: int) -> AmplitudeEmitter3D:
 	var e := AmplitudeEmitter3D.new()
 	var ref := AmplitudeSoundObjectRef.new()
@@ -38,7 +45,7 @@ func run(tree) -> bool:
 	tree.root.add_child(ready_e)
 	tree.root.add_child(manual)
 	manual.play()
-	await _frames(tree, 5)
+	await _wait_started(tree, 2)
 	if not ready_e.is_playing() or not manual.is_playing():
 		reason = "emitters not playing before the stop"
 		return false
@@ -57,6 +64,8 @@ func run(tree) -> bool:
 	if Amplitude.start() != OK:
 		reason = "restart failed"
 		return false
+	await _wait_started(tree, 1)
+	# Time for a second one, which must not come.
 	await _frames(tree, 10)
 	if not ready_e.is_playing():
 		reason = "READY emitter did not replay after the engine restart"

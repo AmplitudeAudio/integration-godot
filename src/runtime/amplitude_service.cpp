@@ -38,7 +38,7 @@
 
 namespace am = SparkyStudios::Audio::Amplitude;
 
-// The SDK does not load codec plugins on mobile platforms.
+// The SDK does not load SDK plugins on mobile platforms.
 #if !defined(AM_PLUGINS_UNSUPPORTED) && (AM_PLATFORM_IOS || AM_PLATFORM_ANDROID)
 #define AM_PLUGINS_UNSUPPORTED
 #endif
@@ -97,6 +97,12 @@ std::vector<am::AmOsString> default_plugin_search_paths() {
 	return paths;
 }
 #endif
+/// The SDK takes one callback, without user data. It runs on the main thread when the device opens or closes, and on a
+/// thread of the audio backend when the system changes the device.
+void on_device_notification(am::eDeviceNotification p_notification, const am::DeviceDescription &p_device, am::Driver *) {
+	AmplitudeService::get().post_device_change(static_cast<int>(p_notification), p_device.mDeviceName);
+}
+
 } // namespace
 
 AmplitudeService &AmplitudeService::get() {
@@ -165,6 +171,15 @@ void AmplitudeService::post_callback(uint64_t token, int event_code) {
 	});
 }
 
+void AmplitudeService::post_device_change(int notification, const std::string &device_name) {
+	// No session check here: startup() empties the queue before opening a device, and tick() drops what an ended session left.
+	post([this, notification, device_name] {
+		if (m_on_device_changed) {
+			m_on_device_changed(notification, device_name);
+		}
+	});
+}
+
 const AmplitudeConfig &AmplitudeService::config() const {
 	return m_config;
 }
@@ -190,6 +205,10 @@ void AmplitudeService::unregister_client(Client *client) {
 void AmplitudeService::set_bank_listeners(BankListener loaded, BankListener unloaded) {
 	m_on_bank_loaded = std::move(loaded);
 	m_on_bank_unloaded = std::move(unloaded);
+}
+
+void AmplitudeService::set_device_listener(DeviceListener listener) {
+	m_on_device_changed = std::move(listener);
 }
 
 godot::Error AmplitudeService::load_bank(const std::string &file) {
@@ -323,7 +342,10 @@ godot::Error AmplitudeService::startup(const AmplitudeConfig &cfg) {
 	}
 	stage = Stage::Extensions;
 
-	// 6. Plugins.
+	// 6. Plugins: the ones linked into this library (the static_plugins build option), then the shared libraries.
+	if (!am::Engine::RegisterStaticPlugins()) {
+		godot::UtilityFunctions::push_error("[Amplitude] failed to register a static plugin");
+	}
 #if !defined(AM_PLUGINS_UNSUPPORTED)
 	for (const am::AmOsString &path : default_plugin_search_paths()) {
 		am::Engine::AddPluginSearchPath(path);
@@ -343,14 +365,15 @@ godot::Error AmplitudeService::startup(const AmplitudeConfig &cfg) {
 		}
 	}
 	for (const std::string &name : m_config.plugins) {
-		// A missing codec plugin only limits which formats can be decoded: log it and carry on.
+		// A missing plugin only limits what it would add, such as a codec: log it and carry on.
 		if (am::Engine::LoadPlugin(godot::to_os_string(to_godot(plugin_library_name(name, kDebugBuild)))) == nullptr) {
 			godot::UtilityFunctions::push_error(godot::String("[Amplitude] failed to load plugin: ") + to_godot(name));
 		}
 	}
 #endif
 
-	// 7. Engine.
+	// 7. Engine. Its device opens, and reports it, from here on.
+	am::RegisterDeviceNotificationCallback(&on_device_notification);
 	if (!amEngine->Initialize(godot::to_os_string(to_godot(m_config.config_file)))) {
 		const godot::Error err = fail(godot::ERR_CANT_OPEN, "initialize engine", m_config.config_file);
 		shutdown_partial(stage);
@@ -449,7 +472,9 @@ void AmplitudeService::tick(double delta_seconds) {
 	if (!m_running) {
 		return;
 	}
-	m_queue.drain([this] { return m_running; });
+	// A callback may also restart the engine: the rest of this batch belongs to the session that ended.
+	const uint64_t session = m_session.load();
+	m_queue.drain([this, session] { return m_running && m_session.load() == session; });
 }
 
 void AmplitudeService::shutdown() {
@@ -495,6 +520,8 @@ void AmplitudeService::shutdown_partial(Stage stage) {
 	remove_global_entity();
 	m_starting = false;
 	m_deferred_loaded.clear();
+	// The device is about to close because of us: nobody has to hear about it.
+	am::UnregisterDeviceNotificationCallback();
 	m_queue.clear();
 
 	const auto reached = [stage](Stage s) { return static_cast<int>(stage) >= static_cast<int>(s); };

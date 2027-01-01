@@ -44,7 +44,8 @@ struct TempTree {
 	}
 
 	fs::path write(const std::string &p_relative, const std::string &p_content) const {
-		const fs::path path = root / p_relative;
+		// UTF-8, as for source_signature: Windows reads a std::string in the ANSI code page.
+		const fs::path path = root / std::u8string(p_relative.begin(), p_relative.end());
 		std::error_code ec;
 		fs::create_directories(path.parent_path(), ec);
 		std::ofstream(path, std::ios::binary) << p_content;

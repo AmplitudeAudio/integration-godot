@@ -95,7 +95,7 @@
 			How the node computes obstruction. See the [code]OBSTRUCTION_MODE_*[/code] constants. Ignored when the node uses an ancestor [AmplitudeEntity2D] or [AmplitudeEntity3D] for its entity; the ancestor's setting applies then.
 		</member>
 		<member name="play_on" type="int" setter="set_play_on" getter="get_play_on" enum="AmplitudeEmitter3D.PlayOn" default="2">
-			When the sound starts. See the [code]PLAY_ON_*[/code] constants.
+			When the sound starts. See the [code]PLAY_ON_*[/code] constants. While a bank is loading, such as the one of an [AmplitudeSoundBank] placed before this node in the scene, a node that plays by itself first waits for it, unless the sound has already played.
 		</member>
 		<member name="sound" type="AmplitudeSoundObjectRef" setter="set_sound" getter="get_sound">
 			The sound to play, as an [AmplitudeSoundObjectRef].
@@ -118,7 +118,7 @@
 		</signal>
 		<signal name="looped">
 			<description>
-				Emitted when the sound loops.
+				Emitted when the sound loops. It is not emitted while the sound is out of range and plays without a voice.
 			</description>
 		</signal>
 		<signal name="paused">

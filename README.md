@@ -22,7 +22,7 @@ The `.gdextension` file lists the libraries for Windows (x86_64), Linux (x86_64)
 
 ## Build
 
-Requirements: Python with SCons 4.8.x, a C++20 compiler, and the SDK. `tools/setup_local.sh` installs SCons and downloads the Godot 4.3 binary into `tools/godot/` (macOS).
+Requirements: Python with SCons 4.8 or later, a C++20 compiler, and the SDK. Windows needs Visual Studio: the SDK cannot be linked with MinGW, which SCons falls back to when it finds no Visual Studio. Visual Studio 2026 needs SCons 4.10.1 or later. `tools/setup_local.sh` installs SCons and downloads the Godot 4.3 binary into `tools/godot/` (macOS).
 
 ```bash
 export AM_SDK_PATH=/path/to/amplitude/sdk
@@ -32,11 +32,27 @@ scons platform=macos arch=arm64 target=editor -j8
 scons platform=macos arch=arm64 target=template_debug -j8
 scons platform=macos arch=arm64 target=template_release -j8
 
-# The unit tests (pure code only, no Godot and no SDK)
+# The unit tests (pure code only, no Godot and no SDK), then the tests of the build scripts
 scons tests=yes
+python3 -m unittest discover -s tests/tools
 ```
 
 Nothing editor-only (inspector pickers, gizmos, the export plugin) is compiled into the template builds.
+
+### SDK plugins
+
+An SDK plugin adds codecs, effects or other features to the engine. There are two ways to use one:
+
+- **As a shared library**, on Windows, Linux and macOS. The build copies the plugins of the installed SDK, and the libraries they need, next to the extension. Add the name of the library to `amplitude_audio/engine/plugins`, without its `lib` prefix, `_d` suffix or extension.
+- **Linked into the extension**, on every platform. It is the only way on iOS and Android. Give `scons` each plugin's identifier and its static library:
+
+  ```bash
+  scons platform=ios arch=arm64 target=template_release static_plugins=MyPlugin:/path/to/libMyPlugin.a
+  ```
+
+  The plugin is registered each time the engine starts. Separate several plugins with commas. The SDK's Vorbis and FLAC plugins have no static build yet, so they are not available on iOS and Android.
+
+`Amplitude.is_plugin_registered(name)` tells whether a plugin is there. `bash tests/static_plugin/run.sh` checks the second way with a test plugin.
 
 ### The demo project
 
@@ -67,7 +83,7 @@ All settings live under `amplitude_audio/` in **Project Settings** (enable Advan
 | `amplitude_audio/project/sources_path` | `res://amplitude/sources` | Folder holding the Amplitude project sources. Editor only: it feeds the pickers and gizmos. |
 | `amplitude_audio/engine/config_file` | `pc.config.amconfig` | Engine configuration file, relative to the build folder. |
 | `amplitude_audio/engine/init_banks` | `["init.ambank"]` | Sound banks loaded at startup, before any scene. |
-| `amplitude_audio/engine/plugins` | `[]` | Amplitude codec plugin libraries to load before the engine initializes. |
+| `amplitude_audio/engine/plugins` | `[]` | Amplitude SDK plugin libraries (codecs, effects and others) to load before the engine initializes. |
 | `amplitude_audio/engine/plugin_search_paths` | `[]` | Folders searched for those plugin libraries. |
 | `amplitude_audio/engine/units_per_meter` | `1.0` | Scene units per metre. 2D pixel projects should set this (e.g. `100`). |
 | `amplitude_audio/engine/file_system_timeout_ms` | `5000` | File system timeout of the engine, in milliseconds. |
@@ -101,7 +117,7 @@ Every node has a 2D and a 3D variant (suffix `2D` or `3D`), except where noted.
 | Class | Base | What it does |
 | --- | --- | --- |
 | `AmplitudeRuntimeNode` | `Node` | The autoload that starts the engine and ticks it every frame. |
-| `AmplitudeSoundBank` | `Node` | Loads a sound bank while it is in the tree. |
+| `AmplitudeSoundBank` | `Node` | Loads a sound bank while it is in the tree. Place it before the nodes that use the bank: an emitter or an event that starts by itself waits for it. A script waits for its `loaded` signal. |
 | `AmplitudeListener2D` / `3D` | `Node2D` / `Node3D` | The listener that hears the sounds. |
 | `AmplitudeEntity2D` / `3D` | `Node2D` / `Node3D` | A standalone SDK entity that follows its node. |
 | `AmplitudeEmitter2D` / `3D` | `Node2D` / `Node3D` | Plays a sound at the node, or on the entity of an ancestor entity. |
@@ -137,6 +153,23 @@ The same index is available to scripts through `AmplitudeProjectIndex`.
 
 In the 3D and 2D editor viewports, selected nodes draw their shapes: attenuation (yellow, inner solid and outer half-alpha), rooms (cyan), environments (orange, with a half-alpha blend shell) and sound instances (cyan sphere and a blue forward line). Outlines ignore node scale, like the runtime, and source values (metres) are multiplied by `units_per_meter`.
 
+## Scripting
+
+The `Amplitude` singleton plays sounds, triggers events and drives RTPCs, switches and buses. Some of its less visible parts:
+
+- **Exact timing.** `Amplitude.get_audio_clock()` counts the frames the engine has rendered, `get_audio_clock_rate()` of them per second. A channel can start, stop, pause, resume or seek at an exact frame of that clock, whatever the frame rate of the game:
+
+  ```gdscript
+  var next_bar := Amplitude.get_audio_clock() + Amplitude.get_audio_clock_rate() * 2
+  var drums := Amplitude.play("drums")
+  drums.schedule_start(next_bar)
+  intro.stop(0.0, next_bar)
+  ```
+
+  Call `schedule_start()` in the same frame as `play()` or `play_on()`. It does not apply to the emitter nodes, which start their sound later. The clock holds while the engine is paused.
+- **Custom walls.** Set a wall of a room to `Custom` and give it an `AmplitudeWallMaterial`, which holds the absorption of the wall in 9 octave bands. Rooms can share a material, and they follow its changes while the game runs.
+- **The engine and its output.** `get_sdk_info()` gives the version of the SDK, and `get_output_device()` the device, its sample rate and its channels. `device_changed` tells when the system moves the sound to another device. The **Monitors** tab of Godot's debugger counts the entities, listeners, rooms and environments of the engine.
+
 ## Export
 
 The Amplitude export plugin runs with every Godot export. It adds the Amplitude project to the export and keeps the editor-only data out of it:
@@ -145,16 +178,16 @@ The Amplitude export plugin runs with every Godot export. It adds the Amplitude 
 - **`Loose` packaging** (default): every file of the build folder is added to the export at its own path.
 - **`Ampk` packaging:** the build folder is staged in a temporary folder, packed with the `ampk` tool using `compression` and `block_size_kb`, and the single `<build_path>.ampk` file is added. At runtime the engine reads that package when it exists, otherwise the loose folder. The plugin search paths always stay loose folders.
 - **Finding `ampk`:** `amplitude_audio/export/ampk_tool_path` first (when set, there is no fallback if it is missing), then `$AM_SDK_PATH/bin`, then each `PATH` entry. A run that takes longer than 10 minutes is stopped.
-- **Codec plugins:** each library named in `amplitude_audio/engine/plugins` is shipped next to the executable, taking the first match in `addons/AmplitudeAudio/bin/<platform>/<arch>` and then in the plugin search paths. In an exported game the runtime also looks in each `res://` plugin search folder placed next to the executable (and in `Contents/Frameworks` on macOS), and the export ships those folders there. iOS and Android do not load codec plugins, so none are shipped. A universal macOS export ships the plugin from the first architecture folder that has it and warns about it.
+- **SDK plugins:** each library named in `amplitude_audio/engine/plugins` is shipped next to the executable, taking the first match in `addons/AmplitudeAudio/bin/<platform>/<arch>` and then in the plugin search paths. In an exported game the runtime also looks in each `res://` plugin search folder placed next to the executable (and in `Contents/Frameworks` on macOS), and the export ships those folders there. Only the named library is shipped: if it needs other libraries, put them all in a plugin search folder, which is shipped whole. iOS and Android cannot load plugin libraries, so none are shipped: [link them in](#sdk-plugins) instead. A universal macOS export ships the plugin from the first architecture folder that has it and warns about it.
 - **The SDK library:** the `.gdextension` file declares the shared library of the SDK, so Godot ships it with the plugin library.
 
 ### If an export fails
 
-Godot 4.3 export plugins cannot fail an export. When the plugin hits an error (a missing build folder or `config_file`, an `ampk` tool that is not found or that fails, a missing codec plugin), it logs a line starting with `[Amplitude] export:` and the export continues without that data, so the exported game has no audio. Always read the export log; the demo's `tools/export_smoke_test.sh` fails on any `ERROR:` line for that reason.
+Godot 4.3 export plugins cannot fail an export. When the plugin hits an error (a missing build folder or `config_file`, an `ampk` tool that is not found or that fails, a missing SDK plugin), it logs a line starting with `[Amplitude] export:` and the export continues without that data, so the exported game has no audio. Always read the export log; the demo's `tools/export_smoke_test.sh` fails on any `ERROR:` line for that reason.
 
 ### Export templates
 
-The export uses Godot's standard 4.3 export templates; the plugin does not need a custom template. Godot takes the plugin library and the SDK library from the addon's `bin` folder, through the `.gdextension` file, so make sure `addons/AmplitudeAudio/bin/<platform>/<arch>` holds the libraries (build `template_release` and `template_debug` with SCons as shown above) before exporting.
+The export uses Godot's standard 4.3 export templates; the plugin does not need a custom template. Godot takes the plugin library and the SDK library from the addon's `bin` folder, through the `.gdextension` file, so make sure `addons/AmplitudeAudio/bin/<platform>/<arch>` holds the libraries (build `template_release` and `template_debug` with SCons as shown above) before exporting. Godot's macOS template is universal: build the plugin for both `arm64` and `x86_64`, or Godot leaves it out of the game, with one error in the log of an export that otherwise succeeds.
 
 ## Notes
 
@@ -163,6 +196,9 @@ The export uses Godot's standard 4.3 export templates; the plugin does not need 
 - **Emitter instance mode.** Changing an emitter's `instance_mode` while it plays restarts it: the sound is stopped and played again in the new mode once the stop is reported. A paused emitter is restarted at once and plays again in the new mode (it is no longer paused).
 - **Obstruction surfaces.** Physics groups whose name starts with `_` are ignored when the obstruction looks up a surface's amount from `group_amounts`.
 - **Obstruction debug.** Turn on `amplitude_audio/obstruction/debug_draw` to draw the obstruction rays in game.
+- **Seeking.** `set_playback_position()` is refused, with a warning, on a channel that plays several sounds at once or that uses separate instances: it has no single position.
+- **Sounds out of range.** A sound that cannot be heard goes on without using a voice, and keeps its place. It emits no `looped` signal meanwhile. `began` is emitted once per play, even for a sound that starts out of range.
+- **Lambdas and singletons.** Godot crashes when the game quits while a lambda that does not use `self` is still connected to a signal of a singleton (seen in 4.3 and 4.7.2). It happens with Godot's own singletons, such as `Input`, and with `Amplitude`. Connect a method instead, or disconnect the lambda before quitting.
 - **Export failures.** A failing export does not stop: errors appear as `[Amplitude] export:` lines in the export log and the exported game has no audio. See [If an export fails](#if-an-export-fails).
 
 ## License

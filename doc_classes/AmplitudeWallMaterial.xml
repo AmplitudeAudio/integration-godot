@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="AmplitudeWallMaterial" inherits="Resource" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/godotengine/godot/master/doc/class.xsd">
+	<brief_description>
+		A custom wall material for the acoustic rooms.
+	</brief_description>
+	<description>
+		Describes how a wall of an [AmplitudeRoom2D] or [AmplitudeRoom3D] absorbs sound. Set the wall to [constant AmplitudeRoom3D.WALL_MATERIAL_CUSTOM] and give it the material. Several walls and rooms can share one material, and they follow its changes while the game runs.
+	</description>
+	<tutorials>
+	</tutorials>
+	<members>
+		<member name="absorption" type="PackedFloat32Array" setter="set_absorption" getter="get_absorption" default="PackedFloat32Array(0.21, 0.11, 0.06, 0.11, 0.06, 0.05, 0.08, 0.1, 0.11)">
+			The absorption coefficients of the wall, from the lowest octave band to the highest. It always holds 9 values from 0, which reflects all the sound, to 1, which absorbs it all. Values outside this range are clamped. The early reflections use the average of the 5th, 6th and 7th values. Defaults to gypsum board.
+		</member>
+	</members>
+</class>

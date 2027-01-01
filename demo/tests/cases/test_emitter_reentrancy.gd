@@ -92,7 +92,8 @@ func run(tree) -> bool:
 	_victim = c
 	c.started.connect(_free_victim)
 	c.play()
-	await _frames(tree, 10)
+	await _wait_for(tree, "started", 1)
+	await _frames(tree, 2)
 	if is_instance_valid(c) and not c.is_queued_for_deletion():
 		reason = "emitter not freed in started"
 		return false
@@ -103,7 +104,8 @@ func run(tree) -> bool:
 	_victim = d
 	d.finished.connect(_free_victim)
 	d.play()
-	await tree.create_timer(1.0).timeout
+	await _wait_for(tree, "finished", 1)
+	await _frames(tree, 2)
 	if is_instance_valid(d) and not d.is_queued_for_deletion():
 		reason = "emitter not freed in finished"
 		return false

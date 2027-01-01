@@ -13,8 +13,9 @@ env:
   # Pin to a release tag (e.g. v1.0.0) once the SDK publishes one.
   AM_SDK_VERSION: nightly
   GODOT_VERSION: 4.3-stable
-  FLATC_VERSION: v24.3.25
-  SCONS_VERSION: 4.8.1
+  FLATC_VERSION: v26.12.11
+  # 4.10.1 is the first version that finds Visual Studio 2026, which windows-latest has.
+  SCONS_VERSION: 4.10.1
   # NDK version expected by godot-cpp 4.3 (godot-cpp/tools/android.py).
   ANDROID_NDK_VERSION: 23.2.8568313
 
@@ -35,7 +36,8 @@ jobs:
             godot_zip: Godot_v4.3-stable_win64.exe.zip
             godot_bin: Godot_v4.3-stable_win64_console.exe
             flatc_zip: Windows.flatc.binary.zip
-          - os: ubuntu-22.04
+          # The SDK is built on Ubuntu 24.04 and needs its glibc (2.38 or later): 22.04 cannot link or load it.
+          - os: ubuntu-24.04
             platform: linux
             arch: x86_64
             sdk: x86_64-linux
@@ -44,7 +46,7 @@ jobs:
             godot_zip: Godot_v4.3-stable_linux.x86_64.zip
             godot_bin: Godot_v4.3-stable_linux.x86_64
             flatc_zip: Linux.flatc.binary.g++-13.zip
-          - os: macos-14
+          - os: macos-15
             platform: macos
             arch: arm64
             sdk: arm64-macosx
@@ -53,17 +55,17 @@ jobs:
             godot_zip: Godot_v4.3-stable_macos.universal.zip
             godot_bin: Godot.app/Contents/MacOS/Godot
             flatc_zip: Mac.flatc.binary.zip
-          # Cross-compiled on the arm64 runner: the macos-13 (Intel) runners are being retired, and
-          # clang on macos-14 targets x86_64 natively through the godot-cpp arch option. The Godot
+          # Cross-compiled on the arm64 runner, so that no job depends on the Intel runners: clang
+          # on macos-15 targets x86_64 natively through the godot-cpp arch option. The Godot
           # binary on this runner is arm64, so it cannot load this extension: only the editor library
           # is built here; no unit tests or integration tests run (they run in the macos/arm64 job).
-          - os: macos-14
+          - os: macos-15
             platform: macos
             arch: x86_64
             sdk: x86_64-macosx
             build_editor: true
             run_tests: false
-          - os: macos-14
+          - os: macos-15
             platform: ios
             arch: arm64
             sdk: arm64-iphoneos
@@ -96,11 +98,10 @@ jobs:
       - name: Install SCons
         run: python -m pip install scons==${{ env.SCONS_VERSION }}
 
-      # Nightly lookup currently depends on the action listing enough artifacts (pagination).
       # Pin AM_SDK_VERSION to a release tag once the SDK publishes one.
       - name: Set up Amplitude SDK (debug)
         id: sdk-debug
-        uses: AmplitudeAudio/action-setup-sdk@v0.2.0
+        uses: AmplitudeAudio/action-setup-sdk@v0.2.1
         with:
           platforms: ${{ matrix.sdk }}
           version: ${{ env.AM_SDK_VERSION }}
@@ -111,7 +112,7 @@ jobs:
 
       - name: Set up Amplitude SDK (release)
         id: sdk-release
-        uses: AmplitudeAudio/action-setup-sdk@v0.2.0
+        uses: AmplitudeAudio/action-setup-sdk@v0.2.1
         with:
           platforms: ${{ matrix.sdk }}
           version: ${{ env.AM_SDK_VERSION }}
@@ -129,9 +130,13 @@ jobs:
             echo "AM_SDK_DEBUG=${{ steps.sdk-debug.outputs.path }}/sdk"
             echo "AM_SDK_RELEASE=${{ steps.sdk-release.outputs.path }}/sdk"
           } >> "$GITHUB_ENV"
-          # The SDK arrives as a zip, which drops the executable bits.
+          # The SDK arrives as a zip, which drops the executable bits. The Android and iOS packages have no tools.
           if [[ "$RUNNER_OS" != "Windows" ]]; then
-            chmod +x "${{ steps.sdk-debug.outputs.path }}"/sdk/bin/* "${{ steps.sdk-release.outputs.path }}"/sdk/bin/*
+            for bin in "${{ steps.sdk-debug.outputs.path }}/sdk/bin" "${{ steps.sdk-release.outputs.path }}/sdk/bin"; do
+              if [[ -d "$bin" ]]; then
+                chmod +x "$bin"/*
+              fi
+            done
           fi
 
       - name: Install Android NDK
@@ -176,7 +181,9 @@ jobs:
         shell: bash
         env:
           AM_SDK_PATH: ${{ env.AM_SDK_DEBUG }}
-        run: scons tests=yes platform=${{ matrix.platform }} arch=${{ matrix.arch }}
+        run: |
+          scons tests=yes platform=${{ matrix.platform }} arch=${{ matrix.arch }}
+          python -m unittest discover -s tests/tools
 
       - name: Cache Godot and flatc
         if: matrix.run_tests
@@ -215,7 +222,9 @@ jobs:
           AM_SDK_PATH: ${{ env.AM_SDK_DEBUG }}
         run: |
           bash tools/build_demo_project.sh --package
-          # demo/.godot is git-ignored: import once so Godot registers the GDExtension.
+          # demo/.godot is git-ignored: the first import makes Godot register the GDExtension. Godot 4.3 can crash in it
+          # with any extension (the CI of godot-cpp ignores that too), so it is the second one that has to succeed.
+          "$GODOT" --headless --path demo --import || echo "::warning::Godot crashed in the first import (exit code $?)"
           "$GODOT" --headless --path demo --import
           bash tools/run_integration_tests.sh
 

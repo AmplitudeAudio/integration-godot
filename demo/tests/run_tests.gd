@@ -6,7 +6,7 @@ const CASES_DIR := "res://tests/cases"
 const TEST_CONFIG := "test.config.amconfig"
 
 
-const WATCHDOG_SECONDS := 120.0
+const WATCHDOG_SECONDS := 240.0
 
 
 func _initialize() -> void:

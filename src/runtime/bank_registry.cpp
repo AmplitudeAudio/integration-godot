@@ -110,9 +110,16 @@ void BankRegistry::unload(const std::string &file) {
 	} else {
 		const uint64_t id = entry.id;
 		m_banks.erase(it);
-		if (m_cb.unload) {
-			m_cb.unload(id);
-		}
+		unload_now(id);
+	}
+}
+
+void BankRegistry::unload_now(uint64_t id) {
+	// The bank may have held any of them.
+	m_played_sounds.clear();
+	m_played_events.clear();
+	if (m_cb.unload) {
+		m_cb.unload(id);
 	}
 }
 
@@ -130,9 +137,7 @@ void BankRegistry::update() {
 		if (entry.unload_deferred) {
 			const uint64_t id = entry.id;
 			it = m_banks.erase(it);
-			if (m_cb.unload) {
-				m_cb.unload(id);
-			}
+			unload_now(id);
 			continue;
 		}
 		if (entry.state == BankState::Pending) {
@@ -182,6 +187,8 @@ bool BankRegistry::settle() {
 void BankRegistry::unload_all() {
 	std::unordered_map<std::string, Entry> banks;
 	banks.swap(m_banks);
+	m_played_sounds.clear();
+	m_played_events.clear();
 	const bool skip_sdk = m_batch_in_flight;
 	m_batch_in_flight = false;
 	m_batching = false;
@@ -208,6 +215,15 @@ bool BankRegistry::has_pending() const {
 		}
 	}
 	return false;
+}
+
+void BankRegistry::note_played(Playable kind, uint64_t id) {
+	(kind == Playable::Sound ? m_played_sounds : m_played_events).insert(id);
+}
+
+bool BankRegistry::may_be_loading(Playable kind, uint64_t id) const {
+	const auto &played = kind == Playable::Sound ? m_played_sounds : m_played_events;
+	return has_pending() && (id == 0 || played.count(id) == 0);
 }
 
 bool BankRegistry::is_batch_in_flight() const {

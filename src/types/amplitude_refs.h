@@ -164,6 +164,9 @@ namespace amplitude_refs {
 /// unknown asset, and one push_warning when the engine is not running.
 SparkyStudios::Audio::Amplitude::AmSoundID resolve_sound_object(const AmplitudeSoundObjectRef &p_ref);
 SparkyStudios::Audio::Amplitude::EventHandle resolve_event(const AmplitudeEventRef &p_ref);
+/// The files of the sound, or of the sounds of the event, may still be loading. Logs nothing.
+bool may_be_loading(const AmplitudeSoundObjectRef &p_ref);
+bool may_be_loading(const AmplitudeEventRef &p_ref);
 /// With p_quiet true an unknown effect logs nothing (environments poll while a bank loads).
 SparkyStudios::Audio::Amplitude::EffectHandle resolve_effect(const AmplitudeEffectRef &p_ref, bool p_quiet);
 SparkyStudios::Audio::Amplitude::RtpcHandle resolve_rtpc(const AmplitudeRtpcRef &p_ref);

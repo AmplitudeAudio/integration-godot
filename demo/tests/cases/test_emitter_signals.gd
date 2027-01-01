@@ -70,7 +70,9 @@ func run(tree) -> bool:
 	_connect_all(loop)
 	tree.root.add_child(loop)
 	loop.play()
-	await _frames(tree, 10)
+	if not await _wait_for(tree, "started", 1):
+		reason = "loop: no started signal; got %s" % [_log]
+		return false
 
 	loop.pause()
 	if not await _wait_for(tree, "paused", 1):
@@ -94,8 +96,10 @@ func run(tree) -> bool:
 	# Restart: the old channel's stopped must not re-emit on the emitter.
 	_log.clear()
 	loop.play()
-	await _frames(tree, 5)
+	# A sound that is replaced before the audio thread gets to it never begins.
+	await _wait_for(tree, "started", 1)
 	loop.play()
+	await _wait_for(tree, "started", 2)
 	await _frames(tree, 10)
 	if _log.count("stopped") != 0:
 		reason = "restart re-emitted stopped: %s" % [_log]
