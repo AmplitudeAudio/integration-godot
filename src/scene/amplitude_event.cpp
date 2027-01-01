@@ -99,6 +99,8 @@ void AmplitudeEvent2D::_notification(int p_what) {
 				return;
 			}
 			_registered = false;
+			// Out of the tree, this node is not told when the engine stops and drops its posted task.
+			_deferred_posted = false;
 			AmplitudeService::get().unregister_client(this);
 			_core.exit_tree(_cancel_on == CANCEL_ON_EXIT_TREE);
 			update_process();
@@ -157,7 +159,7 @@ void AmplitudeEvent2D::post_deferred_triggers() {
 
 void AmplitudeEvent2D::autotrigger() {
 	// The event may be in a bank that entered the tree with this node, and banks load in the background.
-	if (!Engine::get_singleton()->is_editor_hint() && _event.is_valid() && AmplitudeService::get().banks().has_pending()) {
+	if (!Engine::get_singleton()->is_editor_hint() && _event.is_valid() && amplitude_refs::may_be_loading(*_event.ptr())) {
 		_core.defer();
 		post_deferred_triggers();
 		return;
@@ -182,7 +184,7 @@ void AmplitudeEvent2D::run_deferred_triggers() {
 	if (!_registered || !_core.has_pending() || !AmplitudeService::get().is_running() || _engine_stopping) {
 		return;
 	}
-	if (AmplitudeService::get().banks().has_pending()) {
+	if (_event.is_valid() && amplitude_refs::may_be_loading(*_event.ptr())) {
 		post_deferred_triggers();
 		return;
 	}
@@ -372,6 +374,8 @@ void AmplitudeEvent3D::_notification(int p_what) {
 				return;
 			}
 			_registered = false;
+			// Out of the tree, this node is not told when the engine stops and drops its posted task.
+			_deferred_posted = false;
 			AmplitudeService::get().unregister_client(this);
 			_core.exit_tree(_cancel_on == CANCEL_ON_EXIT_TREE);
 			update_process();
@@ -430,7 +434,7 @@ void AmplitudeEvent3D::post_deferred_triggers() {
 
 void AmplitudeEvent3D::autotrigger() {
 	// The event may be in a bank that entered the tree with this node, and banks load in the background.
-	if (!Engine::get_singleton()->is_editor_hint() && _event.is_valid() && AmplitudeService::get().banks().has_pending()) {
+	if (!Engine::get_singleton()->is_editor_hint() && _event.is_valid() && amplitude_refs::may_be_loading(*_event.ptr())) {
 		_core.defer();
 		post_deferred_triggers();
 		return;
@@ -455,7 +459,7 @@ void AmplitudeEvent3D::run_deferred_triggers() {
 	if (!_registered || !_core.has_pending() || !AmplitudeService::get().is_running() || _engine_stopping) {
 		return;
 	}
-	if (AmplitudeService::get().banks().has_pending()) {
+	if (_event.is_valid() && amplitude_refs::may_be_loading(*_event.ptr())) {
 		post_deferred_triggers();
 		return;
 	}

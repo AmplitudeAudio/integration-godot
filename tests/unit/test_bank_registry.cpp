@@ -483,3 +483,44 @@ TEST_CASE("settle finalizes without starting queued banks or firing waiters") {
 	REQUIRE(fake.unloaded.size() == 1); // b was never sent to the sdk
 	CHECK(fake.unloaded[0] == 1);
 }
+
+TEST_CASE("an object may be loading while a bank is, until it has played") {
+	using amplitude_godot::Playable;
+	Fake fake;
+	BankRegistry reg(fake.callbacks());
+	CHECK_FALSE(reg.may_be_loading(Playable::Sound, 7));
+
+	REQUIRE(reg.load("a.ambank"));
+	CHECK(reg.may_be_loading(Playable::Sound, 7));
+	CHECK(reg.may_be_loading(Playable::Sound, 0)); // not known to the engine yet
+
+	reg.note_played(Playable::Sound, 7);
+	CHECK_FALSE(reg.may_be_loading(Playable::Sound, 7));
+	CHECK(reg.may_be_loading(Playable::Event, 7)); // another object with the same id
+
+	// An unload may have taken the sound away.
+	fake.finalize_result = true;
+	reg.update();
+	reg.unload("a.ambank");
+	fake.finalize_result = false;
+	REQUIRE(reg.load("b.ambank"));
+	CHECK(reg.may_be_loading(Playable::Sound, 7));
+
+	reg.note_played(Playable::Sound, 7);
+	reg.unload_all();
+	REQUIRE(reg.load("c.ambank"));
+	CHECK(reg.may_be_loading(Playable::Sound, 7));
+}
+
+TEST_CASE("a deferred unload forgets what has played when it runs") {
+	using amplitude_godot::Playable;
+	Fake fake;
+	BankRegistry reg(fake.callbacks());
+	REQUIRE(reg.load("a.ambank"));
+	reg.unload("a.ambank"); // deferred: the batch is in flight
+	REQUIRE(reg.load("b.ambank"));
+	reg.note_played(Playable::Sound, 7);
+	fake.finalize_result = true;
+	reg.update(); // unloads a, sends b
+	CHECK(reg.may_be_loading(Playable::Sound, 7));
+}

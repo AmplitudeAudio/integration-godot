@@ -191,7 +191,7 @@
 			<param index="1" name="node" type="Node" />
 			<param index="2" name="gain" type="float" default="1.0" />
 			<description>
-				Plays [param sound] on the entity of [param node] and returns its [AmplitudeChannel]. [param node] must be a [Node2D] or [Node3D] in the tree. The sound uses the node's entity, or the entity of its nearest ancestor, and a hidden entity when there is none.
+				Plays [param sound] on the entity of [param node] and returns its [AmplitudeChannel]. [param node] must be a [Node2D] or [Node3D] in the tree. The sound uses the node's entity, or the entity of its nearest ancestor, and a hidden entity when there is none. That entity lasts as long as its sounds, and a collection remembers what it played last for each entity: to play from one that avoids repeats, use an [AmplitudeEntity2D] or an [AmplitudeEntity3D].
 			</description>
 		</method>
 		<method name="reset_rtpc">

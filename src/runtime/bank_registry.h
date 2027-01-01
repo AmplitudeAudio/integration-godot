@@ -19,6 +19,7 @@
 #include <optional>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 namespace amplitude_godot {
@@ -26,6 +27,9 @@ namespace amplitude_godot {
 /// Queued: waiting for the in-flight SDK batch to finish before it is sent to the engine.
 /// Pending: sent to the engine, its sound files are loading. Loaded: ready.
 enum class BankState { Queued, Pending, Loaded };
+
+/// What note_played() remembers. Sounds and events have separate ids.
+enum class Playable { Sound, Event };
 
 /// Engine operations used by BankRegistry. Empty callbacks are never invoked.
 struct BankCallbacks {
@@ -78,6 +82,12 @@ public:
 	bool is_loaded(const std::string &file) const;
 	/// True while any live bank is Queued or Pending.
 	bool has_pending() const;
+
+	/// The engine cannot tell whether the files of a sound are loaded, but one that has played is, until an unload.
+	void note_played(Playable kind, uint64_t id);
+	/// True while a bank is loading and the object may come from it. Use id 0 for one that the engine does not know yet.
+	bool may_be_loading(Playable kind, uint64_t id) const;
+
 	bool is_batch_in_flight() const;
 	int ref_count(const std::string &file) const;
 
@@ -90,7 +100,11 @@ private:
 		std::vector<std::function<void(const std::string &)>> waiters;
 	};
 
+	void unload_now(uint64_t id);
+
 	BankCallbacks m_cb;
+	std::unordered_set<uint64_t> m_played_sounds;
+	std::unordered_set<uint64_t> m_played_events;
 	bool m_batch_in_flight = false;
 	bool m_batching = false;
 	int m_batch_loaded = 0;

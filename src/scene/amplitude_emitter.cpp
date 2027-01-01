@@ -243,7 +243,7 @@ void AmplitudeEmitter2D::post_deferred_play() {
 
 void AmplitudeEmitter2D::autoplay() {
 	// The sound may be in a bank that entered the tree with this node, and banks load in the background.
-	if (!Engine::get_singleton()->is_editor_hint() && AmplitudeService::get().banks().has_pending()) {
+	if (!Engine::get_singleton()->is_editor_hint() && _sound.is_valid() && amplitude_refs::may_be_loading(*_sound.ptr())) {
 		_play_pending = true;
 		post_deferred_play();
 		return;
@@ -698,7 +698,7 @@ void AmplitudeEmitter3D::post_deferred_play() {
 
 void AmplitudeEmitter3D::autoplay() {
 	// The sound may be in a bank that entered the tree with this node, and banks load in the background.
-	if (!Engine::get_singleton()->is_editor_hint() && AmplitudeService::get().banks().has_pending()) {
+	if (!Engine::get_singleton()->is_editor_hint() && _sound.is_valid() && amplitude_refs::may_be_loading(*_sound.ptr())) {
 		_play_pending = true;
 		post_deferred_play();
 		return;

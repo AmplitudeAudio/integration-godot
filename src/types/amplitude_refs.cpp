@@ -22,6 +22,7 @@
 using namespace SparkyStudios::Audio::Amplitude;
 using amplitude_godot::AmplitudeService;
 using amplitude_godot::choose_lookup;
+using amplitude_godot::Playable;
 using amplitude_godot::RefKey;
 using amplitude_godot::ResolveVia;
 
@@ -453,6 +454,17 @@ AmSoundID resolve_sound_object(const AmplitudeSoundObjectRef &p_ref) {
 
 EventHandle resolve_event(const AmplitudeEventRef &p_ref) {
 	return resolve_with<EventHandle>(p_ref, "event", nullptr, lookup_event, non_null);
+}
+
+bool may_be_loading(const AmplitudeSoundObjectRef &p_ref) {
+	const AmEngine *engine = engine_or_null();
+	return AmplitudeService::get().banks().may_be_loading(Playable::Sound, engine != nullptr ? lookup_sound_object(*engine, p_ref.get_key()) : 0);
+}
+
+bool may_be_loading(const AmplitudeEventRef &p_ref) {
+	const AmEngine *engine = engine_or_null();
+	const EventHandle event = engine != nullptr ? lookup_event(*engine, p_ref.get_key()) : nullptr;
+	return AmplitudeService::get().banks().may_be_loading(Playable::Event, event != nullptr ? event->GetId() : 0);
 }
 
 EffectHandle resolve_effect(const AmplitudeEffectRef &p_ref, bool p_quiet) {

@@ -25,6 +25,7 @@
 
 using namespace SparkyStudios::Audio::Amplitude;
 using amplitude_godot::AmplitudeService;
+using amplitude_godot::Playable;
 
 // godot::Engine would otherwise shadow the SDK engine type.
 using AmEngine = SparkyStudios::Audio::Amplitude::Engine;
@@ -92,7 +93,12 @@ EventCanceler EventCore::start(const Ref<AmplitudeEventRef> &event) {
 		// node's position.
 		target = &service.global_entity();
 	}
-	return target != nullptr ? amEngine->Trigger(event_handle, *target) : EventCanceler();
+	const EventCanceler canceler = target != nullptr ? amEngine->Trigger(event_handle, *target) : EventCanceler();
+	// An event starts even when its sounds are not loaded: it only tells something when no bank is loading.
+	if (canceler.Valid() && !service.banks().has_pending()) {
+		service.banks().note_played(Playable::Event, event_handle->GetId());
+	}
+	return canceler;
 }
 
 Ref<AmplitudeEventHandle> EventCore::trigger_now(const Ref<AmplitudeEventRef> &event) {
