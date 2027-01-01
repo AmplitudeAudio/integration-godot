@@ -25,10 +25,13 @@ func _settle(tree, frames := 3) -> void:
 		await tree.process_frame
 
 
+## Waits for the audio, which can start late or run slowly on a busy machine, and then for the game to hear of it.
 func _wait_seconds(tree, seconds: float) -> void:
-	var deadline := Time.get_ticks_msec() + int(seconds * 1000.0)
-	while Time.get_ticks_msec() < deadline:
+	var end: int = Amplitude.get_audio_clock() + int(seconds * Amplitude.get_audio_clock_rate())
+	var deadline := Time.get_ticks_msec() + 15000
+	while Amplitude.get_audio_clock() < end and Time.get_ticks_msec() < deadline:
 		await tree.process_frame
+	await _settle(tree)
 
 
 func _start_tiny() -> bool:
