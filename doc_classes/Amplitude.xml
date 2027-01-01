@@ -32,6 +32,13 @@
 				Fades the gain of [param bus] to [param gain] over [param seconds].
 			</description>
 		</method>
+		<method name="get_bus_final_gain" qualifiers="const">
+			<return type="float" />
+			<param index="0" name="bus" type="Variant" />
+			<description>
+				Returns the gain that [param bus] plays at: the gain of its asset, multiplied by the gain set with [method set_bus_gain] or [method fade_bus], its ducking, and the final gain of its parent bus. See also [method get_bus_gain].
+			</description>
+		</method>
 		<method name="get_bus_gain" qualifiers="const">
 			<return type="float" />
 			<param index="0" name="bus" type="Variant" />
@@ -58,6 +65,27 @@
 				Returns the current value of the RTPC [param rtpc].
 			</description>
 		</method>
+		<method name="get_rtpc_default" qualifiers="const">
+			<return type="float" />
+			<param index="0" name="rtpc" type="Variant" />
+			<description>
+				Returns the value that [method reset_rtpc] gives to the RTPC [param rtpc].
+			</description>
+		</method>
+		<method name="get_rtpc_max" qualifiers="const">
+			<return type="float" />
+			<param index="0" name="rtpc" type="Variant" />
+			<description>
+				Returns the highest value of the RTPC [param rtpc].
+			</description>
+		</method>
+		<method name="get_rtpc_min" qualifiers="const">
+			<return type="float" />
+			<param index="0" name="rtpc" type="Variant" />
+			<description>
+				Returns the lowest value of the RTPC [param rtpc].
+			</description>
+		</method>
 		<method name="get_switch_state" qualifiers="const">
 			<return type="int" />
 			<param index="0" name="switch" type="Variant" />
@@ -76,6 +104,13 @@
 			<param index="0" name="file" type="Variant" />
 			<description>
 				Returns [code]true[/code] when the sound bank [param file] is loaded.
+			</description>
+		</method>
+		<method name="is_bus_muted" qualifiers="const">
+			<return type="bool" />
+			<param index="0" name="bus" type="Variant" />
+			<description>
+				Returns [code]true[/code] when [param bus] was muted with [method set_bus_mute].
 			</description>
 		</method>
 		<method name="is_muted" qualifiers="const">

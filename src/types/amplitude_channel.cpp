@@ -25,6 +25,7 @@ namespace am = SparkyStudios::Audio::Amplitude;
 using amplitude_godot::AmplitudeService;
 using amplitude_godot::CallbackState;
 using amplitude_godot::to_ms;
+using amplitude_godot::to_seconds;
 
 namespace godot {
 
@@ -54,7 +55,9 @@ void AmplitudeChannel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_gain", "gain"), &AmplitudeChannel::set_gain);
 	ClassDB::bind_method(D_METHOD("get_gain"), &AmplitudeChannel::get_gain);
 	ClassDB::bind_method(D_METHOD("set_position", "position"), &AmplitudeChannel::set_position);
+	ClassDB::bind_method(D_METHOD("get_position"), &AmplitudeChannel::get_position);
 	ClassDB::bind_method(D_METHOD("set_playback_position", "seconds"), &AmplitudeChannel::set_playback_position);
+	ClassDB::bind_method(D_METHOD("get_playback_position"), &AmplitudeChannel::get_playback_position);
 
 	BIND_ENUM_CONSTANT(STOPPED);
 	BIND_ENUM_CONSTANT(PLAYING);
@@ -204,10 +207,18 @@ void AmplitudeChannel::set_position(const Variant &position) {
 	}
 }
 
+Vector3 AmplitudeChannel::get_position() const {
+	return is_valid() ? amplitude_godot::to_godot_position(_channel.GetLocation(), AmplitudeService::get().config().units_per_meter) : Vector3();
+}
+
 void AmplitudeChannel::set_playback_position(double seconds) {
 	if (check() && !_channel.SetPlaybackPosition(to_ms(seconds))) {
 		UtilityFunctions::push_warning("[Amplitude] AmplitudeChannel.set_playback_position() was rejected by the engine");
 	}
+}
+
+double AmplitudeChannel::get_playback_position() const {
+	return is_valid() ? to_seconds(_channel.GetPlaybackPosition()) : 0.0;
 }
 
 } // namespace godot

@@ -83,12 +83,18 @@ public:
 	void set_rtpc(const Variant &p_rtpc, float p_value);
 	float get_rtpc(const Variant &p_rtpc) const;
 	void reset_rtpc(const Variant &p_rtpc);
+	float get_rtpc_min(const Variant &p_rtpc) const;
+	float get_rtpc_max(const Variant &p_rtpc) const;
+	float get_rtpc_default(const Variant &p_rtpc) const;
 	void set_switch_state(const Variant &p_switch, const Variant &p_state);
 	int64_t get_switch_state(const Variant &p_switch) const;
 	void set_bus_gain(const Variant &p_bus, float p_gain);
 	float get_bus_gain(const Variant &p_bus) const;
+	/// The gain the bus plays at: its own gain, fades and ducking, times the final gain of its parent.
+	float get_bus_final_gain(const Variant &p_bus) const;
 	void fade_bus(const Variant &p_bus, float p_gain, double p_seconds);
 	void set_bus_mute(const Variant &p_bus, bool p_mute);
+	bool is_bus_muted(const Variant &p_bus) const;
 
 	// AmplitudeService::Client
 	void on_engine_started() override;

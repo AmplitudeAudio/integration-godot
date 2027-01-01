@@ -23,4 +23,8 @@ inline SparkyStudios::Audio::Amplitude::AmTime to_ms(double p_seconds) {
 	return static_cast<SparkyStudios::Audio::Amplitude::AmTime>(!(p_seconds > 0.0) ? 0.0 : p_seconds * 1000.0);
 }
 
+inline double to_seconds(SparkyStudios::Audio::Amplitude::AmTime p_ms) {
+	return static_cast<double>(p_ms) / 1000.0;
+}
+
 } // namespace amplitude_godot

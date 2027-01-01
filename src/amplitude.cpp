@@ -103,12 +103,17 @@ void Amplitude::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_rtpc", "rtpc", "value"), &Amplitude::set_rtpc);
 	ClassDB::bind_method(D_METHOD("get_rtpc", "rtpc"), &Amplitude::get_rtpc);
 	ClassDB::bind_method(D_METHOD("reset_rtpc", "rtpc"), &Amplitude::reset_rtpc);
+	ClassDB::bind_method(D_METHOD("get_rtpc_min", "rtpc"), &Amplitude::get_rtpc_min);
+	ClassDB::bind_method(D_METHOD("get_rtpc_max", "rtpc"), &Amplitude::get_rtpc_max);
+	ClassDB::bind_method(D_METHOD("get_rtpc_default", "rtpc"), &Amplitude::get_rtpc_default);
 	ClassDB::bind_method(D_METHOD("set_switch_state", "switch", "state"), &Amplitude::set_switch_state);
 	ClassDB::bind_method(D_METHOD("get_switch_state", "switch"), &Amplitude::get_switch_state);
 	ClassDB::bind_method(D_METHOD("set_bus_gain", "bus", "gain"), &Amplitude::set_bus_gain);
 	ClassDB::bind_method(D_METHOD("get_bus_gain", "bus"), &Amplitude::get_bus_gain);
+	ClassDB::bind_method(D_METHOD("get_bus_final_gain", "bus"), &Amplitude::get_bus_final_gain);
 	ClassDB::bind_method(D_METHOD("fade_bus", "bus", "gain", "seconds"), &Amplitude::fade_bus);
 	ClassDB::bind_method(D_METHOD("set_bus_mute", "bus", "mute"), &Amplitude::set_bus_mute);
+	ClassDB::bind_method(D_METHOD("is_bus_muted", "bus"), &Amplitude::is_bus_muted);
 
 	ADD_SIGNAL(MethodInfo("engine_started"));
 	ADD_SIGNAL(MethodInfo("engine_stopping"));
@@ -298,6 +303,18 @@ const am::SwitchState *find_switch_state(am::SwitchHandle p_switch, const Varian
 	return nullptr;
 }
 
+/// The RTPC of a script argument; null when it does not resolve (the error is already logged).
+am::RtpcHandle find_rtpc(const Variant &p_rtpc) {
+	const Ref<AmplitudeRtpcRef> ref = AmplitudeRtpcRef::from_variant(p_rtpc);
+	return ref.is_valid() ? amplitude_refs::resolve_rtpc(*ref.ptr()) : nullptr;
+}
+
+/// The bus of a script argument; invalid when it does not resolve (the error is already logged).
+am::Bus find_bus(const Variant &p_bus) {
+	const Ref<AmplitudeBusRef> ref = AmplitudeBusRef::from_variant(p_bus);
+	return ref.is_valid() ? amplitude_refs::resolve_bus(*ref.ptr()) : am::Bus();
+}
+
 } // namespace
 
 Ref<AmplitudeChannel> Amplitude::play(const Variant &p_sound, const Variant &p_position, float p_gain) {
@@ -412,24 +429,13 @@ void Amplitude::set_rtpc(const Variant &p_rtpc, float p_value) {
 	if (!require_running("set_rtpc")) {
 		return;
 	}
-	const Ref<AmplitudeRtpcRef> ref = AmplitudeRtpcRef::from_variant(p_rtpc);
-	if (ref.is_null()) {
-		return;
-	}
-	if (const am::RtpcHandle rtpc = amplitude_refs::resolve_rtpc(*ref.ptr())) {
+	if (const am::RtpcHandle rtpc = find_rtpc(p_rtpc)) {
 		rtpc->SetValue(p_value);
 	}
 }
 
 float Amplitude::get_rtpc(const Variant &p_rtpc) const {
-	if (!require_running("get_rtpc")) {
-		return 0.0f;
-	}
-	const Ref<AmplitudeRtpcRef> ref = AmplitudeRtpcRef::from_variant(p_rtpc);
-	if (ref.is_null()) {
-		return 0.0f;
-	}
-	const am::RtpcHandle rtpc = amplitude_refs::resolve_rtpc(*ref.ptr());
+	const am::RtpcHandle rtpc = require_running("get_rtpc") ? find_rtpc(p_rtpc) : nullptr;
 	return rtpc != nullptr ? static_cast<float>(rtpc->GetValue()) : 0.0f;
 }
 
@@ -437,13 +443,24 @@ void Amplitude::reset_rtpc(const Variant &p_rtpc) {
 	if (!require_running("reset_rtpc")) {
 		return;
 	}
-	const Ref<AmplitudeRtpcRef> ref = AmplitudeRtpcRef::from_variant(p_rtpc);
-	if (ref.is_null()) {
-		return;
-	}
-	if (const am::RtpcHandle rtpc = amplitude_refs::resolve_rtpc(*ref.ptr())) {
+	if (const am::RtpcHandle rtpc = find_rtpc(p_rtpc)) {
 		rtpc->Reset();
 	}
+}
+
+float Amplitude::get_rtpc_min(const Variant &p_rtpc) const {
+	const am::RtpcHandle rtpc = require_running("get_rtpc_min") ? find_rtpc(p_rtpc) : nullptr;
+	return rtpc != nullptr ? static_cast<float>(rtpc->GetMinValue()) : 0.0f;
+}
+
+float Amplitude::get_rtpc_max(const Variant &p_rtpc) const {
+	const am::RtpcHandle rtpc = require_running("get_rtpc_max") ? find_rtpc(p_rtpc) : nullptr;
+	return rtpc != nullptr ? static_cast<float>(rtpc->GetMaxValue()) : 0.0f;
+}
+
+float Amplitude::get_rtpc_default(const Variant &p_rtpc) const {
+	const am::RtpcHandle rtpc = require_running("get_rtpc_default") ? find_rtpc(p_rtpc) : nullptr;
+	return rtpc != nullptr ? static_cast<float>(rtpc->GetDefaultValue()) : 0.0f;
 }
 
 void Amplitude::set_switch_state(const Variant &p_switch, const Variant &p_state) {
@@ -479,36 +496,26 @@ void Amplitude::set_bus_gain(const Variant &p_bus, float p_gain) {
 	if (!require_running("set_bus_gain")) {
 		return;
 	}
-	const Ref<AmplitudeBusRef> ref = AmplitudeBusRef::from_variant(p_bus);
-	if (ref.is_null()) {
-		return;
-	}
-	if (const am::Bus bus = amplitude_refs::resolve_bus(*ref.ptr()); bus.Valid()) {
+	if (const am::Bus bus = find_bus(p_bus); bus.Valid()) {
 		bus.SetGain(p_gain);
 	}
 }
 
 float Amplitude::get_bus_gain(const Variant &p_bus) const {
-	if (!require_running("get_bus_gain")) {
-		return 0.0f;
-	}
-	const Ref<AmplitudeBusRef> ref = AmplitudeBusRef::from_variant(p_bus);
-	if (ref.is_null()) {
-		return 0.0f;
-	}
-	const am::Bus bus = amplitude_refs::resolve_bus(*ref.ptr());
+	const am::Bus bus = require_running("get_bus_gain") ? find_bus(p_bus) : am::Bus();
 	return bus.Valid() ? bus.GetGain() : 0.0f;
+}
+
+float Amplitude::get_bus_final_gain(const Variant &p_bus) const {
+	const am::Bus bus = require_running("get_bus_final_gain") ? find_bus(p_bus) : am::Bus();
+	return bus.Valid() ? bus.GetFinalGain() : 0.0f;
 }
 
 void Amplitude::fade_bus(const Variant &p_bus, float p_gain, double p_seconds) {
 	if (!require_running("fade_bus")) {
 		return;
 	}
-	const Ref<AmplitudeBusRef> ref = AmplitudeBusRef::from_variant(p_bus);
-	if (ref.is_null()) {
-		return;
-	}
-	if (const am::Bus bus = amplitude_refs::resolve_bus(*ref.ptr()); bus.Valid()) {
+	if (const am::Bus bus = find_bus(p_bus); bus.Valid()) {
 		bus.FadeTo(p_gain, amplitude_godot::to_ms(p_seconds));
 	}
 }
@@ -517,13 +524,14 @@ void Amplitude::set_bus_mute(const Variant &p_bus, bool p_mute) {
 	if (!require_running("set_bus_mute")) {
 		return;
 	}
-	const Ref<AmplitudeBusRef> ref = AmplitudeBusRef::from_variant(p_bus);
-	if (ref.is_null()) {
-		return;
-	}
-	if (const am::Bus bus = amplitude_refs::resolve_bus(*ref.ptr()); bus.Valid()) {
+	if (const am::Bus bus = find_bus(p_bus); bus.Valid()) {
 		bus.SetMute(p_mute);
 	}
+}
+
+bool Amplitude::is_bus_muted(const Variant &p_bus) const {
+	const am::Bus bus = require_running("is_bus_muted") ? find_bus(p_bus) : am::Bus();
+	return bus.Valid() && bus.IsMuted();
 }
 
 String Amplitude::get_file_system_kind() const {

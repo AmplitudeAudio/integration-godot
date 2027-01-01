@@ -92,7 +92,12 @@ public:
 	float get_gain() const;
 	/// A Vector2 (mapped to Vector3(x, 0, y)) or a Vector3 in Godot space.
 	void set_position(const Variant &position);
+	/// Godot space, scene units. Zero once the channel has ended.
+	Vector3 get_position() const;
 	void set_playback_position(double seconds);
+	/// Seconds. Zero once the channel has ended, and for a channel without a single position (several sounds at once,
+	/// or separate instances).
+	double get_playback_position() const;
 
 	/// The wrapped SDK channel. Only use it while is_valid() is true.
 	const SparkyStudios::Audio::Amplitude::Channel &sdk() const { return _channel; }

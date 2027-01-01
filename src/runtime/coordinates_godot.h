@@ -25,6 +25,11 @@ inline SparkyStudios::Audio::Amplitude::AmVector3 to_am_position(const godot::Ve
 	return to_am_position(p_position.x, p_position.y, p_position.z, p_units_per_meter);
 }
 
+inline godot::Vector3 to_godot_position(const SparkyStudios::Audio::Amplitude::AmVector3 &p_position, float p_units_per_meter) {
+	const SparkyStudios::Audio::Amplitude::AmVector3 v = from_am_position(p_position, p_units_per_meter);
+	return godot::Vector3(v[0], v[1], v[2]);
+}
+
 inline SparkyStudios::Audio::Amplitude::Orientation to_am_orientation(const godot::Basis &p_basis) {
 	const godot::Vector3 forward = -p_basis.get_column(2);
 	const godot::Vector3 up = p_basis.get_column(1);
