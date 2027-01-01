@@ -6,8 +6,9 @@ var skipped := false
 
 func run(tree) -> bool:
 	var base := ProjectSettings.globalize_path("user://index_cycle_test")
-	var sounds := base.path_join("sounds")
-	var link := sounds.path_join("loop")
+	# Short names: Windows stops at 260 characters, which would come before the limit of 32 levels.
+	var sounds := base.path_join("s")
+	var link := sounds.path_join("l")
 	DirAccess.make_dir_recursive_absolute(sounds)
 	var access := DirAccess.open(base)
 	if access == null or access.create_link(base, link) != OK:
