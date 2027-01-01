@@ -137,6 +137,13 @@
 				Returns [code]true[/code] when the engine is paused.
 			</description>
 		</method>
+		<method name="is_plugin_registered" qualifiers="const">
+			<return type="bool" />
+			<param index="0" name="name" type="String" />
+			<description>
+				Returns [code]true[/code] when the SDK plugin [param name] is registered, whether it was loaded from [code]amplitude_audio/engine/plugins[/code] or linked into the extension. [param name] is the name the plugin gives itself, which can differ from its file name. Returns [code]false[/code] while the engine is stopped.
+			</description>
+		</method>
 		<method name="is_running" qualifiers="const">
 			<return type="bool" />
 			<description>

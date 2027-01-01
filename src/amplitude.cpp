@@ -95,6 +95,7 @@ void Amplitude::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("has_listener"), &Amplitude::has_listener);
 
 	ClassDB::bind_method(D_METHOD("get_file_system_kind"), &Amplitude::get_file_system_kind);
+	ClassDB::bind_method(D_METHOD("is_plugin_registered", "name"), &Amplitude::is_plugin_registered);
 
 	ClassDB::bind_method(D_METHOD("play", "sound", "position", "gain"), &Amplitude::play, DEFVAL(Variant()), DEFVAL(1.0f));
 	ClassDB::bind_method(D_METHOD("play_on", "sound", "node", "gain"), &Amplitude::play_on, DEFVAL(1.0f));
@@ -546,6 +547,10 @@ bool Amplitude::is_bus_muted(const Variant &p_bus) const {
 
 String Amplitude::get_file_system_kind() const {
 	return String(AmplitudeService::get().file_system_kind());
+}
+
+bool Amplitude::is_plugin_registered(const String &p_name) const {
+	return AmplitudeService::get().is_running() && am::Engine::IsPluginRegistered(to_std(p_name));
 }
 
 void Amplitude::on_engine_started() {

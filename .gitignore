@@ -45,6 +45,9 @@ src/gen/
 sdk/
 .DS_Store
 
+# Python
+__pycache__/
+
 # CLangd cache
 .cache/
 

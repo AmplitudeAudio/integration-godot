@@ -323,7 +323,10 @@ godot::Error AmplitudeService::startup(const AmplitudeConfig &cfg) {
 	}
 	stage = Stage::Extensions;
 
-	// 6. Plugins.
+	// 6. Plugins: the ones linked into this library (the static_plugins build option), then the shared libraries.
+	if (!am::Engine::RegisterStaticPlugins()) {
+		godot::UtilityFunctions::push_error("[Amplitude] failed to register a static plugin");
+	}
 #if !defined(AM_PLUGINS_UNSUPPORTED)
 	for (const am::AmOsString &path : default_plugin_search_paths()) {
 		am::Engine::AddPluginSearchPath(path);
@@ -343,7 +346,7 @@ godot::Error AmplitudeService::startup(const AmplitudeConfig &cfg) {
 		}
 	}
 	for (const std::string &name : m_config.plugins) {
-		// A missing codec plugin only limits which formats can be decoded: log it and carry on.
+		// A missing plugin only limits what it would add, such as a codec: log it and carry on.
 		if (am::Engine::LoadPlugin(godot::to_os_string(to_godot(plugin_library_name(name, kDebugBuild)))) == nullptr) {
 			godot::UtilityFunctions::push_error(godot::String("[Amplitude] failed to load plugin: ") + to_godot(name));
 		}

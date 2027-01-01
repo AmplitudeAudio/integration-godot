@@ -72,6 +72,8 @@ public:
 	bool has_listener() const;
 
 	String get_file_system_kind() const;
+	/// True when the SDK plugin with that name (from its descriptor) is registered. Quiet, and false, while stopped.
+	bool is_plugin_registered(const String &p_name) const;
 
 	// Playback. Every reference parameter is a reference resource, a String name or an int id.
 	/// p_position: null (global entity), Vector2 (depth 0) or Vector3.

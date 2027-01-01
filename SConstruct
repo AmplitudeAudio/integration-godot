@@ -1,6 +1,11 @@
 #!/usr/bin/env python
 import os
 import shutil
+import sys
+
+sys.path.insert(0, Dir("#tools").abspath)
+
+from sdk_libraries import parse_static_plugins, select_sdk_libraries, static_plugins_source
 
 PLUGIN_NAME = "libamplitudeaudio"
 ADDON_DIR = "demo/addons/AmplitudeAudio"
@@ -138,6 +143,12 @@ opts = Variables([], ARGUMENTS)
 opts.Add("am_sdk_path", "Path to an installed Amplitude Audio SDK", os.environ.get("AM_SDK_PATH", ""))
 opts.Add(EnumVariable("tests", "Build the unit-test program instead of the extension", "no", ["yes", "no"]))
 opts.Add(EnumVariable("coverage", "Instrument the unit-test program with gcov (tests=yes only)", "no", ["yes", "no"]))
+opts.Add(
+    "static_plugins",
+    "SDK plugins to link into the extension: <Name>:<static library>[,<Name>:<static library>...], where <Name> is the "
+    "identifier the plugin gives to AM_DEFINE_PLUGIN. A .cpp file is built into a library first",
+    "",
+)
 opts.Update(env)
 Help(opts.GenerateHelpText(env))
 
@@ -230,6 +241,37 @@ if target == "editor":
     # Class reference docs (doc_classes/*.xml) are embedded in editor builds for Godot's built-in help.
     sources.append(env.GodotCPPDocData("src/gen/doc_data.gen.cpp", source=Glob("doc_classes/*.xml")))
 
+try:
+    static_plugins = parse_static_plugins(env["static_plugins"])
+except ValueError as e:
+    print(e)
+    Exit(1)
+
+if static_plugins:
+
+    def write_static_plugins(target, source, env):
+        with open(str(target[0]), "w") as f:
+            f.write(source[0].get_contents().decode("utf-8"))
+        return None
+
+    # Without these references the linker would drop the plugins: nothing else names them.
+    sources += env.SharedObject(
+        env.Command(
+            "src/gen/static_plugins.gen.cpp", Value(static_plugins_source(static_plugins)), write_static_plugins
+        )
+    )
+
+    def static_plugin_library(name, path):
+        """Link a library as it is; build a source file into one first (tests/static_plugin)."""
+        if not path.endswith(".cpp"):
+            return File(path)
+        plugin_env = env.Clone()
+        plugin_env.Append(CPPDEFINES=["AM_BUILDSYSTEM_STATIC_PLUGIN"])
+        built = "src/gen/{}.{}.{}".format(name, platform, target)
+        return plugin_env.StaticLibrary(built, plugin_env.SharedObject(built, path))
+
+    env.Append(LIBS=[static_plugin_library(name, path) for name, path in static_plugins])
+
 ext = {"windows": "dll", "linux": "so", "android": "so"}.get(platform)
 # Every platform keeps one folder per architecture: the extension, the SDK shared library and the
 # plugins of different archs must never overwrite each other (e.g. android arm64 vs x86_64).
@@ -290,20 +332,17 @@ else:
 
     def copy_sdk_libs(target, source, env):
         os.makedirs(bin_dir, exist_ok=True)
-        if not link_sdk_statically:
-            shutil.copy(os.path.join(sdk_lib_dir, sdk_shared_file(platform, sdk_lib_name)), bin_dir)
-        plugins_dir = os.path.join(am_sdk_path, "lib", sdk_dir, "plugins")
-        if platform != "ios" and os.path.isdir(plugins_dir):
-            # Codec plugins sit next to the binary: the service's plugin search path is the
-            # bin/<platform>/<arch> folder in the editor and the executable folder in exports.
-            # Only copy the plugins of this build's config (debug plugins carry a "_d" suffix), so
-            # debug and release plugins never mix: the .gdextension lists both name sets.
-            want_debug = sdk_lib_name.endswith("_d")
-            for entry in os.listdir(plugins_dir):
-                entry_path = os.path.join(plugins_dir, entry)
-                is_debug_plugin = os.path.splitext(entry)[0].endswith("_d")
-                if os.path.isfile(entry_path) and is_debug_plugin == want_debug:
-                    shutil.copy(entry_path, bin_dir)
+        if link_sdk_statically:
+            return None
+        # The SDK installs its engine, its plugins and the libraries the plugins need in one folder. They all sit next
+        # to the binary: the service's plugin search path is the bin/<platform>/<arch> folder in the editor and the
+        # executable folder in exports.
+        for name in select_sdk_libraries(os.listdir(sdk_lib_dir), sdk_lib_name.endswith("_d")):
+            copied = os.path.join(bin_dir, name)
+            if os.path.lexists(copied):
+                os.remove(copied)
+            # Keeps libfoo.1.dylib -> libfoo.1.2.dylib as a link.
+            shutil.copy(os.path.join(sdk_lib_dir, name), copied, follow_symlinks=False)
         return None
 
     def write_info_plist(target, source, env):
