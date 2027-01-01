@@ -58,6 +58,9 @@ private:
 	void sync_private_entity();
 	/// _process runs only while the private entity exists.
 	void update_process();
+	/// Triggers as trigger_on asks: once the banks that are loading are ready.
+	void autotrigger();
+	void post_deferred_triggers();
 
 protected:
 	static void _bind_methods();
@@ -130,6 +133,9 @@ private:
 	void sync_private_entity();
 	/// _process runs only while the private entity exists.
 	void update_process();
+	/// Triggers as trigger_on asks: once the banks that are loading are ready.
+	void autotrigger();
+	void post_deferred_triggers();
 
 protected:
 	static void _bind_methods();

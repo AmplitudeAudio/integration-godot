@@ -51,7 +51,7 @@
 			How the node computes obstruction. See the [code]OBSTRUCTION_MODE_*[/code] constants. Ignored when the node uses an ancestor [AmplitudeEntity2D] or [AmplitudeEntity3D] for its entity; the ancestor's setting applies then.
 		</member>
 		<member name="trigger_on" type="int" setter="set_trigger_on" getter="get_trigger_on" enum="AmplitudeEvent2D.TriggerOn" default="0">
-			When the event is triggered. See the [code]TRIGGER_ON_*[/code] constants.
+			When the event is triggered. See the [code]TRIGGER_ON_*[/code] constants. A node that triggers by itself first waits for the banks that are loading, such as the one of an [AmplitudeSoundBank] placed before it in the scene.
 		</member>
 	</members>
 	<signals>

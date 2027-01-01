@@ -85,6 +85,9 @@ private:
 	void sync_private_entity();
 	/// _process runs only while something needs it: the private entity or an attached POSITION channel.
 	void update_process();
+	/// Plays as play_on asks: once the banks that are loading are ready.
+	void autoplay();
+	void post_deferred_play();
 
 protected:
 	static void _bind_methods();
@@ -209,6 +212,9 @@ private:
 	void sync_private_entity();
 	/// _process runs only while something needs it: the private entity or an attached POSITION channel.
 	void update_process();
+	/// Plays as play_on asks: once the banks that are loading are ready.
+	void autoplay();
+	void post_deferred_play();
 
 protected:
 	static void _bind_methods();

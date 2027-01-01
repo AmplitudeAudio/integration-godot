@@ -138,7 +138,7 @@ void AmplitudeEmitter2D::_notification(int p_what) {
 			_registered = true;
 			AmplitudeService::get().register_client(this);
 			if (_play_on == PLAY_ON_ENTER_TREE) {
-				play();
+				autoplay();
 			}
 		} break;
 		case NOTIFICATION_TRANSFORM_CHANGED: {
@@ -147,7 +147,7 @@ void AmplitudeEmitter2D::_notification(int p_what) {
 		case NOTIFICATION_READY: {
 			_ready_done = true;
 			if (_registered && _play_on == PLAY_ON_READY) {
-				play();
+				autoplay();
 			}
 		} break;
 		case NOTIFICATION_EXIT_TREE: {
@@ -228,13 +228,27 @@ void AmplitudeEmitter2D::on_engine_started() {
 	_engine_stopping = false;
 	if (_play_pending) {
 		// Fires once, after every client has started.
-		const uint64_t id = get_instance_id();
-		AmplitudeService::get().post([id]() {
-			if (auto *self = Object::cast_to<AmplitudeEmitter2D>(ObjectDB::get_instance(id))) {
-				self->run_deferred_play();
-			}
-		});
+		post_deferred_play();
 	}
+}
+
+void AmplitudeEmitter2D::post_deferred_play() {
+	const uint64_t id = get_instance_id();
+	AmplitudeService::get().post([id]() {
+		if (auto *self = Object::cast_to<AmplitudeEmitter2D>(ObjectDB::get_instance(id))) {
+			self->run_deferred_play();
+		}
+	});
+}
+
+void AmplitudeEmitter2D::autoplay() {
+	// The sound may be in a bank that entered the tree with this node, and banks load in the background.
+	if (!Engine::get_singleton()->is_editor_hint() && AmplitudeService::get().banks().has_pending()) {
+		_play_pending = true;
+		post_deferred_play();
+		return;
+	}
+	play();
 }
 
 void AmplitudeEmitter2D::on_engine_stopping() {
@@ -255,7 +269,7 @@ void AmplitudeEmitter2D::on_engine_stopping() {
 void AmplitudeEmitter2D::run_deferred_play() {
 	if (_play_pending && is_inside_tree()) {
 		_play_pending = false;
-		play();
+		autoplay();
 	}
 }
 
@@ -579,7 +593,7 @@ void AmplitudeEmitter3D::_notification(int p_what) {
 			_registered = true;
 			AmplitudeService::get().register_client(this);
 			if (_play_on == PLAY_ON_ENTER_TREE) {
-				play();
+				autoplay();
 			}
 		} break;
 		case NOTIFICATION_TRANSFORM_CHANGED: {
@@ -590,7 +604,7 @@ void AmplitudeEmitter3D::_notification(int p_what) {
 		case NOTIFICATION_READY: {
 			_ready_done = true;
 			if (_registered && _play_on == PLAY_ON_READY) {
-				play();
+				autoplay();
 			}
 		} break;
 		case NOTIFICATION_EXIT_TREE: {
@@ -669,13 +683,27 @@ void AmplitudeEmitter3D::on_engine_started() {
 	_engine_stopping = false;
 	if (_play_pending) {
 		// Fires once, after every client has started.
-		const uint64_t id = get_instance_id();
-		AmplitudeService::get().post([id]() {
-			if (auto *self = Object::cast_to<AmplitudeEmitter3D>(ObjectDB::get_instance(id))) {
-				self->run_deferred_play();
-			}
-		});
+		post_deferred_play();
 	}
+}
+
+void AmplitudeEmitter3D::post_deferred_play() {
+	const uint64_t id = get_instance_id();
+	AmplitudeService::get().post([id]() {
+		if (auto *self = Object::cast_to<AmplitudeEmitter3D>(ObjectDB::get_instance(id))) {
+			self->run_deferred_play();
+		}
+	});
+}
+
+void AmplitudeEmitter3D::autoplay() {
+	// The sound may be in a bank that entered the tree with this node, and banks load in the background.
+	if (!Engine::get_singleton()->is_editor_hint() && AmplitudeService::get().banks().has_pending()) {
+		_play_pending = true;
+		post_deferred_play();
+		return;
+	}
+	play();
 }
 
 void AmplitudeEmitter3D::on_engine_stopping() {
@@ -696,7 +724,7 @@ void AmplitudeEmitter3D::on_engine_stopping() {
 void AmplitudeEmitter3D::run_deferred_play() {
 	if (_play_pending && is_inside_tree()) {
 		_play_pending = false;
-		play();
+		autoplay();
 	}
 }
 

@@ -117,7 +117,7 @@ Every node has a 2D and a 3D variant (suffix `2D` or `3D`), except where noted.
 | Class | Base | What it does |
 | --- | --- | --- |
 | `AmplitudeRuntimeNode` | `Node` | The autoload that starts the engine and ticks it every frame. |
-| `AmplitudeSoundBank` | `Node` | Loads a sound bank while it is in the tree. |
+| `AmplitudeSoundBank` | `Node` | Loads a sound bank while it is in the tree. Place it before the nodes that use the bank: an emitter or an event that starts by itself waits for it. A script waits for its `loaded` signal. |
 | `AmplitudeListener2D` / `3D` | `Node2D` / `Node3D` | The listener that hears the sounds. |
 | `AmplitudeEntity2D` / `3D` | `Node2D` / `Node3D` | A standalone SDK entity that follows its node. |
 | `AmplitudeEmitter2D` / `3D` | `Node2D` / `Node3D` | Plays a sound at the node, or on the entity of an ancestor entity. |
