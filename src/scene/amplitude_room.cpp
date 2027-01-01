@@ -104,8 +104,9 @@ float half(float p_size, float p_units_per_meter) {
 		} \
 	} \
 	void Class::_set_custom(RoomCore::Wall p_wall, const Ref<AmplitudeWallMaterial> &p_material) { \
-		/* Counted: one material can be on several walls of the room. */ \
-		const Callable on_changed = callable_mp(this, &Class::push); \
+		/* Counted: one material can be on several walls of the room. By name: with Visual Studio, two callable_mp() of a */ \
+		/* class with two bases may not compare equal. */ \
+		const Callable on_changed(this, "_on_material_changed"); \
 		if (const Ref<AmplitudeWallMaterial> old = _core.custom_material(p_wall); old.is_valid()) { \
 			old->disconnect("changed", on_changed); \
 		} \
@@ -160,6 +161,7 @@ float half(float p_size, float p_units_per_meter) {
 	AMPLITUDE_ROOM_BIND_WALL(Class, back_wall) \
 	ClassDB::bind_method(D_METHOD("is_valid"), &Class::is_valid); \
 	ClassDB::bind_method(D_METHOD("get_room_id"), &Class::get_room_id); \
+	ClassDB::bind_method(D_METHOD("_on_material_changed"), &Class::push); \
 	ClassDB::bind_method(D_METHOD("_get_configuration_warnings_for_tests"), &Class::_get_configuration_warnings); \
 	ClassDB::bind_method(D_METHOD("_get_wall_absorption_for_tests", "wall"), &Class::get_wall_absorption_for_tests); \
 	BIND_ENUM_CONSTANT(WALL_MATERIAL_TRANSPARENT); \

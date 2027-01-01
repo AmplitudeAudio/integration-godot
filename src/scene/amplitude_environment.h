@@ -46,7 +46,6 @@ private:
 	bool _registered = false;
 	bool _effect_warned = false;
 
-	void _on_bank_loaded(const String &p_file);
 	void _refresh_effect();
 	void _disconnect_bank_signal();
 
@@ -79,6 +78,8 @@ public:
 	bool is_valid() const { return _core.valid(); }
 	int64_t get_environment_id() const { return static_cast<int64_t>(_core.id()); }
 	Dictionary get_spatial_state_for_tests() const;
+	/// Target of the singleton's bank_loaded signal: connected by name, so it has to be bound.
+	void _on_bank_loaded(const String &p_file);
 
 	void push();
 };
@@ -102,7 +103,6 @@ private:
 	bool _registered = false;
 	bool _effect_warned = false;
 
-	void _on_bank_loaded(const String &p_file);
 	void _refresh_effect();
 	void _disconnect_bank_signal();
 
@@ -137,6 +137,8 @@ public:
 	bool is_valid() const { return _core.valid(); }
 	int64_t get_environment_id() const { return static_cast<int64_t>(_core.id()); }
 	Dictionary get_spatial_state_for_tests() const;
+	/// Target of the singleton's bank_loaded signal: connected by name, so it has to be bound.
+	void _on_bank_loaded(const String &p_file);
 
 	void push();
 

@@ -17,6 +17,11 @@ func _effect(id: int) -> AmplitudeEffectRef:
 	return ref
 
 
+## How many times the environment waits for a bank.
+func _waits(env: Object) -> int:
+	return Amplitude.get_signal_connection_list("bank_loaded").filter(func(c: Dictionary) -> bool: return c.callable.get_object() == env).size()
+
+
 func run(tree) -> bool:
 	if Amplitude.start() != OK:
 		reason = "start() failed"
@@ -36,6 +41,15 @@ func run(tree) -> bool:
 	print("EXPECT_WARNINGS_END")
 	if env._get_spatial_state_for_tests().effect_id != 0:
 		reason = "the stale effect stayed after the swap (effect_id=%s)" % env._get_spatial_state_for_tests().effect_id
+		return false
+	if _waits(env) != 1:
+		reason = "the environment should wait for a bank once, got %d" % _waits(env)
+		return false
+
+	# Back to an effect that resolves: nothing to wait for.
+	env.effect = _effect(LPF)
+	if _waits(env) != 0:
+		reason = "the environment still waits for a bank (%d)" % _waits(env)
 		return false
 	env.free()
 	await _frames(tree, 2)

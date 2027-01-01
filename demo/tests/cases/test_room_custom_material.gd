@@ -85,6 +85,9 @@ func _check_room(tree, room: Node) -> bool:
 	if not _same(room._get_wall_absorption_for_tests(LEFT), GYPSUM):
 		reason = "%s: a replaced material should not reach the room any more" % label
 		return false
+	if material.get_signal_connection_list("changed").size() != 0:
+		reason = "%s: the room should not listen to a replaced material" % label
+		return false
 
 	# One material on two walls: taking it off one leaves the other following its edits.
 	room.right_wall = room.WALL_MATERIAL_CUSTOM

@@ -105,10 +105,12 @@ void bind_shared(const char *p_length_hint) {
 	ClassDB::add_property(T::get_class_static(), PropertyInfo(Variant::OBJECT, "effect", PROPERTY_HINT_RESOURCE_TYPE, "AmplitudeEffectRef"), "set_effect", "get_effect");
 	ClassDB::bind_method(D_METHOD("is_valid"), &T::is_valid);
 	ClassDB::bind_method(D_METHOD("get_environment_id"), &T::get_environment_id);
+	ClassDB::bind_method(D_METHOD("_on_bank_loaded", "file"), &T::_on_bank_loaded);
 	ClassDB::bind_method(D_METHOD("_get_spatial_state_for_tests"), &T::get_spatial_state_for_tests);
 }
 
-/// Connects or disconnects the singleton's bank_loaded signal to the node's retry.
+/// Connects or disconnects the singleton's bank_loaded signal to the node's retry. The callable is by name: with Visual
+/// Studio, a method pointer of a class with two bases has padding, and two callable_mp() of it may not compare equal.
 void set_bank_signal(const Callable &p_callable, bool p_connected) {
 	Amplitude *singleton = Amplitude::get_singleton();
 	if (singleton == nullptr) {
@@ -209,11 +211,11 @@ void AmplitudeEnvironment3D::_refresh_effect() {
 	if (!_core.valid()) {
 		return;
 	}
-	set_bank_signal(callable_mp(this, &AmplitudeEnvironment3D::_on_bank_loaded), apply_effect_or_wait(_core, _effect_warned));
+	set_bank_signal(Callable(this, "_on_bank_loaded"), apply_effect_or_wait(_core, _effect_warned));
 }
 
 void AmplitudeEnvironment3D::_disconnect_bank_signal() {
-	set_bank_signal(callable_mp(this, &AmplitudeEnvironment3D::_on_bank_loaded), false);
+	set_bank_signal(Callable(this, "_on_bank_loaded"), false);
 }
 
 void AmplitudeEnvironment3D::push() {
@@ -398,11 +400,11 @@ void AmplitudeEnvironment2D::_refresh_effect() {
 	if (!_core.valid()) {
 		return;
 	}
-	set_bank_signal(callable_mp(this, &AmplitudeEnvironment2D::_on_bank_loaded), apply_effect_or_wait(_core, _effect_warned));
+	set_bank_signal(Callable(this, "_on_bank_loaded"), apply_effect_or_wait(_core, _effect_warned));
 }
 
 void AmplitudeEnvironment2D::_disconnect_bank_signal() {
-	set_bank_signal(callable_mp(this, &AmplitudeEnvironment2D::_on_bank_loaded), false);
+	set_bank_signal(Callable(this, "_on_bank_loaded"), false);
 }
 
 void AmplitudeEnvironment2D::push() {
