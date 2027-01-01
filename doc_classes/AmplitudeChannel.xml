@@ -42,15 +42,28 @@
 		<method name="pause">
 			<return type="void" />
 			<param index="0" name="fade" type="float" default="0.0" />
+			<param index="1" name="clock" type="int" default="-1" />
 			<description>
-				Pauses the sound, fading out over [param fade] seconds.
+				Pauses the sound, fading out over [param fade] seconds. With a [param clock], the fade begins at that frame of [method Amplitude.get_audio_clock]; a negative value means now.
 			</description>
 		</method>
 		<method name="resume">
 			<return type="void" />
 			<param index="0" name="fade" type="float" default="0.0" />
+			<param index="1" name="clock" type="int" default="-1" />
 			<description>
-				Resumes the sound, fading in over [param fade] seconds.
+				Resumes the sound, fading in over [param fade] seconds. With a [param clock], the fade begins at that frame of [method Amplitude.get_audio_clock]; a negative value means now. [signal resumed] is emitted right after the call, even when the sound resumes later.
+			</description>
+		</method>
+		<method name="schedule_start">
+			<return type="bool" />
+			<param index="0" name="clock" type="int" />
+			<description>
+				Starts the sound at the frame [param clock] of [method Amplitude.get_audio_clock]. Call it right after [method Amplitude.play] or [method Amplitude.play_on], in the same frame. A clock in the past starts the sound as soon as possible. Returns [code]false[/code] when the sound has already started; it then plays on.
+				[codeblock]
+				var channel := Amplitude.play("drums")
+				channel.schedule_start(Amplitude.get_audio_clock() + Amplitude.get_audio_clock_rate() / 2)
+				[/codeblock]
 			</description>
 		</method>
 		<method name="set_gain">
@@ -63,8 +76,9 @@
 		<method name="set_playback_position">
 			<return type="void" />
 			<param index="0" name="seconds" type="float" />
+			<param index="1" name="clock" type="int" default="-1" />
 			<description>
-				Seeks the sound to [param seconds].
+				Seeks the sound to [param seconds]. With a [param clock], the sound plays on and seeks at that frame of [method Amplitude.get_audio_clock]; a negative value means now.
 			</description>
 		</method>
 		<method name="set_position">
@@ -77,8 +91,9 @@
 		<method name="stop">
 			<return type="void" />
 			<param index="0" name="fade" type="float" default="0.0" />
+			<param index="1" name="clock" type="int" default="-1" />
 			<description>
-				Stops the sound, fading out over [param fade] seconds.
+				Stops the sound, fading out over [param fade] seconds. With a [param clock], the fade begins at that frame of [method Amplitude.get_audio_clock]; a negative value means now.
 			</description>
 		</method>
 	</methods>

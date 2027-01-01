@@ -47,16 +47,17 @@ constexpr EventMapping kEvents[] = {
 } // namespace
 
 void AmplitudeChannel::_bind_methods() {
-	ClassDB::bind_method(D_METHOD("stop", "fade"), &AmplitudeChannel::stop, DEFVAL(0.0));
-	ClassDB::bind_method(D_METHOD("pause", "fade"), &AmplitudeChannel::pause, DEFVAL(0.0));
-	ClassDB::bind_method(D_METHOD("resume", "fade"), &AmplitudeChannel::resume, DEFVAL(0.0));
+	ClassDB::bind_method(D_METHOD("stop", "fade", "clock"), &AmplitudeChannel::stop, DEFVAL(0.0), DEFVAL(-1));
+	ClassDB::bind_method(D_METHOD("pause", "fade", "clock"), &AmplitudeChannel::pause, DEFVAL(0.0), DEFVAL(-1));
+	ClassDB::bind_method(D_METHOD("resume", "fade", "clock"), &AmplitudeChannel::resume, DEFVAL(0.0), DEFVAL(-1));
+	ClassDB::bind_method(D_METHOD("schedule_start", "clock"), &AmplitudeChannel::schedule_start);
 	ClassDB::bind_method(D_METHOD("is_valid"), &AmplitudeChannel::is_valid);
 	ClassDB::bind_method(D_METHOD("get_state"), &AmplitudeChannel::get_state);
 	ClassDB::bind_method(D_METHOD("set_gain", "gain"), &AmplitudeChannel::set_gain);
 	ClassDB::bind_method(D_METHOD("get_gain"), &AmplitudeChannel::get_gain);
 	ClassDB::bind_method(D_METHOD("set_position", "position"), &AmplitudeChannel::set_position);
 	ClassDB::bind_method(D_METHOD("get_position"), &AmplitudeChannel::get_position);
-	ClassDB::bind_method(D_METHOD("set_playback_position", "seconds"), &AmplitudeChannel::set_playback_position);
+	ClassDB::bind_method(D_METHOD("set_playback_position", "seconds", "clock"), &AmplitudeChannel::set_playback_position, DEFVAL(-1));
 	ClassDB::bind_method(D_METHOD("get_playback_position"), &AmplitudeChannel::get_playback_position);
 
 	BIND_ENUM_CONSTANT(STOPPED);
@@ -151,22 +152,42 @@ bool AmplitudeChannel::check() const {
 	return false;
 }
 
-void AmplitudeChannel::stop(double fade) {
-	if (check()) {
+void AmplitudeChannel::stop(double fade, int64_t clock) {
+	if (!check()) {
+		return;
+	}
+	if (clock < 0) {
 		_channel.Stop(to_ms(fade));
+	} else {
+		_channel.Stop(to_ms(fade), static_cast<am::AmUInt64>(clock));
 	}
 }
 
-void AmplitudeChannel::pause(double fade) {
-	if (check()) {
+void AmplitudeChannel::pause(double fade, int64_t clock) {
+	if (!check()) {
+		return;
+	}
+	if (clock < 0) {
 		_channel.Pause(to_ms(fade));
+	} else {
+		_channel.Pause(to_ms(fade), static_cast<am::AmUInt64>(clock));
 	}
 }
 
-void AmplitudeChannel::resume(double fade) {
-	if (check()) {
-		_channel.Resume(to_ms(fade));
+void AmplitudeChannel::resume(double fade, int64_t clock) {
+	if (!check()) {
+		return;
 	}
+	if (clock < 0) {
+		_channel.Resume(to_ms(fade));
+	} else {
+		_channel.Resume(to_ms(fade), static_cast<am::AmUInt64>(clock));
+	}
+}
+
+bool AmplitudeChannel::schedule_start(int64_t clock) {
+	// A frame in the past starts the sound as soon as possible, so a negative one does too.
+	return check() && _channel.ScheduleStart(static_cast<am::AmUInt64>(clock < 0 ? 0 : clock));
 }
 
 AmplitudeChannel::State AmplitudeChannel::get_state() const {
@@ -211,8 +232,12 @@ Vector3 AmplitudeChannel::get_position() const {
 	return is_valid() ? amplitude_godot::to_godot_position(_channel.GetLocation(), AmplitudeService::get().config().units_per_meter) : Vector3();
 }
 
-void AmplitudeChannel::set_playback_position(double seconds) {
-	if (check() && !_channel.SetPlaybackPosition(to_ms(seconds))) {
+void AmplitudeChannel::set_playback_position(double seconds, int64_t clock) {
+	if (!check()) {
+		return;
+	}
+	const bool accepted = clock < 0 ? _channel.SetPlaybackPosition(to_ms(seconds)) : _channel.SetPlaybackPosition(to_ms(seconds), static_cast<am::AmUInt64>(clock));
+	if (!accepted) {
 		UtilityFunctions::push_warning("[Amplitude] AmplitudeChannel.set_playback_position() was rejected by the engine");
 	}
 }

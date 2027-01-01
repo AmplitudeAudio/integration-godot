@@ -83,9 +83,12 @@ public:
 	/// Wraps an SDK channel and registers its events. Returns null for an invalid channel.
 	static Ref<AmplitudeChannel> wrap(const SparkyStudios::Audio::Amplitude::Channel &channel);
 
-	void stop(double fade = 0.0);
-	void pause(double fade = 0.0);
-	void resume(double fade = 0.0);
+	/// `clock` is a frame of Amplitude.get_audio_clock(). A negative value means now.
+	void stop(double fade = 0.0, int64_t clock = -1);
+	void pause(double fade = 0.0, int64_t clock = -1);
+	void resume(double fade = 0.0, int64_t clock = -1);
+	/// Only works until the engine processes the play() that returned the channel. False when it is too late.
+	bool schedule_start(int64_t clock);
 	bool is_valid() const;
 	State get_state() const;
 	void set_gain(float gain);
@@ -94,7 +97,7 @@ public:
 	void set_position(const Variant &position);
 	/// Godot space, scene units. Zero once the channel has ended.
 	Vector3 get_position() const;
-	void set_playback_position(double seconds);
+	void set_playback_position(double seconds, int64_t clock = -1);
 	/// Seconds. Zero once the channel has ended, and for a channel without a single position (several sounds at once,
 	/// or separate instances).
 	double get_playback_position() const;

@@ -89,6 +89,8 @@ void Amplitude::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("pause", "pause"), &Amplitude::pause);
 	ClassDB::bind_method(D_METHOD("is_paused"), &Amplitude::is_paused);
 	ClassDB::bind_method(D_METHOD("stop_all"), &Amplitude::stop_all);
+	ClassDB::bind_method(D_METHOD("get_audio_clock"), &Amplitude::get_audio_clock);
+	ClassDB::bind_method(D_METHOD("get_audio_clock_rate"), &Amplitude::get_audio_clock_rate);
 
 	ClassDB::bind_method(D_METHOD("has_listener"), &Amplitude::has_listener);
 
@@ -239,6 +241,14 @@ void Amplitude::stop_all() {
 	if (require_running("stop_all")) {
 		amEngine->StopAll();
 	}
+}
+
+int64_t Amplitude::get_audio_clock() const {
+	return require_running("get_audio_clock") ? static_cast<int64_t>(amEngine->GetAudioClock()) : 0;
+}
+
+int64_t Amplitude::get_audio_clock_rate() const {
+	return require_running("get_audio_clock_rate") ? static_cast<int64_t>(amEngine->GetAudioClockRate()) : 0;
 }
 
 bool Amplitude::has_listener() const {

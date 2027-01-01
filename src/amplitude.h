@@ -63,6 +63,10 @@ public:
 	void pause(bool p_pause);
 	bool is_paused() const;
 	void stop_all();
+	/// The mixer's clock, in frames since the engine started. It holds while the engine is paused.
+	int64_t get_audio_clock() const;
+	/// Frames per second of the audio clock.
+	int64_t get_audio_clock_rate() const;
 
 	/// True when at least one AmplitudeListener node is in the scene while the engine runs.
 	bool has_listener() const;

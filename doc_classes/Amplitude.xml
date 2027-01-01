@@ -32,6 +32,18 @@
 				Fades the gain of [param bus] to [param gain] over [param seconds].
 			</description>
 		</method>
+		<method name="get_audio_clock" qualifiers="const">
+			<return type="int" />
+			<description>
+				Returns the position of the audio clock, in frames since the engine started. Add a multiple of [method get_audio_clock_rate] to it to schedule a change on an [AmplitudeChannel] at an exact time. The clock holds while the engine is paused.
+			</description>
+		</method>
+		<method name="get_audio_clock_rate" qualifiers="const">
+			<return type="int" />
+			<description>
+				Returns the number of frames of the audio clock in one second. It is the sample rate of the output.
+			</description>
+		</method>
 		<method name="get_bus_final_gain" qualifiers="const">
 			<return type="float" />
 			<param index="0" name="bus" type="Variant" />
