@@ -27,6 +27,11 @@ func run(tree) -> bool:
 	if Amplitude.start() != OK:
 		reason = "start() failed"
 		return false
+	# "started" comes from the audio thread: a busy machine can need more than a few frames.
+	var deadline := Time.get_ticks_msec() + 3000
+	while _started < 1 and Time.get_ticks_msec() < deadline:
+		await tree.process_frame
+	# Time for a second one, which must not come.
 	for i in 10:
 		await tree.process_frame
 	var playing: bool = emitter.is_playing()

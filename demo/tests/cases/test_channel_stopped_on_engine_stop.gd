@@ -24,6 +24,13 @@ func _on_emitter_started() -> void:
 	_emitter_started += 1
 
 
+## "started" comes from the audio thread: a busy machine can need more than a few frames.
+func _wait_started(tree, n: int) -> void:
+	var deadline := Time.get_ticks_msec() + 3000
+	while _emitter_started < n and Time.get_ticks_msec() < deadline:
+		await tree.process_frame
+
+
 func run(tree) -> bool:
 	if Amplitude.start() != OK:
 		reason = "start() failed"
@@ -46,9 +53,8 @@ func run(tree) -> bool:
 	emitter.stopped.connect(_on_emitter_stopped)
 	emitter.started.connect(_on_emitter_started)
 	tree.root.add_child(emitter)
-	for i in 5:
-		await tree.process_frame
-	if not emitter.is_playing():
+	await _wait_started(tree, 1)
+	if not emitter.is_playing() or _emitter_started != 1:
 		reason = "emitter did not start"
 		return false
 
@@ -65,10 +71,7 @@ func run(tree) -> bool:
 	if Amplitude.start() != OK:
 		reason = "restart failed"
 		return false
-	# "started" comes from the audio thread: a busy machine can need more than a few frames.
-	var deadline := Time.get_ticks_msec() + 3000
-	while _emitter_started < 2 and Time.get_ticks_msec() < deadline:
-		await tree.process_frame
+	await _wait_started(tree, 2)
 	if not emitter.is_playing() or _emitter_started != 2:
 		reason = "emitter did not replay after the restart (started %d times)" % _emitter_started
 		return false
