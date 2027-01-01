@@ -3,6 +3,7 @@ extends RefCounted
 var reason := ""
 var _log: Array = []
 var _off_main := false
+var _restart_on_open := false
 
 const MONITORS := ["Amplitude/Entities", "Amplitude/Listeners", "Amplitude/Rooms", "Amplitude/Environments"]
 
@@ -15,6 +16,10 @@ func _on_device(notification: int, device_name: String) -> void:
 	if OS.get_thread_caller_id() != OS.get_main_thread_id():
 		_off_main = true
 	_log.append([notification, device_name])
+	if _restart_on_open:
+		_restart_on_open = false
+		Amplitude.stop()
+		Amplitude.start()
 
 
 func _wait_log(tree, size: int) -> void:
@@ -96,6 +101,20 @@ func _run(tree) -> bool:
 			reason = "session %s should report 3 events, got %s" % [i, _log]
 			return false
 		Amplitude.stop()
+
+	# A handler restarts the engine: what was left to report about the closed device is dropped.
+	_log.clear()
+	_restart_on_open = true
+	if Amplitude.start() != OK:
+		reason = "start() failed before the restart from a handler"
+		return false
+	await _wait_log(tree, 5)
+	for i in 5:
+		await tree.process_frame
+	codes = _log.map(func(entry): return entry if entry is String else entry[0])
+	if codes != ["started", Amplitude.DEVICE_OPENED, "started", Amplitude.DEVICE_OPENED, Amplitude.DEVICE_STARTED]:
+		reason = "the closed device's DEVICE_STARTED should not reach the new session, got %s" % [_log]
+		return false
 	return true
 
 

@@ -172,7 +172,7 @@ void AmplitudeService::post_callback(uint64_t token, int event_code) {
 }
 
 void AmplitudeService::post_device_change(int notification, const std::string &device_name) {
-	// No session check: the queue only drains while the engine runs, and startup() empties it before opening a device.
+	// No session check here: startup() empties the queue before opening a device, and tick() drops what an ended session left.
 	post([this, notification, device_name] {
 		if (m_on_device_changed) {
 			m_on_device_changed(notification, device_name);
@@ -472,7 +472,9 @@ void AmplitudeService::tick(double delta_seconds) {
 	if (!m_running) {
 		return;
 	}
-	m_queue.drain([this] { return m_running; });
+	// A callback may also restart the engine: the rest of this batch belongs to the session that ended.
+	const uint64_t session = m_session.load();
+	m_queue.drain([this, session] { return m_running && m_session.load() == session; });
 }
 
 void AmplitudeService::shutdown() {

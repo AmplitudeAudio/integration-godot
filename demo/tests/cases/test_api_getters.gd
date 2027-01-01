@@ -4,6 +4,7 @@ var reason := ""
 var _stopped := 0
 
 const FOREST := 1659849577
+const LOOP_ENTITY := 2000000007
 const TEST_RTPC := 2000000003
 
 
@@ -55,10 +56,39 @@ func _check_channel(tree, units_per_meter: float) -> bool:
 	return true
 
 
+# A World-scope sound stays where it was played; an Entity-scope one follows its node. get_position() says where it is heard.
+func _check_moving_node(tree) -> bool:
+	var from := Vector3(1, 2, 3)
+	var to := Vector3(10, 20, 30)
+	var node := Node3D.new()
+	tree.root.add_child(node)
+	node.position = from
+	var world: AmplitudeChannel = Amplitude.play_on(FOREST, node)
+	var entity: AmplitudeChannel = Amplitude.play_on(LOOP_ENTITY, node)
+	await _wait_seconds(tree, 0.1)
+	node.position = to
+	await _wait_seconds(tree, 0.1)
+	if not world.get_position().is_equal_approx(from) or not entity.get_position().is_equal_approx(to):
+		reason = "after the node moved, expected World scope at %s and Entity scope at %s, got %s and %s" % [from, to, world.get_position(), entity.get_position()]
+		return false
+	world.set_position(Vector3(4, 5, 6))
+	entity.set_position(Vector3(4, 5, 6))
+	await _wait_seconds(tree, 0.1)
+	if not world.get_position().is_equal_approx(Vector3(4, 5, 6)) or not entity.get_position().is_equal_approx(to):
+		reason = "set_position should move the World-scope sound only, got %s and %s" % [world.get_position(), entity.get_position()]
+		return false
+	world.stop()
+	entity.stop()
+	node.free()
+	return true
+
+
 func run(tree) -> bool:
 	for units_per_meter in [1.0, 100.0]:
 		if not await _check_channel(tree, units_per_meter):
 			return false
+	if not await _check_moving_node(tree):
+		return false
 
 	if Amplitude.is_bus_muted("voices"):
 		reason = "voices should not start muted"

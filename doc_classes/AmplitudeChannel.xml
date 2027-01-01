@@ -24,7 +24,7 @@
 		<method name="get_position" qualifiers="const">
 			<return type="Vector3" />
 			<description>
-				Returns the position of the channel in the scene, in scene units. For a sound played in 2D, the scene's Y axis is the Z component. Returns [constant Vector3.ZERO] once the channel has ended.
+				Returns the position of the channel in the scene, in scene units. A sound with the World scope stays where it was played; one with the Entity scope follows its node. For a sound played in 2D, the scene's Y axis is the Z component. Returns [constant Vector3.ZERO] once the channel has ended.
 			</description>
 		</method>
 		<method name="get_state" qualifiers="const">
@@ -85,7 +85,7 @@
 			<return type="void" />
 			<param index="0" name="position" type="Variant" />
 			<description>
-				Moves the channel to [param position], given as a [Vector2] (mapped to [code]Vector3(x, 0, y)[/code]) or a [Vector3].
+				Moves the channel to [param position], given as a [Vector2] (mapped to [code]Vector3(x, 0, y)[/code]) or a [Vector3]. It does nothing on a sound with the Entity scope, which stays with its node.
 			</description>
 		</method>
 		<method name="stop">
