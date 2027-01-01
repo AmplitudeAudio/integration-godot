@@ -35,7 +35,8 @@ jobs:
             godot_zip: Godot_v4.3-stable_win64.exe.zip
             godot_bin: Godot_v4.3-stable_win64_console.exe
             flatc_zip: Windows.flatc.binary.zip
-          - os: ubuntu-22.04
+          # The SDK is built on Ubuntu 24.04 and needs its glibc (2.38 or later): 22.04 cannot link or load it.
+          - os: ubuntu-24.04
             platform: linux
             arch: x86_64
             sdk: x86_64-linux
