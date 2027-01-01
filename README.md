@@ -187,7 +187,7 @@ Godot 4.3 export plugins cannot fail an export. When the plugin hits an error (a
 
 ### Export templates
 
-The export uses Godot's standard 4.3 export templates; the plugin does not need a custom template. Godot takes the plugin library and the SDK library from the addon's `bin` folder, through the `.gdextension` file, so make sure `addons/AmplitudeAudio/bin/<platform>/<arch>` holds the libraries (build `template_release` and `template_debug` with SCons as shown above) before exporting.
+The export uses Godot's standard 4.3 export templates; the plugin does not need a custom template. Godot takes the plugin library and the SDK library from the addon's `bin` folder, through the `.gdextension` file, so make sure `addons/AmplitudeAudio/bin/<platform>/<arch>` holds the libraries (build `template_release` and `template_debug` with SCons as shown above) before exporting. Godot's macOS template is universal: build the plugin for both `arm64` and `x86_64`, or Godot leaves it out of the game, with one error in the log of an export that otherwise succeeds.
 
 ## Notes
 
