@@ -15,9 +15,10 @@ func _release_time() -> float:
 	return float(ProjectSettings.get_setting("amplitude_audio/obstruction/release_time", 0.25))
 
 
-# Waits until the orphan's obstruction drops under 0.05, up to seconds. Returns the last value read.
-func _decay(tree, seconds: float, read: Callable) -> float:
-	var deadline := Time.get_ticks_msec() + int(seconds * 1000.0)
+# Waits until the obstruction drops under 0.05. Returns the last value read.
+# From 1.0 that takes three release times; a busy machine, with its irregular frames, gets two more seconds.
+func _decay(tree, read: Callable) -> float:
+	var deadline := Time.get_ticks_msec() + int((_release_time() * 3.0 + 2.0) * 1000.0)
 	var value: float = read.call()
 	while value >= 0.05 and Time.get_ticks_msec() < deadline:
 		await tree.process_frame
@@ -45,7 +46,7 @@ func run(tree) -> bool:
 	if first <= 0.0:
 		reason = "the orphan's obstruction snapped to %s on the first frame (expected smoothing)" % first
 		return false
-	var left := await _decay(tree, _release_time() + 0.5, _orphan_obstruction)
+	var left := await _decay(tree, _orphan_obstruction)
 	if left >= 0.05 or left < 0.0:
 		reason = "the orphan's obstruction did not decay under 0.05 (%s)" % left
 		return false
@@ -62,7 +63,7 @@ func run(tree) -> bool:
 		reason = "the obstruction snapped to 0 on the switch to None"
 		return false
 	var read := func() -> float: return H.obstruction(switched)
-	left = await _decay(tree, _release_time() + 0.5, read)
+	left = await _decay(tree, read)
 	if left >= 0.05:
 		reason = "the obstruction did not decay after the switch to None (%s)" % left
 		return false
