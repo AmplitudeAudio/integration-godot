@@ -22,7 +22,7 @@ The `.gdextension` file lists the libraries for Windows (x86_64), Linux (x86_64)
 
 ## Build
 
-Requirements: Python with SCons 4.8.x, a C++20 compiler, and the SDK. `tools/setup_local.sh` installs SCons and downloads the Godot 4.3 binary into `tools/godot/` (macOS).
+Requirements: Python with SCons 4.8 or later, a C++20 compiler, and the SDK. Windows needs Visual Studio: the SDK cannot be linked with MinGW, which SCons falls back to when it finds no Visual Studio. Visual Studio 2026 needs SCons 4.10.1 or later. `tools/setup_local.sh` installs SCons and downloads the Godot 4.3 binary into `tools/godot/` (macOS).
 
 ```bash
 export AM_SDK_PATH=/path/to/amplitude/sdk

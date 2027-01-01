@@ -14,7 +14,8 @@ env:
   AM_SDK_VERSION: nightly
   GODOT_VERSION: 4.3-stable
   FLATC_VERSION: v26.12.11
-  SCONS_VERSION: 4.8.1
+  # 4.10.1 is the first version that finds Visual Studio 2026, which windows-latest has.
+  SCONS_VERSION: 4.10.1
   # NDK version expected by godot-cpp 4.3 (godot-cpp/tools/android.py).
   ANDROID_NDK_VERSION: 23.2.8568313
 
