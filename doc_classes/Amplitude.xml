@@ -70,6 +70,12 @@
 				Returns the master gain set by [method set_master_gain].
 			</description>
 		</method>
+		<method name="get_output_device" qualifiers="const">
+			<return type="Dictionary" />
+			<description>
+				Describes the output: the [code]name[/code] of the device, the [code]driver[/code] that plays to it, the [code]sample_rate[/code] in Hz and the number of [code]channels[/code] the engine renders. Empty while the engine is stopped. See also [signal device_changed].
+			</description>
+		</method>
 		<method name="get_rtpc" qualifiers="const">
 			<return type="float" />
 			<param index="0" name="rtpc" type="Variant" />
@@ -96,6 +102,12 @@
 			<param index="0" name="rtpc" type="Variant" />
 			<description>
 				Returns the lowest value of the RTPC [param rtpc].
+			</description>
+		</method>
+		<method name="get_sdk_info" qualifiers="const">
+			<return type="Dictionary" />
+			<description>
+				Returns the [code]version[/code] of the Amplitude Audio SDK, such as [code]"1.0.0"[/code], and its [code]build[/code]. Works while the engine is stopped.
 			</description>
 		</method>
 		<method name="get_switch_state" qualifiers="const">
@@ -282,6 +294,13 @@
 				Emitted when the sound bank [param file] has been unloaded.
 			</description>
 		</signal>
+		<signal name="device_changed">
+			<param index="0" name="notification" type="int" enum="Amplitude.DeviceNotification" />
+			<param index="1" name="device_name" type="String" />
+			<description>
+				Emitted when the state of the output device changes, for example when headphones are plugged in and the system moves the sound to them ([constant DEVICE_REROUTED]). It is emitted on the main thread while the engine runs. The device that [method start] opens is reported on the next frame, after [signal engine_started]. Closing the device in [method stop] is not reported.
+			</description>
+		</signal>
 		<signal name="engine_started">
 			<description>
 				Emitted when the engine has started.
@@ -293,4 +312,21 @@
 			</description>
 		</signal>
 	</signals>
+	<constants>
+		<constant name="DEVICE_OPENED" value="0" enum="DeviceNotification">
+			The device is open, and not started yet.
+		</constant>
+		<constant name="DEVICE_STARTED" value="1" enum="DeviceNotification">
+			The device plays.
+		</constant>
+		<constant name="DEVICE_REROUTED" value="2" enum="DeviceNotification">
+			The system moved the sound to another device.
+		</constant>
+		<constant name="DEVICE_STOPPED" value="3" enum="DeviceNotification">
+			The device no longer plays.
+		</constant>
+		<constant name="DEVICE_CLOSED" value="4" enum="DeviceNotification">
+			The device is closed.
+		</constant>
+	</constants>
 </class>

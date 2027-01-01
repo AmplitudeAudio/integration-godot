@@ -51,6 +51,8 @@ public:
 	};
 
 	using BankListener = std::function<void(const std::string &file)>;
+	/// `notification` is an SDK eDeviceNotification.
+	using DeviceListener = std::function<void(int notification, const std::string &device_name)>;
 
 	static AmplitudeService &get();
 
@@ -83,6 +85,9 @@ public:
 	/// state belongs to an older session.
 	void post_callback(uint64_t token, int event_code);
 
+	/// Called from the SDK's device callback on any thread: forwards the change to the device listener.
+	void post_device_change(int notification, const std::string &device_name);
+
 	/// Calls on_engine_started() right away if the engine is already running.
 	void register_client(Client *client);
 	void unregister_client(Client *client);
@@ -93,6 +98,10 @@ public:
 	void unload_bank(const std::string &file);
 	/// Listeners for bank events; used by the Amplitude singleton to emit its signals.
 	void set_bank_listeners(BankListener loaded, BankListener unloaded);
+
+	/// Listener for the state changes of the output device, called on the main thread while the engine runs. The changes
+	/// of the engine's own start are delivered on its first tick. Used by the Amplitude singleton.
+	void set_device_listener(DeviceListener listener);
 
 	const AmplitudeConfig &config() const;
 
@@ -147,6 +156,7 @@ private:
 	AmplitudeConfig m_config;
 	BankListener m_on_bank_loaded;
 	BankListener m_on_bank_unloaded;
+	DeviceListener m_on_device_changed;
 	const char *m_fs_kind = "none";
 	std::vector<std::string> m_deferred_loaded;
 	bool m_starting = false;

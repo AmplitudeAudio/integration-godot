@@ -18,6 +18,7 @@
 
 #include <godot_cpp/classes/object.hpp>
 #include <godot_cpp/classes/ref.hpp>
+#include <godot_cpp/core/binder_common.hpp>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/string.hpp>
@@ -39,6 +40,15 @@ class Amplitude : public Object, public amplitude_godot::AmplitudeService::Clien
 	GDCLASS(Amplitude, Object);
 
 public:
+	/// Mirrors the SDK's eDeviceNotification (same values).
+	enum DeviceNotification {
+		DEVICE_OPENED = SparkyStudios::Audio::Amplitude::eDeviceNotification_Opened,
+		DEVICE_STARTED = SparkyStudios::Audio::Amplitude::eDeviceNotification_Started,
+		DEVICE_REROUTED = SparkyStudios::Audio::Amplitude::eDeviceNotification_Rerouted,
+		DEVICE_STOPPED = SparkyStudios::Audio::Amplitude::eDeviceNotification_Stopped,
+		DEVICE_CLOSED = SparkyStudios::Audio::Amplitude::eDeviceNotification_Closed,
+	};
+
 	static Amplitude *get_singleton();
 
 	Amplitude();
@@ -70,6 +80,11 @@ public:
 
 	/// True when at least one AmplitudeListener node is in the scene while the engine runs.
 	bool has_listener() const;
+
+	/// "version" ("1.0.0") and "build" of the SDK. Works while the engine is stopped.
+	Dictionary get_sdk_info() const;
+	/// "name", "driver", "sample_rate" and "channels" of the output. Quiet, and empty, while the engine is stopped.
+	Dictionary get_output_device() const;
 
 	String get_file_system_kind() const;
 	/// True when the SDK plugin with that name (from its descriptor) is registered. Quiet, and false, while stopped.
@@ -122,3 +137,5 @@ private:
 };
 
 } // namespace godot
+
+VARIANT_ENUM_CAST(godot::Amplitude::DeviceNotification);

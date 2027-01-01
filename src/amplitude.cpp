@@ -30,7 +30,9 @@
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/classes/node2d.hpp>
 #include <godot_cpp/classes/node3d.hpp>
+#include <godot_cpp/classes/performance.hpp>
 #include <godot_cpp/core/object.hpp>
+#include <godot_cpp/variant/callable_method_pointer.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 
 #include <SparkyStudios/Audio/Amplitude/Amplitude.h>
@@ -59,11 +61,15 @@ Amplitude::Amplitude() {
 	service.set_bank_listeners(
 			[this](const std::string &file) { emit_signal("bank_loaded", String::utf8(file.c_str())); },
 			[this](const std::string &file) { emit_signal("bank_unloaded", String::utf8(file.c_str())); });
+	service.set_device_listener([this](int notification, const std::string &device_name) {
+		emit_signal("device_changed", notification, String::utf8(device_name.c_str()));
+	});
 }
 
 Amplitude::~Amplitude() {
 	AmplitudeService &service = AmplitudeService::get();
 	service.set_bank_listeners({}, {});
+	service.set_device_listener({});
 	service.unregister_client(this);
 	if (singleton == this) {
 		singleton = nullptr;
@@ -118,6 +124,18 @@ void Amplitude::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_bus_mute", "bus", "mute"), &Amplitude::set_bus_mute);
 	ClassDB::bind_method(D_METHOD("is_bus_muted", "bus"), &Amplitude::is_bus_muted);
 
+	ClassDB::bind_method(D_METHOD("get_sdk_info"), &Amplitude::get_sdk_info);
+	ClassDB::bind_method(D_METHOD("get_output_device"), &Amplitude::get_output_device);
+
+	BIND_ENUM_CONSTANT(DEVICE_OPENED);
+	BIND_ENUM_CONSTANT(DEVICE_STARTED);
+	BIND_ENUM_CONSTANT(DEVICE_REROUTED);
+	BIND_ENUM_CONSTANT(DEVICE_STOPPED);
+	BIND_ENUM_CONSTANT(DEVICE_CLOSED);
+
+	ADD_SIGNAL(MethodInfo("device_changed",
+			PropertyInfo(Variant::INT, "notification", PROPERTY_HINT_NONE, "", PROPERTY_USAGE_DEFAULT | PROPERTY_USAGE_CLASS_IS_ENUM, "Amplitude.DeviceNotification"),
+			PropertyInfo(Variant::STRING, "device_name")));
 	ADD_SIGNAL(MethodInfo("engine_started"));
 	ADD_SIGNAL(MethodInfo("engine_stopping"));
 	ADD_SIGNAL(MethodInfo("bank_loaded", PropertyInfo(Variant::STRING, "file")));
@@ -313,6 +331,24 @@ const am::SwitchState *find_switch_state(am::SwitchHandle p_switch, const Varian
 	UtilityFunctions::push_error(String("[Amplitude] unknown switch state: ") + String(p_state));
 	return nullptr;
 }
+
+/// The engine's object counts, in the Monitors tab of the debugger. They exist only while the engine runs.
+struct Monitor {
+	const char *id;
+	int64_t (*count)();
+};
+
+int64_t count_entities() { return amEngine->GetActiveEntitiesCount(); }
+int64_t count_listeners() { return amEngine->GetActiveListenersCount(); }
+int64_t count_rooms() { return amEngine->GetActiveRoomsCount(); }
+int64_t count_environments() { return amEngine->GetActiveEnvironmentsCount(); }
+
+constexpr Monitor kMonitors[] = {
+	{ "Amplitude/Entities", &count_entities },
+	{ "Amplitude/Listeners", &count_listeners },
+	{ "Amplitude/Rooms", &count_rooms },
+	{ "Amplitude/Environments", &count_environments },
+};
 
 /// The RTPC of a script argument; null when it does not resolve (the error is already logged).
 am::RtpcHandle find_rtpc(const Variant &p_rtpc) {
@@ -549,6 +585,31 @@ String Amplitude::get_file_system_kind() const {
 	return String(AmplitudeService::get().file_system_kind());
 }
 
+Dictionary Amplitude::get_sdk_info() const {
+	const am::AmVersion &version = am::GetVersion();
+	Dictionary info;
+	info["version"] = vformat("%d.%d.%d", version.major, version.minor, version.revision);
+	info["build"] = String::utf8(version.build.c_str());
+	return info;
+}
+
+Dictionary Amplitude::get_output_device() const {
+	Dictionary info;
+	if (!AmplitudeService::get().is_running()) {
+		return info;
+	}
+	const std::shared_ptr<am::Driver> driver = amEngine->GetDriver();
+	if (driver == nullptr) {
+		return info;
+	}
+	info["name"] = String::utf8(driver->GetDeviceDescription().mDeviceName.c_str());
+	info["driver"] = String::utf8(driver->GetName().c_str());
+	// What the mixer renders, which is what the device gets: the null driver describes no device of its own.
+	info["sample_rate"] = static_cast<int64_t>(amEngine->GetAudioClockRate());
+	info["channels"] = static_cast<int64_t>(amEngine->GetOutputLayout().GetChannelCount());
+	return info;
+}
+
 bool Amplitude::is_plugin_registered(const String &p_name) const {
 	return AmplitudeService::get().is_running() && am::Engine::IsPluginRegistered(to_std(p_name));
 }
@@ -557,10 +618,16 @@ void Amplitude::on_engine_started() {
 	ListenerCore::reset_warning();
 	// A new session warns again about calls made while it is stopped.
 	_warned.clear();
+	for (const Monitor &monitor : kMonitors) {
+		Performance::get_singleton()->add_custom_monitor(monitor.id, callable_mp_static(monitor.count));
+	}
 	emit_signal("engine_started");
 }
 
 void Amplitude::on_engine_stopping() {
+	for (const Monitor &monitor : kMonitors) {
+		Performance::get_singleton()->remove_custom_monitor(monitor.id);
+	}
 	emit_signal("engine_stopping");
 }
 

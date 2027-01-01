@@ -97,6 +97,12 @@ std::vector<am::AmOsString> default_plugin_search_paths() {
 	return paths;
 }
 #endif
+/// The SDK takes one callback, without user data. It runs on the main thread when the device opens or closes, and on a
+/// thread of the audio backend when the system changes the device.
+void on_device_notification(am::eDeviceNotification p_notification, const am::DeviceDescription &p_device, am::Driver *) {
+	AmplitudeService::get().post_device_change(static_cast<int>(p_notification), p_device.mDeviceName);
+}
+
 } // namespace
 
 AmplitudeService &AmplitudeService::get() {
@@ -165,6 +171,15 @@ void AmplitudeService::post_callback(uint64_t token, int event_code) {
 	});
 }
 
+void AmplitudeService::post_device_change(int notification, const std::string &device_name) {
+	// No session check: the queue only drains while the engine runs, and startup() empties it before opening a device.
+	post([this, notification, device_name] {
+		if (m_on_device_changed) {
+			m_on_device_changed(notification, device_name);
+		}
+	});
+}
+
 const AmplitudeConfig &AmplitudeService::config() const {
 	return m_config;
 }
@@ -190,6 +205,10 @@ void AmplitudeService::unregister_client(Client *client) {
 void AmplitudeService::set_bank_listeners(BankListener loaded, BankListener unloaded) {
 	m_on_bank_loaded = std::move(loaded);
 	m_on_bank_unloaded = std::move(unloaded);
+}
+
+void AmplitudeService::set_device_listener(DeviceListener listener) {
+	m_on_device_changed = std::move(listener);
 }
 
 godot::Error AmplitudeService::load_bank(const std::string &file) {
@@ -353,7 +372,8 @@ godot::Error AmplitudeService::startup(const AmplitudeConfig &cfg) {
 	}
 #endif
 
-	// 7. Engine.
+	// 7. Engine. Its device opens, and reports it, from here on.
+	am::RegisterDeviceNotificationCallback(&on_device_notification);
 	if (!amEngine->Initialize(godot::to_os_string(to_godot(m_config.config_file)))) {
 		const godot::Error err = fail(godot::ERR_CANT_OPEN, "initialize engine", m_config.config_file);
 		shutdown_partial(stage);
@@ -498,6 +518,8 @@ void AmplitudeService::shutdown_partial(Stage stage) {
 	remove_global_entity();
 	m_starting = false;
 	m_deferred_loaded.clear();
+	// The device is about to close because of us: nobody has to hear about it.
+	am::UnregisterDeviceNotificationCallback();
 	m_queue.clear();
 
 	const auto reached = [stage](Stage s) { return static_cast<int>(stage) >= static_cast<int>(s); };
